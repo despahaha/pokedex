@@ -304,15 +304,17 @@ test('the Pokémon card shows one picture, and the Shiny button swaps it for the
   await ctx.close();
 });
 
-test('FireRed and LeafGreen show the Switch-era pictures', async browser => {
+test('FireRed and LeafGreen show their own GBA pixel sprites, like the game', async browser => {
   const { ctx, page } = await open(browser);
   await pick(page, 'firered');
-  await page.evaluate(() => { location.hash = 'p6'; });
+  await page.evaluate(() => { location.hash = 'p4'; });
   await page.waitForSelector('#view-detail .hero');
   const normal = await picture(page, '#view-detail .hero img');
-  assert.ok(normal.src.endsWith('/other/home/6.png') && normal.width === 512, normal.src);
+  assert.ok(normal.src.endsWith('/generation-iii/firered-leafgreen/4.png') && normal.width === 64, normal.src);
+  const rendering = await page.locator('#view-detail .hero img').evaluate(e => getComputedStyle(e).imageRendering);
+  assert.ok(['pixelated', 'crisp-edges'].includes(rendering), 'drawn as crisp pixels, not smoothed: ' + rendering);
   await page.click('#shiny-btn');
-  assert.ok((await picture(page, '#view-detail .hero img')).src.endsWith('/other/home/shiny/6.png'));
+  assert.ok((await picture(page, '#view-detail .hero img')).src.endsWith('/generation-iii/firered-leafgreen/shiny/4.png'));
   assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   await ctx.close();
 });
