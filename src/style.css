@@ -283,3 +283,36 @@ body.dock main { padding-block: 10px; gap: 10px; }
 .dcard .mult { font-size: 7px; padding: 5px 0 4px; }
 .dcard .nx { display: block; color: var(--mute); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .row:active, .btn:active { transform: none; } }
+
+/* ---- game name tags: the game's colours in the app's own heavy lettering (not the games' logos) ---- */
+.gamebtn { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: var(--red-ink); min-width: 0; }
+.gcaret { font-size: 12px; opacity: .9; }
+.glabel { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; max-width: 100%;
+  background: var(--gbg); color: var(--gfg); border-radius: 10px; padding: 6px 12px 5px; line-height: 1;
+  box-shadow: inset 0 0 0 2px var(--gol), 0 2px 0 rgba(0, 0, 0, .25); }
+.glabel b { font-family: "Arial Black", "Helvetica Neue", system-ui, sans-serif; font-weight: 900; font-size: 19px; letter-spacing: .5px;
+  text-align: center; white-space: normal; overflow-wrap: anywhere; transform: skewX(-6deg);
+  text-shadow: 1px 1px 0 var(--gol), -1px -1px 0 var(--gol), 1px -1px 0 var(--gol), -1px 1px 0 var(--gol), 2px 3px 0 var(--gol); }
+.glabel i { font-style: normal; font-family: var(--px); font-size: 6px; letter-spacing: 2px; margin-top: 4px; }
+.glabel.small { padding: 4px 9px 3px; border-radius: 8px; }
+.glabel.small b { font-size: 14px; white-space: nowrap; }
+.glabel.small i { font-size: 5px; margin-top: 2px; }
+.glabel.plain { background: none; box-shadow: none; padding: 0; color: var(--red-ink); }
+.glabel.plain b { font-family: var(--px); font-weight: normal; font-size: 14px; letter-spacing: 1px; text-shadow: none; transform: none; }
+.ggrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gpick { background: var(--panel); border: 0; border-radius: 16px; box-shadow: var(--shadow); color: var(--ink); padding: 14px 8px 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px; min-width: 0; }
+.gpick:active { transform: scale(.97); }
+.gpick[aria-pressed="true"] { outline: 3px solid var(--blue); outline-offset: 2px; }
+.gsub { font-size: 13px; color: var(--mute); }
+body.picking .bottom { display: none; }
+body.picking main { padding-bottom: calc(30px + var(--safe-b)); }
+
+/* ---- normal and shiny side by side ---- */
+.hero .stage.two .art { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.art figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.hero .stage.two .disc { width: 100%; max-width: 128px; height: auto; aspect-ratio: 1 / 1; }
+.hero .stage.two .tile { width: 96px; height: 96px; max-width: 86%; height: auto; aspect-ratio: 1 / 1; }
+.art figcaption { font-family: var(--px); font-size: 7px; color: var(--mute); text-transform: uppercase; }
+/* Red, Blue and Yellow sprites have a solid white background; let the disc colour show through it */
+body.gen1 img[data-mon]:not([data-tried]):not([data-fb]) { mix-blend-mode: multiply; }

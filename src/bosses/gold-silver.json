@@ -1,0 +1,23 @@
+[
+{"group": "Gyms", "name": "Falkner", "where": "Gym 1 · Violet City · Zephyr Badge", "note": "", "type": "Flying", "team": [["Pidgey", 7], ["Pidgeotto", 9]]},
+{"group": "Gyms", "name": "Bugsy", "where": "Gym 2 · Azalea Town · Hive Badge", "note": "", "type": "Bug", "team": [["Metapod", 14], ["Kakuna", 14], ["Scyther", 16]]},
+{"group": "Gyms", "name": "Whitney", "where": "Gym 3 · Goldenrod City · Plain Badge", "note": "", "type": "Normal", "team": [["Clefairy", 18], ["Miltank", 20]]},
+{"group": "Gyms", "name": "Morty", "where": "Gym 4 · Ecruteak City · Fog Badge", "note": "", "type": "Ghost", "team": [["Gastly", 21], ["Haunter", 21], ["Haunter", 23], ["Gengar", 25]]},
+{"group": "Gyms", "name": "Chuck", "where": "Gym 5 · Cianwood City · Storm Badge", "note": "", "type": "Fighting", "team": [["Primeape", 27], ["Poliwrath", 30]]},
+{"group": "Gyms", "name": "Jasmine", "where": "Gym 6 · Olivine City · Mineral Badge", "note": "", "type": "Steel", "team": [["Magnemite", 30], ["Magnemite", 30], ["Steelix", 35]]},
+{"group": "Gyms", "name": "Pryce", "where": "Gym 7 · Mahogany Town · Glacier Badge", "note": "", "type": "Ice", "team": [["Seel", 27], ["Dewgong", 29], ["Piloswine", 31]]},
+{"group": "Gyms", "name": "Clair", "where": "Gym 8 · Blackthorn City · Rising Badge", "note": "", "type": "Dragon", "team": [["Dragonair", 37], ["Dragonair", 37], ["Dragonair", 37], ["Kingdra", 40]]},
+{"group": "Elite Four", "name": "Will", "where": "Elite Four 1", "note": "", "type": "Psychic", "team": [["Xatu", 40], ["Jynx", 41], ["Slowbro", 41], ["Exeggutor", 41], ["Xatu", 42]]},
+{"group": "Elite Four", "name": "Koga", "where": "Elite Four 2", "note": "", "type": "Poison", "team": [["Ariados", 40], ["Venomoth", 41], ["Forretress", 43], ["Muk", 42], ["Crobat", 44]]},
+{"group": "Elite Four", "name": "Bruno", "where": "Elite Four 3", "note": "", "type": "Fighting", "team": [["Hitmontop", 42], ["Hitmonlee", 42], ["Hitmonchan", 42], ["Onix", 43], ["Machamp", 46]]},
+{"group": "Elite Four", "name": "Karen", "where": "Elite Four 4", "note": "", "type": "Dark", "team": [["Umbreon", 42], ["Vileplume", 42], ["Murkrow", 44], ["Gengar", 45], ["Houndoom", 47]]},
+{"group": "Champion", "name": "Lance", "where": "Pokémon League", "note": "", "type": "Dragon", "team": [["Gyarados", 44], ["Dragonite", 47], ["Charizard", 46], ["Aerodactyl", 46], ["Dragonite", 47], ["Dragonite", 50]]},
+{"group": "Post-game", "name": "Brock", "where": "Gym 9 · Pewter City · Boulder Badge", "note": "", "type": "Rock", "team": [["Graveler", 41], ["Rhyhorn", 41], ["Omastar", 42], ["Kabutops", 42], ["Onix", 44]]},
+{"group": "Post-game", "name": "Misty", "where": "Gym 10 · Cerulean City · Cascade Badge", "note": "", "type": "Water", "team": [["Golduck", 42], ["Quagsire", 42], ["Lapras", 44], ["Starmie", 47]]},
+{"group": "Post-game", "name": "Lt. Surge", "where": "Gym 11 · Vermilion City · Thunder Badge", "note": "", "type": "Electric", "team": [["Raichu", 44], ["Electrode", 40], ["Electrode", 40], ["Magneton", 44], ["Electabuzz", 46]]},
+{"group": "Post-game", "name": "Erika", "where": "Gym 12 · Celadon City · Rainbow Badge", "note": "", "type": "Grass", "team": [["Tangela", 42], ["Victreebel", 46], ["Jumpluff", 41], ["Bellossom", 46]]},
+{"group": "Post-game", "name": "Janine", "where": "Gym 13 · Fuchsia City · Soul Badge", "note": "", "type": "Poison", "team": [["Crobat", 36], ["Weezing", 36], ["Weezing", 36], ["Ariados", 33], ["Venomoth", 39]]},
+{"group": "Post-game", "name": "Sabrina", "where": "Gym 14 · Saffron City · Marsh Badge", "note": "", "type": "Psychic", "team": [["Espeon", 46], ["Mr. Mime", 46], ["Alakazam", 48]]},
+{"group": "Post-game", "name": "Blaine", "where": "Gym 15 · Cinnabar Island · Volcano Badge", "note": "", "type": "Fire", "team": [["Magcargo", 45], ["Magmar", 45], ["Rapidash", 50]]},
+{"group": "Post-game", "name": "Blue", "where": "Gym 16 · Viridian City · Earth Badge", "note": "", "type": "", "team": [["Pidgeot", 56], ["Alakazam", 54], ["Rhydon", 56], ["Gyarados", 58], ["Exeggutor", 58], ["Arcanine", 58]]}
+]

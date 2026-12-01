@@ -1,0 +1,22 @@
+[
+{"group": "Gyms", "name": "Milo", "where": "Gym 1 · Turffield · Grass Badge", "note": "", "type": "Grass", "team": [["Gossifleur", 19], ["Eldegoss", 20]]},
+{"group": "Gyms", "name": "Nessa", "where": "Gym 2 · Hulbury · Water Badge", "note": "", "type": "Water", "team": [["Goldeen", 22], ["Arrokuda", 23], ["Drednaw", 24]]},
+{"group": "Gyms", "name": "Kabu", "where": "Gym 3 · Motostoke · Fire Badge", "note": "", "type": "Fire", "team": [["Ninetales", 25], ["Arcanine", 25], ["Centiskorch", 27]]},
+{"group": "Gyms", "name": "Bea", "where": "Gym 4 · Stow-on-Side · Fighting Badge", "note": "Pokémon Sword only", "versions": ["sword"], "type": "Fighting", "team": [["Hitmontop", 34], ["Pangoro", 34], ["Sirfetch’d", 35], ["Machamp", 36]]},
+{"group": "Gyms", "name": "Allister", "where": "Gym 4 · Stow-on-Side · Ghost Badge", "note": "Pokémon Shield only", "versions": ["shield"], "type": "Ghost", "team": [["Yamask", 34], ["Mimikyu", 34], ["Cursola", 35], ["Gengar", 36]]},
+{"group": "Gyms", "name": "Opal", "where": "Gym 5 · Ballonlea · Fairy Badge", "note": "", "type": "Fairy", "team": [["Weezing", 36], ["Mawile", 36], ["Togekiss", 37], ["Alcremie", 38]]},
+{"group": "Gyms", "name": "Gordie", "where": "Gym 6 · Circhester · Rock Badge", "note": "Pokémon Sword only", "versions": ["sword"], "type": "Rock", "team": [["Barbaracle", 40], ["Shuckle", 40], ["Stonjourner", 41], ["Coalossal", 42]]},
+{"group": "Gyms", "name": "Melony", "where": "Gym 6 · Circhester · Ice Badge", "note": "Pokémon Shield only", "versions": ["shield"], "type": "Ice", "team": [["Frosmoth", 40], ["Darmanitan", 40], ["Eiscue", 41], ["Lapras", 42]]},
+{"group": "Gyms", "name": "Piers", "where": "Gym 7 · Spikemuth · Dark Badge", "note": "", "type": "Dark", "team": [["Scrafty", 44], ["Malamar", 45], ["Skuntank", 45], ["Obstagoon", 46]]},
+{"group": "Gyms", "name": "Raihan", "where": "Gym 8 · Hammerlocke · Dragon Badge", "note": "", "type": "Dragon", "team": [["Gigalith", 46], ["Flygon", 47], ["Sandaconda", 46], ["Duraludon", 48]]},
+{"group": "Other trainers", "name": "Bede", "where": "", "note": "", "type": "Fairy", "team": [["Mawile", 51], ["Gardevoir", 51], ["Rapidash", 52], ["Hatterene", 53]]},
+{"group": "Post-game", "name": "Milo", "where": "Rematch · Gym 1 · Turffield", "note": "", "type": "Grass", "team": [["Shiftry", 60], ["Eldegoss", 60], ["Bellossom", 61], ["Cherrim", 61], ["Flapple", 62]]},
+{"group": "Post-game", "name": "Nessa", "where": "Rematch · Gym 2 · Hulbury", "note": "", "type": "Water", "team": [["Golisopod", 60], ["Pelipper", 60], ["Quagsire", 61], ["Toxapex", 61], ["Drednaw", 62]]},
+{"group": "Post-game", "name": "Kabu", "where": "Rematch · Gym 3 · Motostoke", "note": "", "type": "Fire", "team": [["Torkoal", 60], ["Ninetales", 60], ["Arcanine", 61], ["Salazzle", 61], ["Centiskorch", 62]]},
+{"group": "Post-game", "name": "Bea", "where": "Rematch · Gym 4 · Stow-on-Side", "note": "Pokémon Sword only", "versions": ["sword"], "type": "Fighting", "team": [["Hawlucha", 60], ["Grapploct", 60], ["Sirfetch’d", 61], ["Falinks", 61], ["Machamp", 62]]},
+{"group": "Post-game", "name": "Allister", "where": "Rematch · Gym 4 · Stow-on-Side", "note": "Pokémon Shield only", "versions": ["shield"], "type": "Ghost", "team": [["Dusknoir", 60], ["Chandelure", 60], ["Cursola", 61], ["Runerigus", 61], ["Gengar", 62]]},
+{"group": "Post-game", "name": "Gordie", "where": "Rematch · Gym 6 · Circhester", "note": "Pokémon Sword only", "versions": ["sword"], "type": "Rock", "team": [["Barbaracle", 60], ["Shuckle", 60], ["Stonjourner", 61], ["Tyranitar", 61], ["Coalossal", 62]]},
+{"group": "Post-game", "name": "Melony", "where": "Rematch · Gym 6 · Circhester", "note": "Pokémon Shield only", "versions": ["shield"], "type": "Ice", "team": [["Frosmoth", 60], ["Mr. Rime", 60], ["Eiscue", 61], ["Darmanitan", 61], ["Lapras", 62]]},
+{"group": "Post-game", "name": "Raihan", "where": "Rematch · Gym 8 · Hammerlocke", "note": "", "type": "Dragon", "team": [["Torkoal", 60], ["Goodra", 60], ["Turtonator", 61], ["Flygon", 61], ["Duraludon", 62]]},
+{"group": "Post-game", "name": "Bede", "where": "Rematch", "note": "", "type": "Fairy", "team": [["Mawile", 61], ["Gardevoir", 61], ["Rapidash", 62], ["Sylveon", 62], ["Hatterene", 63]]}
+]

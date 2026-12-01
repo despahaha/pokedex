@@ -1,0 +1,17 @@
+[
+{"group": "Gyms", "name": "Brock", "where": "Gym 1 · Pewter City · Boulder Badge", "note": "", "type": "Rock", "team": [["Geodude", 10], ["Onix", 12]]},
+{"group": "Gyms", "name": "Misty", "where": "Gym 2 · Cerulean City · Cascade Badge", "note": "", "type": "Water", "team": [["Staryu", 18], ["Starmie", 21]]},
+{"group": "Gyms", "name": "Lt. Surge", "where": "Gym 3 · Vermilion City · Thunder Badge", "note": "", "type": "Electric", "team": [["Raichu", 28]]},
+{"group": "Gyms", "name": "Erika", "where": "Gym 4 · Celadon City · Rainbow Badge", "note": "", "type": "Grass", "team": [["Tangela", 30], ["Weepinbell", 32], ["Gloom", 32]]},
+{"group": "Gyms", "name": "Koga", "where": "Gym 5 · Fuchsia City · Soul Badge", "note": "", "type": "Poison", "team": [["Venonat", 44], ["Venonat", 46], ["Venonat", 48], ["Venomoth", 50]]},
+{"group": "Gyms", "name": "Sabrina", "where": "Gym 6 · Saffron City · Marsh Badge", "note": "", "type": "Psychic", "team": [["Abra", 50], ["Kadabra", 50], ["Alakazam", 50]]},
+{"group": "Gyms", "name": "Blaine", "where": "Gym 7 · Cinnabar Island · Volcano Badge", "note": "", "type": "Fire", "team": [["Ninetales", 48], ["Rapidash", 50], ["Arcanine", 54]]},
+{"group": "Gyms", "name": "Giovanni", "where": "Gym 8 · Viridian City · Earth Badge", "note": "", "type": "Ground", "team": [["Dugtrio", 50], ["Persian", 53], ["Nidoqueen", 53], ["Nidoking", 55], ["Rhydon", 55]]},
+{"group": "Elite Four", "name": "Lorelei", "where": "Elite Four 1", "note": "", "type": "Ice", "team": [["Dewgong", 54], ["Cloyster", 53], ["Slowbro", 54], ["Jynx", 56], ["Lapras", 56]]},
+{"group": "Elite Four", "name": "Bruno", "where": "Elite Four 2", "note": "", "type": "Fighting", "team": [["Onix", 53], ["Hitmonchan", 55], ["Hitmonlee", 55], ["Onix", 56], ["Machamp", 58]]},
+{"group": "Elite Four", "name": "Agatha", "where": "Elite Four 3", "note": "", "type": "Ghost", "team": [["Gengar", 56], ["Golbat", 56], ["Haunter", 55], ["Arbok", 58], ["Gengar", 60]]},
+{"group": "Elite Four", "name": "Lance", "where": "Elite Four 4", "note": "", "type": "Dragon", "team": [["Gyarados", 58], ["Dragonair", 56], ["Dragonair", 56], ["Aerodactyl", 60], ["Dragonite", 62]]},
+{"group": "Champion", "name": "Blue", "where": "Pokémon League", "note": "If the rival's Eevee evolved into Vaporeon", "type": "", "team": [["Sandslash", 61], ["Alakazam", 59], ["Exeggutor", 61], ["Ninetales", 61], ["Magneton", 63], ["Vaporeon", 65]]},
+{"group": "Champion", "name": "Blue", "where": "Pokémon League", "note": "If the rival's Eevee evolved into Jolteon", "type": "", "team": [["Sandslash", 61], ["Alakazam", 59], ["Exeggutor", 61], ["Cloyster", 61], ["Ninetales", 63], ["Jolteon", 65]]},
+{"group": "Champion", "name": "Blue", "where": "Pokémon League", "note": "If the rival's Eevee evolved into Flareon", "type": "", "team": [["Sandslash", 61], ["Alakazam", 59], ["Exeggutor", 61], ["Magneton", 61], ["Cloyster", 63], ["Flareon", 65]]}
+]

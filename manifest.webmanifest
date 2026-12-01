@@ -1,8 +1,8 @@
 {
-  "name": "Pokédex White",
+  "name": "Pokédex",
   "short_name": "Pokédex",
   "lang": "en",
-  "description": "Pokémon White companion: evolutions, locations, moves, type matchups and bosses for Generation V.",
+  "description": "Pokémon companion for every main game from Red and Blue to Sword and Shield: evolutions, locations, moves, type matchups and bosses.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

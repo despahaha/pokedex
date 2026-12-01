@@ -1,4 +1,4 @@
-<title>Pokédex White</title>
+<title>Pokédex</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
 <style>
@@ -7,8 +7,8 @@
 
 <header class="top">
   <div class="wrap">
-    <div class="lens"></div><h1>POKéDEX</h1>
-    <div class="dots"><i style="background:#e9483a"></i><i style="background:#ffd84a"></i><i style="background:#4bc56d"></i></div>
+    <div class="lens"></div>
+    <button class="gamebtn" id="game-btn" aria-label="Change game"><span id="game-label"><span class="glabel plain"><b>POKéDEX</b></span></span><span class="gcaret" aria-hidden="true">▾</span></button>
     <button class="topbtn" id="open-more" aria-pressed="false">Options</button>
   </div>
 </header>
@@ -18,7 +18,7 @@
     <div class="tools">
       <div class="seg">
         <button class="chip" id="dex-unova" aria-pressed="true">Unova</button>
-        <button class="chip" id="dex-nat" aria-pressed="false">All 649</button>
+        <button class="chip" id="dex-nat" aria-pressed="false">All</button>
         <button class="chip" id="only-new" aria-pressed="false">Uncaught</button>
         <button class="chip push" id="type-toggle" aria-expanded="false" aria-controls="typebar">Type ▾</button>
       </div>
@@ -34,6 +34,7 @@
   <main id="view-team" hidden></main>
   <main id="view-more" hidden></main>
   <main id="view-dock" hidden></main>
+  <main id="view-games" hidden></main>
   <main id="view-types" hidden>
     <section class="box">
       <h2><span class="ico">▶</span>My move is type…</h2>
@@ -48,7 +49,7 @@
       <div class="eff" id="def-out"></div>
     </section>
     <section class="box">
-      <h2><span class="ico">▶</span>Gen V type chart</h2>
+      <h2><span class="ico">▶</span><span id="chart-title">Type chart</span></h2>
       <p class="note">Rows attack, columns defend. 2 = double, ½ = half, 0 = no effect.</p>
       <div class="scroll"><table class="mx" id="mx"></table></div>
     </section>
@@ -74,18 +75,17 @@
 </div>
 
 <script>
-const DATA = /*DATA*/;
-const T = DATA.types, C = DATA.chart, M = DATA.mons, LOCS = DATA.locs, MOVES = DATA.moves, TMS = DATA.tms;
-const COL = ['#a8a878','#c03028','#a890f0','#a040a0','#e0c068','#b8a038','#a8b820','#705898','#b8b8d0','#f08030','#6890f0','#78c850','#f8d030','#f85888','#98d8d8','#7038f8','#705848'];
-const WHITE = new Set([1,3,7,15,16]);
-const STAT = ['HP','Attack','Defense','Sp. Atk','Sp. Def','Speed'];
-/* same order as DATA.meths */
-const METH = ['Tall grass / cave floor','Dark grass (double battles)','Rustling grass','Dust cloud in cave','Shadow on bridge','Surfing','Rippling water (Surf)','Fishing (Super Rod)','Fishing in rippling water','Gift','Gift egg','Fixed encounter (once)'];
-const SEASON = ['Spring','Summer','Autumn','Winter'];
+/* Every supported game, oldest first, and (claude.ai copy only) one game's data built into the page. */
+const GAMES = /*GAMES*/;
+const INLINE = /*INLINE*/;
+const TYPE_COL = { Normal: '#a8a878', Fighting: '#c03028', Flying: '#a890f0', Poison: '#a040a0', Ground: '#e0c068', Rock: '#b8a038',
+  Bug: '#a8b820', Ghost: '#705898', Steel: '#b8b8d0', Fire: '#f08030', Water: '#6890f0', Grass: '#78c850', Electric: '#f8d030',
+  Psychic: '#f85888', Ice: '#98d8d8', Dragon: '#7038f8', Dark: '#705848', Fairy: '#ee99ac' };
+const LIGHT_TEXT = new Set(['Fighting', 'Poison', 'Ghost', 'Dragon', 'Dark']);
 const CLASS = ['', 'Status', 'Physical', 'Special'];
-const byId = new Map(M.map(m => [m.i, m]));
-const kids = new Map();
-M.forEach(m => { if (m.f) { if (!kids.has(m.f)) kids.set(m.f, []); kids.get(m.f).push(m); } });
+/* The game being viewed. Everything below reads these, and setGame() swaps them. */
+let DATA = null, T = [], C = [], M = [], LOCS = [], MOVES = [], TMS = [], METH = [], STAT = [], COL = [], WHITE = new Set();
+const byId = new Map(), kids = new Map(), atPlace = new Map();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad = n => String(n).padStart(3, '0');
@@ -93,32 +93,41 @@ const pad = n => String(n).padStart(3, '0');
 /* saved on this device only */
 const load = k => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch (e) { return new Set(); } };
 const store = (k, v) => { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify([...v])); } catch (e) {} };
-let party = load('party'), caught = load('caught');
-const saveParty = () => { store('party', party); $('team-n').textContent = party.size; };
-const saveCaught = () => store('caught', caught);
+/* team and caught list are kept per game */
+let party = new Set(), caught = new Set();
+const saveParty = () => { store('party:' + DATA.key, party); $('team-n').textContent = party.size; };
+const saveCaught = () => store('caught:' + DATA.key, caught);
 
 const qEl = $('q'), resultsEl = $('results'), bottomEl = $('bottom');
-const state = { dex: 'unova', q: '', type: -1, onlyNew: false, atk: 9, def: [11], allLocs: false, allTms: false };
+const state = { dex: 'unova', q: '', type: -1, onlyNew: false, atk: 0, def: [], allLocs: false, allTms: false };
 
 /*SPRITES*/
-/* Pictures are the Black/White sprites, loaded from the PokeAPI sprite host and never copied into this app.
-   An empty SPRITE_URL (the claude.ai build, where outside images are blocked) uses the drawn mascots only. */
-const SPRITE_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/';
-const pic = (m, attrs = '') => SPRITE_URL
-  ? `<img ${attrs} src="${SPRITE_URL}${m.i}.png" data-mon="${m.i}" crossorigin="anonymous" loading="lazy" alt="">`
+/* Pictures come from the PokeAPI sprite collection and are never copied into this app: first the sprites of the
+   game's own era, then the shared pixel set, then a drawn mascot. An empty DATA.sprite (the claude.ai copy, where
+   outside images are blocked) goes straight to the mascot. */
+const pic = (m, attrs = '', shiny = false) => DATA.sprite
+  ? `<img ${attrs} src="${shiny ? DATA.shiny : DATA.sprite}${m.i}.png" data-mon="${m.i}"${shiny ? ' data-shiny="1"' : ''} crossorigin="anonymous" loading="lazy" alt="">`
   : `<img ${attrs} src="${sprite(m)}" data-fb="1" alt="">`;
-const tile = m => `<span class="disc" style="--tint:${mix(COL[m.t[0]], 255, .6)}">${pic(m, 'class="tile"')}</span>`;
-/* a sprite that fails to load (offline and never seen, or the host is down) is replaced by the drawn mascot */
+const tile = (m, shiny = false) => `<span class="disc" style="--tint:${mix(COL[m.t[0]], 255, .6)}">${pic(m, 'class="tile"', shiny)}</span>`;
 document.addEventListener('error', e => {
   const img = e.target;
   if (img.tagName !== 'IMG' || !img.dataset.mon || img.dataset.fb) return;
+  const id = img.dataset.mon, shiny = img.dataset.shiny;
+  if (!img.dataset.tried && DATA.fallback && !img.src.startsWith(DATA.fallback + (shiny ? 'shiny/' : '') + id)) {
+    img.dataset.tried = '1';
+    img.src = DATA.fallback + (shiny ? 'shiny/' : '') + id + '.png';
+    return;
+  }
   img.dataset.fb = '1';
   img.removeAttribute('crossorigin');
-  img.src = sprite(byId.get(+img.dataset.mon));
+  img.src = sprite(byId.get(+id));
 }, true);
-const badge = (t, tag = 'span', extra = '') =>
-  `<${tag} class="ty${WHITE.has(t) ? ' w' : ''}" style="background:${COL[t]}"${extra}>${T[t]}</${tag}>`;
-const num = m => state.dex === 'unova' && m.u !== undefined ? pad(m.u) : pad(m.i);
+const badge = (t, tag = 'span', extra = '') => t < 0
+  ? `<${tag} class="ty" style="background:#8fa3a0"${extra}>???</${tag}>`
+  : `<${tag} class="ty${WHITE.has(t) ? ' w' : ''}" style="background:${COL[t]}"${extra}>${T[t]}</${tag}>`;
+/* number in the game's own Pokédex (with a short tag where a game has several, like Kalos), else the national one */
+const regional = m => (DATA.dexes[m.ud] || '') + pad(m.u);
+const num = m => state.dex === 'unova' && m.u !== undefined ? regional(m) : pad(m.i);
 const marks = m => (party.has(m.i) ? ' <span class="star">★</span>' : '') + (caught.has(m.i) ? ' <span class="got">✔</span>' : '');
 
 function hint(m) {
@@ -134,7 +143,7 @@ const rowHTML = m => `<li><button class="row" data-id="${m.i}">
     <span class="ev">${hint(m)}</span></button></li>`;
 
 function dexOrder() {
-  return state.dex === 'unova' ? M.filter(m => m.u !== undefined).sort((a, b) => a.u - b.u) : M;
+  return state.dex === 'unova' ? M.filter(m => m.u !== undefined).sort((a, b) => a.ud - b.ud || a.u - b.u) : M;
 }
 /* every word must match: a type, the number, the name, an ability, or how it evolves next ("lv 17", "stone", "trade") */
 function matches(m, q) {
@@ -153,7 +162,7 @@ function renderList() {
   const rows = all.filter(m => (state.type < 0 || m.t.includes(state.type)) && (!state.onlyNew || !caught.has(m.i)));
   $('count').textContent = `${rows.length} Pokémon · ${all.filter(m => caught.has(m.i)).length} of ${all.length} caught · yellow tag = next evolution`;
   $('list').innerHTML = rows.length ? rows.map(rowHTML).join('')
-    : '<li class="empty">No Pokémon match. Try “All 649”, or clear the type and Uncaught filters.</li>';
+    : `<li class="empty">No Pokémon match. Try “All ${M.length}”, or clear the type and Uncaught filters.</li>`;
 }
 
 function defMult(ts) { return T.map((_, a) => ts.reduce((p, d) => p * C[a][d] / 100, 1)); }
@@ -181,11 +190,10 @@ function atkBlock(t) {
 const monBtn = (m, me) => `<button class="mon${m.i === me ? ' me' : ''}" data-id="${m.i}">${pic(m)}${esc(m.n)}${caught.has(m.i) ? ' <span class="got">✔</span>' : ''}</button>`;
 const lvText = (lo, hi) => lo === hi ? 'Lv ' + lo : `Lv ${lo}–${hi}`;
 const rateText = (r0, r1) => r1 ? `<b>${r0 === r1 ? r1 : r0 + '–' + r1}%</b>` : '';
-const seasonText = mask => mask !== 15 ? SEASON.filter((_, i) => mask >> i & 1).join(', ') + ' only' : '';
 
 function locLine(e) {
-  const [li, mi, lo, hi, r0, r1, mask, note] = e;
-  const extra = [METH[mi], note, seasonText(mask)].filter(Boolean).join(' · ');
+  const [li, mi, lo, hi, r0, r1, note] = e;
+  const extra = [METH[mi], note].filter(Boolean).join(' · ');
   return `<div class="loc"><button class="pl" data-loc="${li}">${esc(LOCS[li])}</button><div class="how">${esc(extra)}</div><div class="rt">${lvText(lo, hi)} ${rateText(r0, r1)}</div></div>`;
 }
 function locBlock(m) {
@@ -198,12 +206,13 @@ function locBlock(m) {
   const src = fam.filter(x => x.e);
   if (src.length) {
     const isAncestor = x => { for (let p = m; p && p.f; p = byId.get(p.f)) if (p.f === x.i) return true; return false; };
-    return `<p class="warn">${esc(m.n)} is not found in the wild in White. Catch a relative and ${src.some(isAncestor) ? 'evolve it' : 'breed it'}:</p>
+    return `<p class="warn">${esc(m.n)} is not found in the wild in ${esc(DATA.name)}. Catch a relative and ${src.some(isAncestor) ? 'evolve it' : 'breed it'}:</p>
       <div class="locs">${src.map(x => `<div class="loc"><div class="pl plain">${monBtn(x, m.i)}</div><div class="how">${esc(LOCS[x.e[0][0]])} · ${METH[x.e[0][1]]}</div><div class="rt">${lvText(x.e[0][2], x.e[0][3])}</div></div>`).join('')}</div>`;
   }
-  if (m.bo || fam.some(x => x.bo))
-    return `<p class="warn">Black version only. To get one in White you need to trade with a Black player.</p>`;
-  return `<p class="warn">Not obtainable in White's own story. It has to come from an older game (Poké Transfer), an event, or a trade.</p>`;
+  const other = m.bo || (fam.find(x => x.bo) || {}).bo;
+  if (other)
+    return `<p class="warn">Only found in ${esc(other)}. To get one in ${esc(DATA.name)} you need to trade with someone playing that version.</p>`;
+  return `<p class="warn">Not obtainable in ${esc(DATA.name)}'s own story. It has to come from another game, an event, or a trade.</p>`;
 }
 
 function moveLine(label, idx, m) {
@@ -216,31 +225,33 @@ function tmList(m) {
   const bits = BigInt('0x' + (m.tm || '0'));
   return TMS.filter((_, i) => bits >> BigInt(i) & 1n);
 }
+const machineWord = () => TMS.some(t => t[0].startsWith('TR')) ? 'TMs and TRs' : TMS.some(t => t[0].startsWith('HM')) ? 'TMs and HMs' : 'TMs';
 function moveBlock(m) {
   const tms = tmList(m);
   return `<div class="sub">Learned by level</div>
     <div>${m.lm.length ? m.lm.map(([lv, i]) => moveLine(lv > 1 ? 'Lv ' + lv : 'Start', i, m)).join('') : '<p class="note">No level-up moves.</p>'}</div>
-    <div class="sub">TMs and HMs it can use · ${tms.length}</div>
+    <div class="sub">${machineWord()} it can use · ${tms.length}</div>
     ${tms.length ? (state.allTms ? `<div>${tms.map(([lb, i]) => moveLine(lb, i, m)).join('')}</div>` : '') +
-      `<button class="btn flat wide" id="more-tms">${state.allTms ? 'Hide TM list ▲' : `Show ${tms.length} TMs and HMs ▼`}</button>` : '<p class="note">Cannot use any TM or HM.</p>'}`;
+      `<button class="btn flat wide" id="more-tms">${state.allTms ? 'Hide the list ▲' : `Show ${tms.length} ${machineWord()} ▼`}</button>` : `<p class="note">Cannot use any ${machineWord()}.</p>`}`;
 }
 
 function facts(m) {
   const inches = Math.round(m.ht * 3.937), lbs = (m.wt * 0.220462).toFixed(1);
-  const gender = m.gr < 0 ? 'Genderless' : m.gr === 0 ? '100% ♂' : m.gr === 8 ? '100% ♀' : `${100 - m.gr * 12.5}% ♂ · ${m.gr * 12.5}% ♀`;
-  const abil = m.a.map(([a, h]) => esc(DATA.abil[a]) + (h ? ' <small>(hidden, Dream World)</small>' : '')).join('<br>');
+  const gender = m.gr === undefined ? '' : m.gr < 0 ? 'Genderless' : m.gr === 0 ? '100% ♂' : m.gr === 8 ? '100% ♀' : `${100 - m.gr * 12.5}% ♂ · ${m.gr * 12.5}% ♀`;
+  const hidden = DATA.gen === 5 ? 'hidden, Dream World' : 'hidden';
+  const abil = m.a.map(([a, h]) => esc(DATA.abil[a]) + (h ? ` <small>(${hidden})</small>` : '')).join('<br>');
   const rows = [
     ['Species', esc(m.ge)],
     ['Height', `${Math.floor(inches / 12)}′${String(inches % 12).padStart(2, '0')}″ <small>(${(m.ht / 10).toFixed(1)} m)</small>`],
     ['Weight', `${lbs} lbs <small>(${(m.wt / 10).toFixed(1)} kg)</small>`],
-    ['Abilities', abil || '—'],
-    ['Gender', gender],
+    DATA.gen >= 3 && ['Abilities', abil || '—'],
+    gender && ['Gender', gender],
     ['Catch rate', `${m.cr} <small>(of 255, higher is easier)</small>`],
-    ['Egg groups', m.eg.map(i => DATA.egg[i]).join(', ')],
+    m.eg && ['Egg groups', m.eg.map(i => DATA.egg[i]).join(', ')],
     ['Growth', DATA.growth[m.gw]],
     ['Base Exp', m.bx],
-    ['EV yield', m.ev.map(([s, v]) => `${v} ${STAT[s]}`).join(', ') || '—'],
-  ];
+    DATA.gen >= 3 && ['EV yield', m.ev.map(([s, v]) => `${v} ${STAT[s]}`).join(', ') || '—'],
+  ].filter(Boolean);
   return `<dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
@@ -275,21 +286,21 @@ function renderDetail(m) {
   $('view-detail').innerHTML = `
     <div class="dnav"><button class="btn grow" id="back">◀ Back</button></div>
     <section class="box hero" style="--frame:${COL[m.t[0]]}">
-      <div class="no">No.${String(m.i).padStart(4, '0')}${m.u !== undefined ? ' · UNOVA ' + pad(m.u) : ''}</div>
+      <div class="no">No.${String(m.i).padStart(4, '0')}${m.u !== undefined ? ` · ${esc(DATA.region.toUpperCase())} ${regional(m)}` : ''}</div>
       <h2>${esc(m.n)}</h2>
       <div class="ge">${esc(m.ge)}</div>
-      <div class="stage">
+      <div class="stage${DATA.shiny ? ' two' : ''}">
         <button class="round" ${prev ? `data-id="${prev.i}"` : 'disabled'} aria-label="Previous Pokémon${prev ? ': ' + esc(prev.n) : ''}">‹</button>
-        ${tile(m)}
+        ${DATA.shiny ? `<div class="art"><figure>${tile(m)}<figcaption>Normal</figcaption></figure><figure>${tile(m, true)}<figcaption>✦ Shiny</figcaption></figure></div>` : tile(m)}
         <button class="round" ${nxt ? `data-id="${nxt.i}"` : 'disabled'} aria-label="Next Pokémon${nxt ? ': ' + esc(nxt.n) : ''}">›</button>
       </div>
       <div class="tys">${m.t.map(t => badge(t)).join('')}</div>
       <div class="cells">
         <div class="cell"><small>Height</small><b>${size.ft}</b><i>${size.m} m</i></div>
         <div class="cell"><small>Weight</small><b>${size.lbs} lbs</b><i>${size.kg} kg</i></div>
-        <div class="cell"><small>Gender</small>${m.gr < 0 ? '<b>—</b><i>Genderless</i>' : `<b>♂ ${100 - m.gr * 12.5}%</b><i>♀ ${m.gr * 12.5}%</i>`}</div>
+        <div class="cell"><small>Gender</small>${m.gr === undefined ? '<b>—</b><i>No genders yet</i>' : m.gr < 0 ? '<b>—</b><i>Genderless</i>' : `<b>♂ ${100 - m.gr * 12.5}%</b><i>♀ ${m.gr * 12.5}%</i>`}</div>
       </div>
-      <div class="fact"><small>Abilities</small>${m.a.map(([a, h]) => h ? `<span>${esc(DATA.abil[a])} (hidden)</span>` : `<b>${esc(DATA.abil[a])}</b>`).join(' · ') || '—'}</div>
+      ${DATA.gen >= 3 ? `<div class="fact"><small>Abilities</small>${m.a.map(([a, h]) => h ? `<span>${esc(DATA.abil[a])} (hidden)</span>` : `<b>${esc(DATA.abil[a])}</b>`).join(' · ') || '—'}</div>` : ''}
       <div class="acts">
         <button class="btn flat" id="party-btn" aria-pressed="${party.has(m.i)}">${party.has(m.i) ? '★ In team' : '☆ Team'}</button>
         <button class="btn flat" id="caught-btn" aria-pressed="${caught.has(m.i)}">${caught.has(m.i) ? '✔ Caught' : '○ Caught'}</button>
@@ -318,12 +329,12 @@ function renderDetail(m) {
       ${evoBlock(m)}
     </section>
     <section class="box" id="s-loc">
-      <h2><span class="ico">▶</span>Where to catch in White</h2>
+      <h2><span class="ico">▶</span>Where to catch in ${esc(DATA.name)}</h2>
       ${locBlock(m)}
       <p class="note" style="margin-top:10px">% is the encounter rate for that method. Tap a place to see everything found there. Swarms are not listed.</p>
     </section>
     <section class="box" id="s-mov">
-      <h2><span class="ico">▶</span>Moves in Black/White</h2>
+      <h2><span class="ico">▶</span>Moves in ${esc(DATA.name)}</h2>
       ${moveBlock(m)}
     </section>
     <section class="box" id="s-data">
@@ -337,11 +348,9 @@ function renderDetail(m) {
 }
 
 /* ---- places ---- */
-const atPlace = new Map();
-M.forEach(m => (m.e || []).forEach(e => { if (!atPlace.has(e[0])) atPlace.set(e[0], []); atPlace.get(e[0]).push([m, e]); }));
 const speciesAt = li => new Set((atPlace.get(li) || []).map(x => x[0].i));
 function renderPlaces() {
-  $('view-places').innerHTML = `<p class="note">Pick a place to see every Pokémon found there in White, and which ones you still need.</p>
+  $('view-places').innerHTML = `<p class="note">Pick a place to see every Pokémon found there in ${esc(DATA.name)}, and which ones you still need.</p>
     <ul class="list">${LOCS.map((n, li) => {
       const s = [...speciesAt(li)], left = s.filter(i => !caught.has(i)).length;
       return `<li><button class="row prow" data-loc="${li}"><span>${esc(n)}</span><span>${left ? left + ' to catch' : '✔ all caught'} · ${s.length}</span></button></li>`;
@@ -355,7 +364,7 @@ function renderPlace(li) {
     <section class="box"><h2><span class="ico">▶</span>${esc(LOCS[li])}</h2>
       <p class="note">${s.length} species · ${s.filter(i => caught.has(i)).length} caught. ✔ marks the ones you already have.</p></section>
     ${groups.map(([label, list]) => `<section class="box"><h2><span class="ico">▶</span>${label}</h2><div class="locs">${list.map(([m, e]) => {
-      const extra = [e[7], seasonText(e[6])].filter(Boolean).join(' · ');
+      const extra = e[6] || '';
       return `<div class="loc"><div>${monBtn(m, 0)}</div><div class="rt">${lvText(e[2], e[3])} ${rateText(e[4], e[5])}</div>${extra ? `<div class="how" style="grid-column:1/-1">${esc(extra)}</div>` : ''}</div>`;
     }).join('')}</div></section>`).join('')}`;
 }
@@ -376,8 +385,10 @@ function bossBox([group, name, where, note, ty, team]) {
 }
 function renderBosses() {
   let last = '';
-  $('view-bosses').innerHTML = `<p class="note">Teams for the first playthrough of White, then the post-game rematches. “Hits” counts opponents weak to that move type.</p>` +
-    DATA.bosses.map(b => (b[0] !== last ? `<h3 class="group">${last = b[0]}</h3>` : '') + bossBox(b)).join('');
+  $('view-bosses').innerHTML = DATA.bosses.length
+    ? `<p class="note">Teams for the first playthrough of ${esc(DATA.name)}, then the post-game rematches. “Hits” counts opponents weak to that move type.</p>` +
+      DATA.bosses.map(b => (b[0] !== last ? `<h3 class="group">${last = b[0]}</h3>` : '') + bossBox(b)).join('')
+    : `<section class="box"><h2><span class="ico">▶</span>Bosses</h2><p class="note">Boss teams for ${esc(DATA.name)} are not in the app yet.</p></section>`;
 }
 
 /* ---- team ---- */
@@ -410,11 +421,13 @@ let zoom = 1;
 try { zoom = +localStorage.getItem('zoom') || 1; } catch (e) {}
 const applyZoom = () => { document.body.style.zoom = zoom === 1 ? '' : zoom; };
 const WIDGET_SCRIPT = /*WIDGET*/;
-const makeCode = () => 'PDX1.' + btoa(JSON.stringify({ t: [...party], c: [...caught] }));
+/* team code: the game it belongs to, the team and the caught list. Codes from before games existed belong to White. */
+const makeCode = () => 'PDX1.' + btoa(JSON.stringify({ g: DATA.key, t: [...party], c: [...caught] }));
 function readCode(text) {
   const d = JSON.parse(atob(text.trim().replace(/^PDX1\./, '')));
-  const ok = a => Array.isArray(a) && a.every(i => byId.has(i));
-  if (!ok(d.t) || !ok(d.c)) throw new Error('bad');
+  d.g = d.g || 'white';
+  const ok = a => Array.isArray(a) && a.every(i => Number.isInteger(i) && i > 0 && (d.g !== DATA.key || byId.has(i)));
+  if (!GAMES.some(g => g.k === d.g) || !ok(d.t) || !ok(d.c)) throw new Error('bad');
   return d;
 }
 let optMsg = '';
@@ -422,12 +435,12 @@ function renderMore() {
   const un = M.filter(m => m.u !== undefined), cu = un.filter(m => caught.has(m.i)).length;
   $('view-more').innerHTML = `
     <section class="box"><h2><span class="ico">▶</span>Progress</h2>
-      <div>Unova Pokédex · ${cu} of ${un.length} caught</div><div class="meter"><i style="width:${cu / un.length * 100}%"></i></div>
+      <div>${esc(DATA.region)} Pokédex · ${cu} of ${un.length} caught</div><div class="meter"><i style="width:${cu / un.length * 100}%"></i></div>
       <div>All Pokémon · ${caught.size} of ${M.length} caught</div><div class="meter" style="margin-bottom:0"><i style="width:${caught.size / M.length * 100}%"></i></div></section>
     <section class="box"><h2><span class="ico">▶</span>Text size</h2>
       <div class="sizes">${ZOOMS.map(([n, z]) => `<button class="btn flat" data-zoom="${z}" aria-pressed="${z === zoom}">${n}</button>`).join('')}</div></section>
     <section class="box"><h2><span class="ico">▶</span>Backup</h2>
-      <p class="note">Your team and caught list live only on this device. Copy this code somewhere safe (Notes, a message to yourself) to keep them.</p>
+      <p class="note">Your ${esc(DATA.name)} team and caught list live only on this device. Copy this code somewhere safe (Notes, a message to yourself) to keep them. Each game has its own code.</p>
       <textarea class="code" id="code-out" readonly aria-label="Backup code">${makeCode()}</textarea>
       <button class="btn flat wide" id="code-copy">Copy backup code</button>
       <div class="sub" style="margin-top:14px">Restore from a code</div>
@@ -448,9 +461,9 @@ function renderMore() {
       <p class="status" id="widget-msg" role="status"></p>
       <p class="note">The widget keeps its own copy of the team. After you change your team here, copy the team code again and replace the Parameter.</p></section>
     <section class="box"><h2><span class="ico">▶</span>About the data</h2>
-      <p class="note">Everything follows Generation V rules as in Pokémon White: 17 types with no Fairy, Gen V base stats, abilities, move power and evolution methods.</p>
-      <p class="note">Game data comes from PokeAPI. Boss teams and the White Forest list come from Pokémon Database. Swarms and Dream World encounters are not included, and moves use their current English names.</p>
-      <p class="note">${SPRITE_URL ? 'Pokémon pictures are the Black/White sprites, loaded from the PokeAPI sprite collection when you view them and kept on this device for offline use. They are © The Pokémon Company. When a picture cannot load, a simple drawn mascot is shown instead.' : 'The pixel pictures are original mascots drawn from each Pokémon\'s body shape, colour and type. They are not the game\'s sprites; use “Sprites ↗” on a Pokémon\'s page to see those.'}</p></section>`;
+      <p class="note">Everything follows the rules of ${esc(DATA.name)}: its ${T.length} types${T.includes('Fairy') ? '' : ' (no Fairy yet)'}, base stats, ${DATA.gen >= 3 ? 'abilities, ' : ''}move power and category, ${machineWord()}, evolution methods and where to catch each Pokémon.</p>
+      <p class="note">Game data comes from PokeAPI. Boss teams${DATA.key === 'white' ? ' and the White Forest list' : ''} come from Pokémon Database. Swarms and other special events may be missing, and moves use their current English names.</p>
+      <p class="note">${DATA.sprite ? 'Pokémon pictures are the sprites of this game\'s era, loaded from the PokeAPI sprite collection when you view them and kept on this device for offline use. They are © The Pokémon Company. When a picture cannot load, a simple drawn mascot is shown instead.' : 'The pixel pictures are original mascots drawn from each Pokémon\'s body shape, colour and type. They are not the game\'s sprites; use “Sprites ↗” on a Pokémon\'s page to see those.'}</p></section>`;
   optMsg = '';
 }
 
@@ -499,26 +512,91 @@ function renderDock() {
 }
 setInterval(() => { const c = $('dock-clock'); if (c && currentView === 'dock') c.textContent = clockText(); }, 20000);
 
-const VIEWS = ['list', 'detail', 'types', 'places', 'place', 'bosses', 'team', 'more', 'dock'];
+/* ---- choosing the game ---- */
+const gameOf = k => GAMES.find(g => g.k === k);
+const gameWord = g => g.n.toUpperCase().replace(/[!,]/g, '').replace(/’/g, "'");
+const label = (g, cls = '') => `<span class="glabel ${cls}" style="--gbg:${g.bg};--gfg:${g.fg};--gol:${g.ol}"><b>${esc(gameWord(g))}</b>${g.gen <= 5 ? '<i>VERSION</i>' : ''}</span>`;
+let gameMsg = '';
+function renderGames() {
+  const savedTeam = k => { try { return JSON.parse(localStorage.getItem('party:' + k) || '[]').length; } catch (e) { return 0; } };
+  const groups = [];
+  GAMES.forEach(g => { const last = groups[groups.length - 1]; if (last && last[0] === g.genName) last[1].push(g); else groups.push([g.genName, [g]]); });
+  $('view-games').innerHTML = `
+    <section class="box"><h2><span class="ico">▶</span>Which game are you playing?</h2>
+      <p class="note">Everything in the app follows the game you pick: its Pokédex, types, moves, where to catch each Pokémon and its bosses. Your team and caught list are kept separately for every game.</p>
+      ${gameMsg ? `<p class="warn" role="status">${esc(gameMsg)}</p>` : ''}</section>
+    ${groups.map(([name, list]) => `<h3 class="group">${esc(name)} · ${esc(list[0].region)}</h3>
+      <div class="ggrid">${list.map(g => `<button class="gpick" data-game="${g.k}" aria-pressed="${!!DATA && DATA.key === g.k}">${label(g)}
+        <span class="gsub">${g.count} Pokémon${savedTeam(g.k) ? ` · team of ${savedTeam(g.k)}` : ''}</span></button>`).join('')}</div>`).join('')}`;
+  gameMsg = '';
+}
+async function loadGame(key) {
+  if (INLINE && INLINE.key === key) return INLINE;
+  const r = await fetch('data/' + gameOf(key).file);
+  if (!r.ok) throw new Error('missing');
+  return r.json();
+}
+function setGame(data) {
+  DATA = data;
+  T = data.types; C = data.chart; M = data.mons; LOCS = data.locs; MOVES = data.moves; TMS = data.tms; METH = data.meths; STAT = data.stats;
+  COL = T.map(n => TYPE_COL[n]);
+  WHITE = new Set(T.map((n, i) => LIGHT_TEXT.has(n) ? i : -1).filter(i => i >= 0));
+  byId.clear(); kids.clear(); atPlace.clear();
+  M.forEach(m => byId.set(m.i, m));
+  M.forEach(m => { if (m.f && byId.has(m.f)) { if (!kids.has(m.f)) kids.set(m.f, []); kids.get(m.f).push(m); } });
+  M.forEach(m => (m.e || []).forEach(e => { if (!atPlace.has(e[0])) atPlace.set(e[0], []); atPlace.get(e[0]).push([m, e]); }));
+  party = load('party:' + data.key); caught = load('caught:' + data.key);
+  state.type = -1; state.atk = Math.max(0, T.indexOf('Fire')); state.def = [Math.max(0, T.indexOf('Grass'))];
+  store('game', data.key);
+  const g = gameOf(data.key);
+  $('game-label').innerHTML = label(g, 'small');
+  $('game-btn').setAttribute('aria-label', `Playing ${g.n}. Change game`);
+  $('dex-unova').textContent = data.region;
+  $('dex-nat').textContent = `All ${M.length}`;
+  $('chart-title').textContent = `${g.genName.replace('Generation', 'Gen')} type chart`;
+  $('team-n').textContent = party.size;
+  $('typebar').innerHTML = T.map((_, t) => badge(t, 'button', ` data-t="${t}" aria-pressed="false"`)).join('');
+  document.title = `Pokédex · ${g.n}`;
+  document.body.classList.toggle('gen1', data.gen === 1);
+  renderMatrix(); syncFilters();
+}
+async function chooseGame(key) {
+  if (DATA && DATA.key === key) return go('');
+  try { setGame(await loadGame(key)); go(''); }
+  catch (e) { gameMsg = `${gameOf(key).n} could not be loaded. Connect to the internet once to download it, then it works offline.`; renderGames(); window.scrollTo(0, 0); }
+}
+/* Teams and caught lists saved before the app had several games belong to White. */
+function migrate() {
+  try {
+    const old = ['party', 'caught'].filter(k => localStorage.getItem(k) !== null);
+    if (!old.length) return;
+    old.forEach(k => { if (localStorage.getItem(k + ':white') === null) localStorage.setItem(k + ':white', localStorage.getItem(k)); localStorage.removeItem(k); });
+    if (!localStorage.getItem('game')) localStorage.setItem('game', 'white');
+  } catch (e) {}
+}
+
+const VIEWS = ['list', 'detail', 'types', 'places', 'place', 'bosses', 'team', 'more', 'dock', 'games'];
 const scrolls = {};
 let currentHash = '', currentView = 'list';
 function route() {
   const h = location.hash.replace('#', '');
   const pm = /^p(\d+)$/.exec(h), lm = /^l(\d+)$/.exec(h);
-  const view = pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
+  const view = !DATA ? 'games' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
   scrolls[currentHash] = window.scrollY;
-  if (view !== 'detail') lastList = view === 'list' ? '' : h;
+  if (view !== 'detail' && view !== 'games') lastList = view === 'list' ? '' : h;
   VIEWS.forEach(v => { $('view-' + v).hidden = v !== view; });
   const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : lastList || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
   ['dex', 'types', 'places', 'bosses', 'team'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   $('open-more').setAttribute('aria-pressed', view === 'more');
   document.body.classList.toggle('dock', view === 'dock');
+  document.body.classList.toggle('picking', view === 'games');
+  $('game-btn').setAttribute('aria-pressed', view === 'games');
   keepAwake(view === 'dock');
   const cameBack = currentView === 'detail' || (currentView === 'place' && view === 'places');
   if (view === 'detail') { state.allLocs = state.allTms = false; renderDetail(byId.get(+pm[1])); }
   else if (view === 'place') renderPlace(+lm[1]);
-  else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, more: renderMore, dock: renderDock })[view]();
-  if (!resultsEl.hidden) { qEl.value = ''; renderResults(); }
+  else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, more: renderMore, dock: renderDock, games: renderGames })[view]();
+  if (resultsEl && !resultsEl.hidden) { qEl.value = ''; renderResults(); }
   const y = cameBack && view !== 'detail' ? scrolls[h] || 0 : 0;
   window.scrollTo(0, y);
   /* iOS can leave the sticky bars where they were if the page changed while it was mid-scroll; scrolling again settles them */
@@ -534,7 +612,6 @@ document.addEventListener('click', e => {
   const l = e.target.closest('[data-loc]'); if (l) return go('l' + l.dataset.loc);
 });
 
-$('typebar').innerHTML = T.map((_, t) => badge(t, 'button', ` data-t="${t}" aria-pressed="false"`)).join('');
 function syncFilters() {
   $('dex-unova').setAttribute('aria-pressed', state.dex === 'unova');
   $('dex-nat').setAttribute('aria-pressed', state.dex === 'nat');
@@ -568,7 +645,7 @@ function renderResults() {
   $('q-clear').hidden = !qEl.value;
   if (!q) { resultsEl.hidden = true; resultsEl.innerHTML = ''; return; }
   const hits = M.filter(m => matches(m, q));
-  if (state.dex === 'unova') hits.sort((a, b) => (a.u === undefined) - (b.u === undefined) || (a.u ?? a.i) - (b.u ?? b.i));
+  if (state.dex === 'unova') hits.sort((a, b) => (a.u === undefined) - (b.u === undefined) || (a.ud ?? 0) - (b.ud ?? 0) || (a.u ?? a.i) - (b.u ?? b.i));
   const MAX = 40;
   resultsEl.hidden = false;
   resultsEl.innerHTML = hits.length
@@ -603,7 +680,9 @@ $('type-toggle').onclick = () => {
 $('typebar').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.type = +b.dataset.t; showTypes(false); syncFilters(); window.scrollTo(0, 0); };
 $('tab-dex').onclick = () => go('');
 ['types', 'places', 'bosses', 'team'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
-$('open-more').onclick = () => go(currentView === 'more' ? '' : 'more');
+$('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
+$('game-btn').onclick = () => go(currentView === 'games' && DATA ? lastList : 'games');
+$('view-games').addEventListener('click', e => { const b = e.target.closest('[data-game]'); if (b) chooseGame(b.dataset.game); });
 $('view-team').addEventListener('click', e => { if (e.target.closest('#team-go')) go(''); if (e.target.closest('#dock-go')) go('dock'); });
 /* a phone turned sideways opens the dock; turning it upright goes back to where you were */
 let beforeDock = '';
@@ -648,8 +727,9 @@ $('view-more').addEventListener('click', e => {
   if (e.target.closest('#code-load')) {
     try {
       const d = readCode($('code-in').value);
-      party = new Set(d.t); caught = new Set(d.c); saveParty(); saveCaught();
-      optMsg = `Restored ${d.t.length} team members and ${d.c.length} caught Pokémon.`;
+      store('party:' + d.g, new Set(d.t)); store('caught:' + d.g, new Set(d.c));
+      if (d.g === DATA.key) { party = new Set(d.t); caught = new Set(d.c); saveParty(); }
+      optMsg = `Restored ${d.t.length} team members and ${d.c.length} caught Pokémon to ${gameOf(d.g).n}.`;
       renderMore();
     } catch (err) { $('opt-msg').textContent = 'That code is not valid. Paste the whole code, starting with PDX1.'; }
   }
@@ -662,6 +742,15 @@ $('def-pick').onclick = e => {
   renderTypes();
 };
 window.addEventListener('hashchange', route);
-$('team-n').textContent = party.size;
-applyZoom(); renderMatrix(); syncFilters(); route();
+(async () => {
+  migrate();
+  applyZoom();
+  let key = INLINE ? INLINE.key : null;
+  try { key = key || localStorage.getItem('game'); } catch (e) {}
+  if (key && gameOf(key)) {
+    try { setGame(await loadGame(key)); }
+    catch (e) { gameMsg = `${gameOf(key).n} could not be loaded. Connect to the internet once to download it, then it works offline.`; }
+  }
+  route();
+})();
 </script>

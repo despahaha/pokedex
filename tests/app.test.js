@@ -14,15 +14,24 @@ const SPRITE_PATH = '/sprites/pokemon/versions/generation-v/black-white/';
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
-async function open(browser, opts = {}) {
+/* Opens the app as someone already playing White, unless `fresh` (a first visit) or `storage` (what an earlier
+   version of the app left on the device) is given. */
+async function open(browser, { fresh = false, storage = null, ...opts } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, ...opts });
+  if (storage) await ctx.addInitScript(items => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(items)) localStorage.setItem(k, v); } }, storage);
+  else if (!fresh) await ctx.addInitScript(() => { if (!localStorage.getItem('game')) localStorage.setItem('game', 'white'); });
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
   await page.goto(URL);
-  await page.waitForSelector('#list .row');
+  await page.waitForSelector(fresh ? '#view-games .gpick' : '#list .row');
   return { ctx, page };
 }
+const pick = async (page, key) => {
+  await page.click('#game-btn');
+  await page.click(`#view-games [data-game="${key}"]`);
+  await page.waitForFunction(k => localStorage.getItem('game') === k && !document.getElementById('view-list').hidden, key);
+};
 /* resolves once the <img> has either loaded or given up, and reports what it shows */
 const picture = (page, selector) => page.locator(selector).first().evaluate(img => new Promise(done => {
   const report = () => done({ src: img.currentSrc || img.src, width: img.naturalWidth });
@@ -177,7 +186,7 @@ test('detail page puts Attacking and Defending before Evolution', async browser 
 
 const withTeam = async (browser, ids) => {
   const { ctx, page } = await open(browser);
-  await page.evaluate(t => localStorage.setItem('party', JSON.stringify(t)), ids);
+  await page.evaluate(t => localStorage.setItem('party:white', JSON.stringify(t)), ids);
   await page.reload();
   await page.waitForSelector('#list .row');
   return { ctx, page };
@@ -215,11 +224,12 @@ test('options page lets you copy the widget script and your team code', async br
   await page.click('#open-more');
   await page.click('#widget-copy');
   const script = await page.evaluate(() => navigator.clipboard.readText());
-  assert.ok(script.includes('new ListWidget()') && script.includes('widget.json'), 'clipboard should hold the Scriptable script');
+  assert.ok(script.includes('new ListWidget()') && script.includes('widget-data/'), 'clipboard should hold the Scriptable script');
   await page.click('#team-copy');
   const code = await page.evaluate(() => navigator.clipboard.readText());
   assert.ok(code.startsWith('PDX1.'), 'clipboard should hold the team code, got ' + code.slice(0, 20));
-  assert.deepStrictEqual(JSON.parse(Buffer.from(code.slice(5), 'base64').toString()).t, [495, 498]);
+  const saved = JSON.parse(Buffer.from(code.slice(5), 'base64').toString());
+  assert.deepStrictEqual([saved.g, saved.t], ['white', [495, 498]], 'the code says which game the team is from');
   await ctx.close();
 });
 
@@ -231,6 +241,97 @@ test('opening another page under the same address does not replace the offline c
   await page.waitForTimeout(500);            // let the service worker finish any cache write
   const saved = await page.evaluate(async () => (await (await caches.match(new URL('../', location.href).href)).text()));
   assert.ok(saved.includes('id="view-list"'), 'the saved start page should still be the app, not the page just visited');
+  await ctx.close();
+});
+
+test('a first visit asks which game, grouped by generation from Red and Blue to Sword and Shield', async browser => {
+  const { ctx, page } = await open(browser, { fresh: true });
+  const keys = await page.locator('#view-games [data-game]').evaluateAll(els => els.map(e => e.dataset.game));
+  assert.strictEqual(keys.length, 32);
+  assert.deepStrictEqual([keys[0], keys[keys.length - 1]], ['red', 'shield']);
+  assert.deepStrictEqual(await page.locator('#view-games h3.group').allTextContents(),
+    ['Generation I · Kanto', 'Generation II · Johto', 'Generation III · Hoenn', 'Generation IV · Sinnoh', 'Generation V · Unova', 'Generation VI · Kalos', 'Generation VII · Alola', 'Generation VIII · Galar']);
+  assert.ok(await page.locator('.bottom').isHidden(), 'no tabs or search until a game is picked');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  await page.click('[data-game="firered"]');
+  await page.waitForSelector('#list .row');
+  assert.strictEqual(await page.locator('#game-label').textContent(), 'FIREREDVERSION');
+  assert.strictEqual(await page.locator('#list .row').count(), 151, 'FireRed lists the Kanto Pokédex');
+  assert.strictEqual(await page.locator('#dex-unova').textContent(), 'Kanto');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+
+test('a team and caught list saved before games existed open as White', async browser => {
+  const { ctx, page } = await open(browser, { storage: { party: '[495,498]', caught: '[495]' } });
+  assert.strictEqual(await page.locator('#game-label').textContent(), 'WHITEVERSION');
+  assert.strictEqual(await page.locator('#team-n').textContent(), '2');
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('party')), null, 'the old storage is moved, not copied');
+  await ctx.close();
+});
+
+test('each game keeps its own team', async browser => {
+  const { ctx, page } = await withTeam(browser, [495]);
+  assert.strictEqual(await page.locator('#team-n').textContent(), '1');
+  await pick(page, 'red');
+  assert.strictEqual(await page.locator('#team-n').textContent(), '0', 'Red starts with an empty team');
+  await page.evaluate(() => { location.hash = 'p25'; });
+  await page.click('#party-btn');
+  assert.strictEqual(await page.locator('#team-n').textContent(), '1');
+  await pick(page, 'white');
+  assert.strictEqual(await page.locator('#team-n').textContent(), '1');
+  await page.click('#tab-team');
+  await page.waitForSelector('#view-team .row');
+  assert.deepStrictEqual(await page.locator('#view-team .row .nm').evaluateAll(els => els.map(e => e.textContent.match(/[A-Za-z]+/g).pop())), ['Snivy']);
+  await ctx.close();
+});
+
+test('pictures come from the game\'s own era, with the shiny beside the normal one', async browser => {
+  const { ctx, page } = await open(browser);
+  await pick(page, 'firered');
+  await page.evaluate(() => { location.hash = 'p6'; });
+  const normal = await picture(page, '#view-detail .hero figure:first-child img');
+  const shiny = await picture(page, '#view-detail .hero figure:last-child img');
+  assert.ok(normal.src.endsWith('/generation-iii/firered-leafgreen/6.png'), normal.src);
+  assert.ok(shiny.src.endsWith('/generation-iii/firered-leafgreen/shiny/6.png'), shiny.src);
+  assert.strictEqual(normal.width, 64, 'FireRed sprites are 64px');
+  assert.deepStrictEqual(await page.locator('#view-detail .hero figcaption').allTextContents(), ['Normal', '✦ Shiny']);
+  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  await ctx.close();
+});
+
+test('Gen I has no shiny, 15 types and a single Special stat', async browser => {
+  const { ctx, page } = await open(browser);
+  await pick(page, 'red');
+  await page.evaluate(() => { location.hash = 'p65'; });
+  await page.waitForSelector('#view-detail .hero');
+  assert.strictEqual(await page.locator('#view-detail .hero figcaption').count(), 0, 'no shiny in Red and Blue');
+  assert.ok((await page.locator('#view-detail .stats').textContent()).includes('Special135'), 'Alakazam has 135 Special in Gen I');
+  await page.click('#tab-types');
+  await page.waitForSelector('#atk-pick button');
+  assert.strictEqual(await page.locator('#atk-pick button').count(), 15);
+  assert.strictEqual(await page.locator('#chart-title').textContent(), 'Gen I type chart');
+  await ctx.close();
+});
+
+test('a later game uses its own rules: Clefairy is Fairy in X', async browser => {
+  const { ctx, page } = await open(browser);
+  await pick(page, 'x');
+  await page.evaluate(() => { location.hash = 'p35'; });
+  await page.waitForSelector('#view-detail .hero');
+  assert.deepStrictEqual(await page.locator('#view-detail .hero .tys .ty').allTextContents(), ['Fairy']);
+  assert.ok((await page.locator('#s-loc h2').textContent()).includes('Where to catch in X'));
+  assert.strictEqual(await page.locator('#dex-unova').textContent(), 'Kalos');
+  await ctx.close();
+});
+
+test('the bosses of the chosen game are listed', async browser => {
+  const { ctx, page } = await open(browser);
+  await pick(page, 'firered');
+  await page.click('#tab-bosses');
+  await page.waitForSelector('#view-bosses .box h2');
+  const names = await page.locator('#view-bosses .box h2').allTextContents();
+  assert.ok(names[0].includes('Brock') && names.some(n => n.includes('Giovanni')), names.slice(0, 3).join(','));
   await ctx.close();
 });
 

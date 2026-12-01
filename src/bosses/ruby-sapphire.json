@@ -1,0 +1,15 @@
+[
+{"group": "Gyms", "name": "Roxanne", "where": "Gym 1 · Rustboro City · Stone Badge", "note": "", "type": "Rock", "team": [["Geodude", 14], ["Nosepass", 15]]},
+{"group": "Gyms", "name": "Brawly", "where": "Gym 2 · Dewford Town · Knuckle Badge", "note": "", "type": "Fighting", "team": [["Machop", 17], ["Makuhita", 18]]},
+{"group": "Gyms", "name": "Wattson", "where": "Gym 3 · Mauville City · Dynamo Badge", "note": "", "type": "Electric", "team": [["Magnemite", 22], ["Voltorb", 20], ["Magneton", 23]]},
+{"group": "Gyms", "name": "Flannery", "where": "Gym 4 · Lavaridge Town · Heat Badge", "note": "", "type": "Fire", "team": [["Slugma", 26], ["Slugma", 26], ["Torkoal", 28]]},
+{"group": "Gyms", "name": "Norman", "where": "Gym 5 · Petalburg City · Balance Badge", "note": "", "type": "Normal", "team": [["Slaking", 28], ["Vigoroth", 30], ["Slaking", 31]]},
+{"group": "Gyms", "name": "Winona", "where": "Gym 6 · Fortree City · Feather Badge", "note": "", "type": "Flying", "team": [["Swellow", 31], ["Pelipper", 30], ["Skarmory", 32], ["Altaria", 33]]},
+{"group": "Gyms", "name": "Tate & Liza", "where": "Gym 7 · Mossdeep City · Mind Badge", "note": "", "type": "Psychic", "team": [["Lunatone", 42], ["Solrock", 42]]},
+{"group": "Gyms", "name": "Wallace", "where": "Gym 8 · Sootopolis City · Rain Badge", "note": "", "type": "Water", "team": [["Luvdisc", 40], ["Whiscash", 42], ["Sealeo", 40], ["Seaking", 42], ["Milotic", 43]]},
+{"group": "Elite Four", "name": "Sidney", "where": "Elite Four 1", "note": "", "type": "Dark", "team": [["Mightyena", 46], ["Cacturne", 46], ["Shiftry", 48], ["Sharpedo", 48], ["Absol", 49]]},
+{"group": "Elite Four", "name": "Phoebe", "where": "Elite Four 2", "note": "", "type": "Ghost", "team": [["Dusclops", 48], ["Banette", 49], ["Banette", 49], ["Sableye", 50], ["Dusclops", 51]]},
+{"group": "Elite Four", "name": "Glacia", "where": "Elite Four 3", "note": "", "type": "Ice", "team": [["Glalie", 50], ["Sealeo", 50], ["Glalie", 52], ["Sealeo", 52], ["Walrein", 53]]},
+{"group": "Elite Four", "name": "Drake", "where": "Elite Four 4", "note": "", "type": "Dragon", "team": [["Shelgon", 52], ["Altaria", 54], ["Flygon", 53], ["Flygon", 53], ["Salamence", 55]]},
+{"group": "Champion", "name": "Steven", "where": "Pokémon League", "note": "", "type": "Steel", "team": [["Skarmory", 57], ["Cradily", 56], ["Claydol", 55], ["Armaldo", 56], ["Aggron", 56], ["Metagross", 58]]}
+]

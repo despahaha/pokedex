@@ -1,0 +1,15 @@
+[
+{"group": "Gyms", "name": "Roark", "where": "Gym 1 · Oreburgh City · Coal Badge", "note": "", "type": "Rock", "team": [["Geodude", 12], ["Onix", 12], ["Cranidos", 14]]},
+{"group": "Gyms", "name": "Gardenia", "where": "Gym 2 · Eterna City · Forest Badge", "note": "", "type": "Grass", "team": [["Cherubi", 19], ["Turtwig", 19], ["Roserade", 22]]},
+{"group": "Gyms", "name": "Maylene", "where": "Gym 3 · Veilstone City · Cobble Badge", "note": "", "type": "Fighting", "team": [["Meditite", 27], ["Machoke", 27], ["Lucario", 30]]},
+{"group": "Gyms", "name": "Crasher Wake", "where": "Gym 4 · Pastoria City · Fen Badge", "note": "", "type": "Water", "team": [["Gyarados", 27], ["Quagsire", 27], ["Floatzel", 30]]},
+{"group": "Gyms", "name": "Fantina", "where": "Gym 5 · Hearthome City · Relic Badge", "note": "", "type": "Ghost", "team": [["Drifblim", 32], ["Gengar", 34], ["Mismagius", 36]]},
+{"group": "Gyms", "name": "Byron", "where": "Gym 6 · Canalave City · Mine Badge", "note": "", "type": "Steel", "team": [["Bronzor", 36], ["Steelix", 36], ["Bastiodon", 39]]},
+{"group": "Gyms", "name": "Candice", "where": "Gym 7 · Snowpoint City · Icicle Badge", "note": "", "type": "Ice", "team": [["Snover", 38], ["Sneasel", 38], ["Medicham", 40], ["Abomasnow", 42]]},
+{"group": "Gyms", "name": "Volkner", "where": "Gym 8 · Sunyshore City · Beacon Badge", "note": "", "type": "Electric", "team": [["Raichu", 46], ["Ambipom", 47], ["Octillery", 48], ["Luxray", 49]]},
+{"group": "Elite Four", "name": "Aaron", "where": "Elite Four 1", "note": "", "type": "Bug", "team": [["Dustox", 53], ["Beautifly", 53], ["Heracross", 54], ["Vespiquen", 54], ["Drapion", 57]]},
+{"group": "Elite Four", "name": "Bertha", "where": "Elite Four 2", "note": "", "type": "Ground", "team": [["Quagsire", 55], ["Whiscash", 55], ["Golem", 56], ["Sudowoodo", 57], ["Hippowdon", 59]]},
+{"group": "Elite Four", "name": "Flint", "where": "Elite Four 3", "note": "", "type": "Fire", "team": [["Rapidash", 58], ["Steelix", 57], ["Lopunny", 57], ["Drifblim", 58], ["Infernape", 61]]},
+{"group": "Elite Four", "name": "Lucian", "where": "Elite Four 4", "note": "", "type": "Psychic", "team": [["Mr. Mime", 59], ["Girafarig", 59], ["Medicham", 60], ["Alakazam", 60], ["Bronzong", 63]]},
+{"group": "Champion", "name": "Cynthia", "where": "Pokémon League", "note": "", "type": "", "team": [["Spiritomb", 61], ["Gastrodon", 60], ["Roserade", 60], ["Milotic", 63], ["Lucario", 63], ["Garchomp", 66]]}
+]

@@ -1,0 +1,20 @@
+[
+{"group": "Gyms", "name": "Roxanne", "where": "Gym 1 · Rustboro City · Stone Badge", "note": "", "type": "Rock", "team": [["Geodude", 12], ["Nosepass", 14]]},
+{"group": "Gyms", "name": "Brawly", "where": "Gym 2 · Dewford Town · Knuckle Badge", "note": "", "type": "Fighting", "team": [["Machop", 14], ["Makuhita", 16]]},
+{"group": "Gyms", "name": "Wattson", "where": "Gym 3 · Mauville City · Dynamo Badge", "note": "", "type": "Electric", "team": [["Magnemite", 19], ["Voltorb", 19], ["Magneton", 21]]},
+{"group": "Gyms", "name": "Flannery", "where": "Gym 4 · Lavaridge Town · Heat Badge", "note": "", "type": "Fire", "team": [["Slugma", 26], ["Numel", 26], ["Torkoal", 28]]},
+{"group": "Gyms", "name": "Norman", "where": "Gym 5 · Petalburg City · Balance Badge", "note": "", "type": "Normal", "team": [["Slaking", 28], ["Vigoroth", 28], ["Slaking", 30]]},
+{"group": "Gyms", "name": "Winona", "where": "Gym 6 · Fortree City · Feather Badge", "note": "", "type": "Flying", "team": [["Swellow", 33], ["Pelipper", 33], ["Skarmory", 33], ["Altaria", 35]]},
+{"group": "Gyms", "name": "Liza & Tate", "where": "Gym 7 · Mossdeep City · Mind Badge", "note": "", "type": "Psychic", "team": [["Lunatone", 45], ["Solrock", 45]]},
+{"group": "Gyms", "name": "Wallace", "where": "Gym 8 · Sootopolis City · Rain Badge", "note": "", "type": "Water", "team": [["Luvdisc", 44], ["Whiscash", 44], ["Sealeo", 44], ["Seaking", 44], ["Milotic", 46]]},
+{"group": "Elite Four", "name": "Sidney", "where": "Elite Four 1", "note": "", "type": "Dark", "team": [["Mightyena", 50], ["Shiftry", 50], ["Cacturne", 50], ["Sharpedo", 50], ["Absol", 52]]},
+{"group": "Elite Four", "name": "Phoebe", "where": "Elite Four 2", "note": "", "type": "Ghost", "team": [["Dusclops", 51], ["Banette", 51], ["Sableye", 51], ["Banette", 51], ["Dusknoir", 53]]},
+{"group": "Elite Four", "name": "Glacia", "where": "Elite Four 3", "note": "", "type": "Ice", "team": [["Glalie", 52], ["Froslass", 52], ["Glalie", 52], ["Froslass", 52], ["Walrein", 54]]},
+{"group": "Elite Four", "name": "Drake", "where": "Elite Four 4", "note": "", "type": "Dragon", "team": [["Altaria", 53], ["Flygon", 53], ["Kingdra", 53], ["Flygon", 53], ["Salamence", 55]]},
+{"group": "Champion", "name": "Steven", "where": "Pokémon League", "note": "", "type": "Steel", "team": [["Skarmory", 57], ["Claydol", 57], ["Aggron", 57], ["Cradily", 57], ["Armaldo", 57], ["Metagross", 59]]},
+{"group": "Post-game", "name": "Sidney", "where": "Rematch · Elite Four 1", "note": "", "type": "Dark", "team": [["Scrafty", 70], ["Shiftry", 70], ["Sharpedo", 70], ["Zoroark", 70], ["Mandibuzz", 70], ["Absol", 72]]},
+{"group": "Post-game", "name": "Phoebe", "where": "Rematch · Elite Four 2", "note": "", "type": "Ghost", "team": [["Banette", 71], ["Mismagius", 71], ["Drifblim", 71], ["Chandelure", 71], ["Dusknoir", 71], ["Sableye", 73]]},
+{"group": "Post-game", "name": "Glacia", "where": "Rematch · Elite Four 3", "note": "", "type": "Ice", "team": [["Abomasnow", 72], ["Beartic", 72], ["Froslass", 72], ["Vanilluxe", 72], ["Walrein", 72], ["Glalie", 74]]},
+{"group": "Post-game", "name": "Drake", "where": "Rematch · Elite Four 4", "note": "", "type": "Dragon", "team": [["Altaria", 73], ["Dragalge", 73], ["Kingdra", 73], ["Flygon", 73], ["Haxorus", 73], ["Salamence", 75]]},
+{"group": "Post-game", "name": "Steven", "where": "Rematch · Pokémon League", "note": "", "type": "Steel", "team": [["Skarmory", 77], ["Claydol", 77], ["Carbink", 77], ["Aerodactyl", 77], ["Aggron", 77], ["Metagross", 79]]}
+]

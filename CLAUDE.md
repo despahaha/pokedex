@@ -1,6 +1,6 @@
-# Pokédex White
+# Pokédex
 
-Sổ tay cá nhân cho người đang chơi **Pokémon White (Gen V)**: tiến hóa, nơi bắt, chiêu thức, khắc hệ, trùm Gym, quản lý đội.
+Sổ tay cho người chơi Pokémon, hỗ trợ **32 phiên bản game chính từ Red/Blue tới Sword/Shield**: tiến hóa, nơi bắt, chiêu thức, khắc hệ, trùm, quản lý đội, theo đúng luật của game người dùng chọn.
 Là một PWA tĩnh, chạy trên GitHub Pages: https://despahaha.github.io/pokedex/
 
 ## Người dùng
@@ -8,24 +8,27 @@ Là một PWA tĩnh, chạy trên GitHub Pages: https://despahaha.github.io/poke
 - Chủ repo dùng ứng dụng trên iPhone và đang tập dùng Claude Code. **Trò chuyện bằng tiếng Việt**, giải thích bằng lời thường, tránh thuật ngữ khi không cần.
 - **Giao diện ứng dụng hoàn toàn bằng tiếng Anh** (chủ repo yêu cầu, để khớp với game). Mọi chữ mới thêm vào ứng dụng phải là tiếng Anh.
 - Ứng dụng phải dùng được **không cần Developer Mode** trên iPhone. Đây là lý do dự án tồn tại, đừng đề xuất hướng nào cần bật nó.
+- Chủ repo dự định **giới thiệu ứng dụng cho mọi người**, nên mọi thứ phải dùng được bởi người lạ không cần hướng dẫn.
 
 ## Cấu trúc
 
 | Đường dẫn | Vai trò |
 |---|---|
+| `src/games.py` | Danh sách game: phiên bản, nhóm phiên bản PokeAPI, Pokédex vùng, thư mục hình theo đời, màu nhãn. **Thêm game ở đây.** |
+| `src/build.py` | Đọc CSV của PokeAPI, dựng dữ liệu riêng cho từng game, tạo `index.html`, `data/`, `widget-data/`, `manifest.webmanifest`, `sw.js` |
 | `src/page.html` | Khung trang và toàn bộ logic (HTML, JS). **Sửa ở đây.** |
 | `src/style.css` | Toàn bộ kiểu dáng; bộ dựng chèn vào chỗ `/*STYLE*/` |
 | `src/sprites.js` | Bộ vẽ linh vật pixel dự phòng (dùng khi hình thật không tải được), chèn vào chỗ `/*SPRITES*/` |
-| `src/build.py` | Đọc CSV của PokeAPI, tính dữ liệu Gen V, chèn vào `/*DATA*/`, tạo `index.html`, `manifest.webmanifest`, `sw.js` |
 | `src/fetch_data.sh` | Tải CSV về `src/data/` (thư mục này không commit) |
+| `src/fetch_bosses.py` | Tải đội hình trùm từ pokemondb.net, ghi `src/bosses/<nhóm phiên bản>.json` (commit sẵn) |
 | `src/make_icons.js` | Vẽ lại `icons/*.png` (cần Playwright) |
 | `tests/app.test.js` | Bộ kiểm tra tự động chạy trên bản đã dựng |
 | `tests/widget.test.js` | Kiểm tra logic của script widget với API Scriptable giả lập |
 | `widget/pokedex-widget.js` | Script widget cho ứng dụng Scriptable |
-| `widget.json` | Dữ liệu rút gọn cho widget. **File sinh ra, không sửa tay** |
-| `index.html`, `sw.js`, `manifest.webmanifest` | **File sinh ra, không sửa tay.** Mỗi lần dựng sẽ bị ghi đè |
+| `index.html`, `sw.js`, `manifest.webmanifest`, `data/`, `widget-data/`, `widget.json` | **File sinh ra, không sửa tay.** Mỗi lần dựng sẽ bị ghi đè |
 | `fonts/`, `fonts.css`, `icons/` | Tài nguyên tĩnh, commit sẵn |
 | `pokedex-pwa/index.html` | Trang chuyển hướng từ địa chỉ cũ. Giữ nguyên |
+| `docs/superpowers/specs/` | Thiết kế đã chốt của từng thay đổi lớn |
 
 ## Dựng và kiểm tra
 
@@ -47,51 +50,49 @@ node tests/app.test.js
 node tests/widget.test.js
 ```
 
-Bộ này mở ứng dụng ở khung iPhone và kiểm tra: không lỗi JS, không cuộn ngang, hình thật hiện ở danh sách và trang chi tiết, linh vật thay thế khi máy chủ hình không tới được, hình đã xem vẫn hiện khi offline, nút xóa ô tìm kiếm, và năm tab cùng trang Options ở cỡ chữ lớn nhất.
+Bộ kiểm tra mở ứng dụng ở khung iPhone với tư cách người đang chơi White (`open()`), hoặc người mở lần đầu (`open(browser, { fresh: true })`).
 
-Khi thêm tính năng: viết bài kiểm tra trong `tests/app.test.js` trước, chạy cho thấy nó thất bại, rồi mới sửa `src/`. Với thay đổi về hình thức, chụp thêm ảnh ở cả giao diện sáng và tối để xem bằng mắt.
+Khi thêm tính năng: viết bài kiểm tra trước, chạy cho thấy nó thất bại, rồi mới sửa `src/`. Với thay đổi về hình thức, chụp thêm ảnh ở cả giao diện sáng và tối để xem bằng mắt. Khi đổi cách tính dữ liệu, so dữ liệu White mới với bản đang chạy (White phải khớp tuyệt đối, trừ khi thay đổi đó là chủ ý).
 
 ## Xuất bản
 
 GitHub Pages phục vụ nhánh `main`, thư mục gốc. Đẩy lên `main` là trang cập nhật sau khoảng một phút.
-`sw.js` tự đổi tên bộ nhớ đệm theo nội dung trang, nên người dùng nhận bản mới ở lần mở kế tiếp khi có mạng.
+`sw.js` tự đổi tên bộ nhớ đệm theo nội dung trang, nên người dùng nhận bản mới ở lần mở kế tiếp khi có mạng. File dữ liệu game có tên kèm mã băm (`data/white-<băm>.json`), được lưu trên máy khi mở lần đầu và bản cũ bị dọn khi dữ liệu đổi.
 
 **Không đổi địa chỉ ứng dụng** (tên repo, thư mục, tên miền riêng). Đổi địa chỉ làm hỏng bản đã cài trên iPhone.
 
 ## Quyết định đã chốt
 
-- **Luật Gen V, không phải bản mới nhất.** Chưa có hệ Fairy (17 hệ); Steel kháng Ghost và Dark; chỉ số gốc và hệ lấy theo Gen V. `build.py` áp các bảng `*_past` của PokeAPI để làm việc này. Khi thêm dữ liệu mới, luôn kiểm tra nó có khác giữa các thế hệ không.
-- **Chiêu thức theo Black/White.** Sức mạnh, độ chính xác, PP và hệ của chiêu lấy theo Gen V qua `move_changelog` (ví dụ Flamethrower 95, Tackle 50, Charm hệ Normal). Tên chiêu dùng tên tiếng Anh hiện tại.
-- **Tiến hóa theo Black/White.** Ví dụ Magneton tiến hóa ở Chargestone Cave, Feebas bằng trao đổi kèm Prism Scale, độ thân thiết cần 220.
-- **Hình Pokémon: hiển thị từ máy chủ PokeAPI, không chép vào repo.** Bản PWA tải sprite Black/White trực tiếp từ `raw.githubusercontent.com/PokeAPI/sprites` (chủ repo chọn bộ này ngày 2026-11-11). Hình thuộc bản quyền The Pokémon Company, nên **không commit file hình, không nhúng dạng data URI**. Khi không tải được (offline và chưa từng xem, máy chủ lỗi) trang tự dùng linh vật tự vẽ trong `sprites.js`. Service worker lưu hình đã xem vào bộ nhớ riêng `pokedex-sprites-v1` trên máy người dùng. Bản trên claude.ai bị chặn ảnh ngoài nên `build.py` để `SPRITE_URL` rỗng và chỉ dùng linh vật.
-- **Phong cách lai** (chủ repo chốt ngày 2026-11-15, thay cho phong cách pixel thuần): thẻ bo tròn, nền dịu, số liệu dùng phông bo tròn của hệ thống cho dễ đọc; phần pixel giữ ở tiêu đề POKéDEX, tên mục, nhãn hệ, số thứ tự và sprite. Mọi trạng thái "đang chọn" dùng xanh Bright Blue `#0096FF`. Thiết kế đầy đủ ở `docs/superpowers/specs/2026-11-15-hybrid-look-design.md`.
+- **Nhiều game** (chủ repo chốt ngày 2026-12-01): mọi bản có đủ dữ liệu nơi bắt trong PokeAPI, tức Gen I–VII, Let's Go và Sword/Shield, từng phiên bản riêng (Red và Blue là hai lựa chọn). **Chưa đưa Brilliant Diamond/Shining Pearl, Legends: Arceus, Scarlet/Violet, Legends: Z-A**: PokeAPI không có nơi bắt cho các bản đó, và Arceus có luật khác hẳn. Thêm khi có nguồn dữ liệu, và đánh dấu rõ là chưa đầy đủ. Thiết kế ở `docs/superpowers/specs/2026-12-01-multi-game-design.md`.
+- **Luật theo đời của game đang chọn**: số hệ (15 ở Gen I, 17 ở Gen II–V, 18 từ Gen VI), bảng khắc hệ, hệ của từng Pokémon, chỉ số gốc (Gen I chỉ có một chỉ số Special), năng lực (từ Gen III, năng lực ẩn từ Gen V), sức mạnh/độ chính xác/hệ của chiêu, chiêu vật lý/đặc biệt theo hệ trước Gen IV, nhãn TM/HM/TR, cách tiến hóa, giới tính và nhóm trứng (từ Gen II). `build.py` áp các bảng `*_past` và `move_changelog` của PokeAPI. Khi thêm dữ liệu mới, luôn kiểm tra nó có khác giữa các đời không.
+- **Pokémon có trong một game** = những con có chiêu học theo cấp trong nhóm phiên bản đó (Sword/Shield chỉ có 664 con, Let's Go có 153).
+- **Đội và danh sách đã bắt lưu riêng cho từng game** (`party:<game>`, `caught:<game>`). Dữ liệu lưu từ trước khi có nhiều game (`party`, `caught`) được chuyển sang White khi mở app.
+- **Nhãn game**: chữ của chính app, mang màu của từng game, có chữ "VERSION" cho Gen I–V. **Không dùng logo game.**
+- **Hình theo đời** (chủ repo chốt): Red/Blue/Yellow dùng hình Game Boy, Gold/Silver/Crystal hình Game Boy Color, Gen III hình GBA, Gen IV–V hình DS; từ Gen VI dùng bộ hình pixel chung. Hình shiny hiện cạnh hình thường trên thẻ Pokémon (Gen I không có shiny). Thứ tự dự phòng: hình theo đời → bộ hình chung → linh vật tự vẽ.
+- **Hình Pokémon hiển thị từ máy chủ PokeAPI, không chép vào repo.** Hình thuộc bản quyền The Pokémon Company, nên **không commit file hình, không nhúng dạng data URI**. Service worker lưu hình đã xem vào bộ nhớ riêng `pokedex-sprites-v1` trên máy người dùng. Bản trên claude.ai bị chặn ảnh ngoài, chỉ có White và chỉ dùng linh vật.
+- **Phong cách lai** (chủ repo chốt ngày 2026-11-15): thẻ bo tròn, nền dịu, số liệu dùng phông bo tròn của hệ thống; phần pixel giữ ở tiêu đề, tên mục, nhãn hệ, số thứ tự và sprite. Mọi trạng thái "đang chọn" dùng xanh Bright Blue `#0096FF`. Thiết kế ở `docs/superpowers/specs/2026-11-15-hybrid-look-design.md`.
 - **Ô tìm kiếm nằm ở đáy**, phía trên năm tab, dùng được ở mọi tab; kết quả mở lên phía trên. Khi gõ, thanh được nâng lên theo chiều cao bàn phím (`visualViewport`). Phần xử lý bàn phím iOS **không kiểm tra được bằng Chromium**: mỗi lần sửa đoạn mã đó phải nhờ chủ repo thử trên iPhone.
-- **Không chép lời mô tả Pokédex của game** (flavor text): đó là văn bản có bản quyền. Trang chi tiết chỉ hiện số liệu: loài, chiều cao, cân nặng, năng lực, tỉ lệ bắt, nhóm trứng…
-- **Dữ liệu ngoài PokeAPI** (đội hình trùm, danh sách White Forest) lấy từ pokemondb.net và ghi trực tiếp trong `build.py`. Bulbapedia không truy cập được từ phiên đám mây.
-- **Một file, không framework, không phụ thuộc mạng lúc chạy.** Dữ liệu nằm sẵn trong `index.html`; font tự lưu trữ.
-- Đội, danh sách đã bắt và cỡ chữ lưu bằng `localStorage` trên máy người dùng, không có máy chủ. Trang Options có mã sao lưu (`PDX1.…`) để chép tay sang máy khác.
-
-- **Chế độ Dock** (`#dock`): khi điện thoại xoay ngang (hoặc bấm nút trong tab Team), ứng dụng hiện đội dạng thẻ lớn với hệ đánh mạnh (HIT) và hệ phải sợ (FEAR), ẩn thanh trên và tab dưới, giữ màn hình không tắt. Đây là cách thay cho widget iOS, vì PWA không tạo được widget thật.
-
-- **Widget màn hình chính** chạy qua ứng dụng Scriptable (iOS), vì PWA không tạo được widget. Script nằm ở `widget/pokedex-widget.js` (sửa trực tiếp file này); nó tải `widget.json` do `build.py` sinh ra và hình từ kho PokeAPI. `build.py` cũng nhúng nội dung script vào trang để nút "Copy widget script" ở Options dùng. Script **chưa được chạy trên Scriptable thật**: `tests/widget.test.js` chỉ chạy nó với một bản giả lập API, nên lỗi gọi sai API của Scriptable phải nhờ chủ repo thử trên máy.
+- **Không chép lời mô tả Pokédex của game** (flavor text): đó là văn bản có bản quyền. Trang chi tiết chỉ hiện số liệu.
+- **Dữ liệu ngoài PokeAPI**: đội hình trùm lấy từ pokemondb.net qua `src/fetch_bosses.py`; danh sách White Forest ghi trực tiếp trong `build.py`. Bulbapedia không truy cập được từ phiên đám mây.
+- Đội, danh sách đã bắt và cỡ chữ lưu bằng `localStorage` trên máy người dùng, không có máy chủ. Trang Options có mã sao lưu (`PDX1.…`) ghi kèm game; mã cũ không có game được hiểu là White.
+- **Chế độ Dock** (`#dock`): khi điện thoại xoay ngang (hoặc bấm nút trong tab Team), ứng dụng hiện đội dạng thẻ lớn với hệ đánh mạnh (HIT) và hệ phải sợ (FEAR), ẩn thanh trên và tab dưới, giữ màn hình không tắt. Thay cho widget iOS, vì PWA không tạo được widget thật.
+- **Widget màn hình chính** chạy qua ứng dụng Scriptable. Script nằm ở `widget/pokedex-widget.js` (sửa trực tiếp file này); nó đọc game từ mã đội (hoặc tiền tố `firered:` khi gõ tên, mặc định White) rồi tải `widget-data/<game>.json`. Widget cài trước khi có nhiều game vẫn đọc `widget.json` (bản sao của White). Script **chưa được chạy trên Scriptable thật**: `tests/widget.test.js` chỉ chạy nó với một bản giả lập API.
 
 ## Hạn chế đã biết
 
-- Nơi bắt chưa gồm các đợt **swarm** và Dream World (chưa có nguồn dữ liệu), nên một số Pokémon vẫn bị ghi là không bắt được. White Forest đã có nhưng chỉ ở mức danh sách loài, không có tỉ lệ.
+- Nơi bắt chưa gồm các đợt **swarm**, Dream World và một số sự kiện đặc biệt. Dạng khác của một loài (Basculin sọc xanh, dạng Galar…) được gộp vào loài đó ở phần nơi bắt.
+- **Đội hình trùm còn thiếu**: Sword/Shield chỉ có các Gym và Bede (thiếu Champion Cup); Gold/Silver/Crystal thiếu Red ở Mt. Silver; X/Y, Ruby/Sapphire/Emerald, Diamond/Pearl không có rematch hay nhân vật phụ. Một số vị trí trong danh sách là phỏng đoán theo cấp độ: Archer (Let's Go) xếp trước Elite Four, Sophocles (Ultra Sun/Moon) xếp vào Post-game. Giovanni trong FireRed/LeafGreen ghi Rhyhorn 50 đúng như trang nguồn in, có thể là lỗi của trang đó.
 - Chưa có chiêu học qua trứng (egg moves) và Move Tutor.
-- Ứng dụng phụ thuộc máy chủ hình của PokeAPI; nếu kho đó đổi đường dẫn thì toàn bộ hình quay về linh vật cho tới khi sửa `SPRITE_URL` trong `src/page.html`.
-- Dạng thay thế (Rotom, Deoxys, Basculin sọc đỏ/xanh…) chưa được tách riêng.
+- Ứng dụng phụ thuộc máy chủ hình của PokeAPI; nếu kho đó đổi đường dẫn thì hình quay về linh vật cho tới khi sửa `src/games.py` / `src/build.py`.
+- Dạng thay thế (Rotom, Deoxys, dạng Alola/Galar…) chưa được tách thành mục riêng.
 
 ## Kế hoạch
 
-Đã xong:
-1. Mã nguồn trong repo, địa chỉ ngắn, PWA chạy offline.
-2. Giao diện tiếng Anh; số liệu Pokédex; chiêu thức theo cấp và TM/HM; tra theo địa điểm (tab Places); đội hình trùm (tab Bosses); White Forest; đánh dấu đã bắt.
-3. Tìm theo hệ, năng lực, cấp tiến hóa; sao lưu và khôi phục; tùy chọn cỡ chữ; thêm dáng hình thứ hai cho 5 nhóm cơ thể phổ biến.
+Đã xong: PWA chạy offline; giao diện tiếng Anh; chiêu thức, nơi bắt, trùm, đánh dấu đã bắt; tìm kiếm ở đáy; phong cách lai; Dock; widget Scriptable; **32 phiên bản game với luật theo đời, hình theo đời và shiny**.
 
 Còn lại, theo thứ tự ưu tiên:
-1. Chủ repo thử trên iPhone thật và báo chỗ bất tiện.
-2. Swarm, egg moves, Move Tutor (cần tìm nguồn dữ liệu truy cập được).
-3. Dạng thay thế (Rotom, Deoxys, Basculin…).
-4. Tra ngược theo chiêu: chọn một TM để xem con nào học được.
-5. Mở rộng sang Black 2 / White 2, chỉ khi chủ repo cần.
+1. Chủ repo thử trên iPhone thật: bảng chọn game, đổi game, hình theo đời, shiny.
+2. Bổ sung đội hình trùm còn thiếu (Champion Cup của Sword/Shield, Red ở Mt. Silver).
+3. Swarm, egg moves, Move Tutor (cần tìm nguồn dữ liệu truy cập được).
+4. BDSP, Legends: Arceus, Scarlet/Violet khi có nguồn dữ liệu nơi bắt.
+5. Dạng thay thế (Rotom, Deoxys, dạng vùng miền…).

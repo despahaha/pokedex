@@ -1,0 +1,15 @@
+[
+{"group": "Gyms", "name": "Viola", "where": "Gym 1 · Santalune City · Bug Badge", "note": "", "type": "Bug", "team": [["Surskit", 10], ["Vivillon", 12]]},
+{"group": "Gyms", "name": "Grant", "where": "Gym 2 · Cyllage City · Cliff Badge", "note": "", "type": "Rock", "team": [["Amaura", 25], ["Tyrunt", 25]]},
+{"group": "Gyms", "name": "Korrina", "where": "Gym 3 · Shalour City · Rumble Badge", "note": "", "type": "Fighting", "team": [["Mienfoo", 29], ["Machoke", 28], ["Hawlucha", 32]]},
+{"group": "Gyms", "name": "Ramos", "where": "Gym 4 · Coumarine City · Plant Badge", "note": "", "type": "Grass", "team": [["Jumpluff", 30], ["Weepinbell", 31], ["Gogoat", 34]]},
+{"group": "Gyms", "name": "Clemont", "where": "Gym 5 · Lumiose City · Voltage Badge", "note": "", "type": "Electric", "team": [["Emolga", 35], ["Magneton", 35], ["Heliolisk", 37]]},
+{"group": "Gyms", "name": "Valerie", "where": "Gym 6 · Laverre City · Fairy Badge", "note": "", "type": "Fairy", "team": [["Mr. Mime", 39], ["Mawile", 38], ["Sylveon", 42]]},
+{"group": "Gyms", "name": "Olympia", "where": "Gym 7 · Anistar City · Psychic Badge", "note": "", "type": "Psychic", "team": [["Sigilyph", 44], ["Slowking", 45], ["Meowstic", 48]]},
+{"group": "Gyms", "name": "Wulfric", "where": "Gym 8 · Snowbelle City · Iceberg Badge", "note": "", "type": "Ice", "team": [["Abomasnow", 56], ["Avalugg", 59], ["Cryogonal", 55]]},
+{"group": "Elite Four", "name": "Wikstrom", "where": "Elite Four 1", "note": "", "type": "Steel", "team": [["Klefki", 63], ["Probopass", 63], ["Aegislash", 65], ["Scizor", 63]]},
+{"group": "Elite Four", "name": "Malva", "where": "Elite Four 2", "note": "", "type": "Fire", "team": [["Pyroar", 63], ["Talonflame", 65], ["Torkoal", 63], ["Chandelure", 63]]},
+{"group": "Elite Four", "name": "Drasna", "where": "Elite Four 3", "note": "", "type": "Dragon", "team": [["Dragalge", 63], ["Altaria", 63], ["Noivern", 65], ["Druddigon", 63]]},
+{"group": "Elite Four", "name": "Siebold", "where": "Elite Four 4", "note": "", "type": "Water", "team": [["Clawitzer", 63], ["Starmie", 63], ["Gyarados", 63], ["Barbaracle", 65]]},
+{"group": "Champion", "name": "Diantha", "where": "Pokémon League", "note": "", "type": "", "team": [["Hawlucha", 64], ["Aurorus", 65], ["Tyrantrum", 65], ["Goodra", 66], ["Gourgeist", 65], ["Gardevoir", 68]]}
+]

@@ -1,0 +1,22 @@
+[
+{"group": "Gyms", "name": "Cheren", "where": "Gym 1 · Aspertia City · Basic Badge", "note": "", "type": "Normal", "team": [["Patrat", 11], ["Lillipup", 13]]},
+{"group": "Gyms", "name": "Roxie", "where": "Gym 2 · Virbank City · Toxic Badge", "note": "", "type": "Poison", "team": [["Koffing", 16], ["Whirlipede", 18]]},
+{"group": "Gyms", "name": "Burgh", "where": "Gym 3 · Castelia City · Insect Badge", "note": "", "type": "Bug", "team": [["Swadloon", 22], ["Dwebble", 22], ["Leavanny", 24]]},
+{"group": "Gyms", "name": "Elesa", "where": "Gym 4 · Nimbasa City · Bolt Badge", "note": "", "type": "Electric", "team": [["Emolga", 28], ["Flaaffy", 28], ["Zebstrika", 30]]},
+{"group": "Gyms", "name": "Clay", "where": "Gym 5 · Driftveil City · Quake Badge", "note": "", "type": "Ground", "team": [["Krokorok", 31], ["Sandslash", 31], ["Excadrill", 33]]},
+{"group": "Gyms", "name": "Skyla", "where": "Gym 6 · Mistralton City · Jet Badge", "note": "", "type": "Flying", "team": [["Swoobat", 37], ["Skarmory", 37], ["Swanna", 39]]},
+{"group": "Gyms", "name": "Drayden", "where": "Gym 7 · Opelucid City · Legend Badge", "note": "", "type": "Dragon", "team": [["Druddigon", 46], ["Flygon", 46], ["Haxorus", 48]]},
+{"group": "Gyms", "name": "Marlon", "where": "Gym 8 · Humilau City · Wave Badge", "note": "", "type": "Water", "team": [["Carracosta", 49], ["Wailord", 49], ["Jellicent", 51]]},
+{"group": "Team Plasma", "name": "Colress", "where": "", "note": "", "type": "Steel", "team": [["Magneton", 50], ["Magnezone", 50], ["Metang", 50], ["Beheeyem", 50], ["Klinklang", 50]]},
+{"group": "Team Plasma", "name": "Ghetsis", "where": "", "note": "", "type": "", "team": [["Cofagrigus", 50], ["Eelektross", 50], ["Drapion", 50], ["Toxicroak", 50], ["Seismitoad", 50], ["Hydreigon", 52]]},
+{"group": "Elite Four", "name": "Shauntal", "where": "Elite Four 1", "note": "", "type": "Ghost", "team": [["Cofagrigus", 56], ["Drifblim", 56], ["Golurk", 56], ["Chandelure", 58]]},
+{"group": "Elite Four", "name": "Grimsley", "where": "Elite Four 2", "note": "", "type": "Dark", "team": [["Liepard", 56], ["Scrafty", 56], ["Krookodile", 56], ["Bisharp", 58]]},
+{"group": "Elite Four", "name": "Caitlin", "where": "Elite Four 3", "note": "", "type": "Psychic", "team": [["Musharna", 56], ["Sigilyph", 56], ["Reuniclus", 56], ["Gothitelle", 58]]},
+{"group": "Elite Four", "name": "Marshal", "where": "Elite Four 4", "note": "", "type": "Fighting", "team": [["Throh", 56], ["Sawk", 56], ["Mienshao", 56], ["Conkeldurr", 58]]},
+{"group": "Champion", "name": "Iris", "where": "Pokémon League", "note": "", "type": "", "team": [["Hydreigon", 57], ["Druddigon", 57], ["Aggron", 57], ["Archeops", 57], ["Lapras", 57], ["Haxorus", 59]]},
+{"group": "Post-game", "name": "Shauntal", "where": "Rematch · Elite Four 1", "note": "", "type": "Ghost", "team": [["Cofagrigus", 72], ["Mismagius", 72], ["Froslass", 72], ["Drifblim", 72], ["Golurk", 72], ["Chandelure", 74]]},
+{"group": "Post-game", "name": "Grimsley", "where": "Rematch · Elite Four 2", "note": "", "type": "Dark", "team": [["Liepard", 72], ["Houndoom", 72], ["Scrafty", 72], ["Honchkrow", 72], ["Krookodile", 72], ["Bisharp", 74]]},
+{"group": "Post-game", "name": "Caitlin", "where": "Rematch · Elite Four 3", "note": "", "type": "Psychic", "team": [["Musharna", 72], ["Sigilyph", 72], ["Reuniclus", 72], ["Gothitelle", 72], ["Gallade", 72], ["Metagross", 74]]},
+{"group": "Post-game", "name": "Marshal", "where": "Rematch · Elite Four 4", "note": "", "type": "Fighting", "team": [["Throh", 72], ["Sawk", 72], ["Mienshao", 72], ["Medicham", 72], ["Lucario", 72], ["Conkeldurr", 74]]},
+{"group": "Post-game", "name": "Iris", "where": "Rematch · Pokémon League", "note": "", "type": "", "team": [["Hydreigon", 76], ["Druddigon", 76], ["Aggron", 76], ["Archeops", 76], ["Lapras", 76], ["Haxorus", 78]]}
+]

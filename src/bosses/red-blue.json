@@ -1,0 +1,17 @@
+[
+{"group": "Gyms", "name": "Brock", "where": "Gym 1 · Pewter City · Boulder Badge", "note": "", "type": "Rock", "team": [["Geodude", 12], ["Onix", 14]]},
+{"group": "Gyms", "name": "Misty", "where": "Gym 2 · Cerulean City · Cascade Badge", "note": "", "type": "Water", "team": [["Staryu", 18], ["Starmie", 21]]},
+{"group": "Gyms", "name": "Lt. Surge", "where": "Gym 3 · Vermilion City · Thunder Badge", "note": "", "type": "Electric", "team": [["Voltorb", 21], ["Pikachu", 18], ["Raichu", 24]]},
+{"group": "Gyms", "name": "Erika", "where": "Gym 4 · Celadon City · Rainbow Badge", "note": "", "type": "Grass", "team": [["Victreebel", 29], ["Tangela", 24], ["Vileplume", 29]]},
+{"group": "Gyms", "name": "Koga", "where": "Gym 5 · Fuchsia City · Soul Badge", "note": "", "type": "Poison", "team": [["Koffing", 37], ["Koffing", 37], ["Muk", 39], ["Weezing", 43]]},
+{"group": "Gyms", "name": "Sabrina", "where": "Gym 6 · Saffron City · Marsh Badge", "note": "", "type": "Psychic", "team": [["Kadabra", 38], ["Mr. Mime", 37], ["Venomoth", 38], ["Alakazam", 43]]},
+{"group": "Gyms", "name": "Blaine", "where": "Gym 7 · Cinnabar Island · Volcano Badge", "note": "", "type": "Fire", "team": [["Growlithe", 42], ["Ponyta", 40], ["Rapidash", 42], ["Arcanine", 47]]},
+{"group": "Gyms", "name": "Giovanni", "where": "Gym 8 · Viridian City · Earth Badge", "note": "", "type": "Ground", "team": [["Rhyhorn", 45], ["Dugtrio", 42], ["Nidoqueen", 44], ["Nidoking", 45], ["Rhydon", 50]]},
+{"group": "Elite Four", "name": "Lorelei", "where": "Elite Four 1", "note": "", "type": "Ice", "team": [["Dewgong", 54], ["Cloyster", 53], ["Slowbro", 54], ["Jynx", 56], ["Lapras", 56]]},
+{"group": "Elite Four", "name": "Bruno", "where": "Elite Four 2", "note": "", "type": "Fighting", "team": [["Onix", 53], ["Hitmonchan", 55], ["Hitmonlee", 55], ["Onix", 56], ["Machamp", 58]]},
+{"group": "Elite Four", "name": "Agatha", "where": "Elite Four 3", "note": "", "type": "Ghost", "team": [["Gengar", 56], ["Golbat", 56], ["Haunter", 55], ["Arbok", 58], ["Gengar", 60]]},
+{"group": "Elite Four", "name": "Lance", "where": "Elite Four 4", "note": "", "type": "Dragon", "team": [["Gyarados", 58], ["Dragonair", 56], ["Dragonair", 56], ["Aerodactyl", 60], ["Dragonite", 62]]},
+{"group": "Champion", "name": "Blue", "where": "Pokémon League", "note": "If your starter is Bulbasaur", "type": "", "team": [["Pidgeot", 61], ["Alakazam", 59], ["Rhydon", 61], ["Exeggutor", 61], ["Gyarados", 63], ["Charizard", 65]]},
+{"group": "Champion", "name": "Blue", "where": "Pokémon League", "note": "If your starter is Charmander", "type": "", "team": [["Pidgeot", 61], ["Alakazam", 59], ["Rhydon", 61], ["Arcanine", 61], ["Exeggutor", 63], ["Blastoise", 65]]},
+{"group": "Champion", "name": "Blue", "where": "Pokémon League", "note": "If your starter is Squirtle", "type": "", "team": [["Pidgeot", 61], ["Alakazam", 59], ["Rhydon", 61], ["Gyarados", 61], ["Arcanine", 63], ["Venusaur", 65]]}
+]

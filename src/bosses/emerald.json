@@ -1,0 +1,15 @@
+[
+{"group": "Gyms", "name": "Roxanne", "where": "Gym 1 · Rustboro City · Stone Badge", "note": "", "type": "Rock", "team": [["Geodude", 12], ["Geodude", 12], ["Nosepass", 15]]},
+{"group": "Gyms", "name": "Brawly", "where": "Gym 2 · Dewford Town · Knuckle Badge", "note": "", "type": "Fighting", "team": [["Machop", 16], ["Meditite", 16], ["Makuhita", 19]]},
+{"group": "Gyms", "name": "Wattson", "where": "Gym 3 · Mauville City · Dynamo Badge", "note": "", "type": "Electric", "team": [["Voltorb", 20], ["Magneton", 22], ["Electrike", 20], ["Manectric", 24]]},
+{"group": "Gyms", "name": "Flannery", "where": "Gym 4 · Lavaridge Town · Heat Badge", "note": "", "type": "Fire", "team": [["Numel", 24], ["Slugma", 24], ["Camerupt", 26], ["Torkoal", 29]]},
+{"group": "Gyms", "name": "Norman", "where": "Gym 5 · Petalburg City · Balance Badge", "note": "", "type": "Normal", "team": [["Spinda", 27], ["Vigoroth", 27], ["Linoone", 29], ["Slaking", 31]]},
+{"group": "Gyms", "name": "Winona", "where": "Gym 6 · Fortree City · Feather Badge", "note": "", "type": "Flying", "team": [["Swablu", 29], ["Tropius", 29], ["Pelipper", 30], ["Skarmory", 31], ["Altaria", 33]]},
+{"group": "Gyms", "name": "Tate & Liza", "where": "Gym 7 · Mossdeep City · Mind Badge", "note": "", "type": "Psychic", "team": [["Claydol", 41], ["Xatu", 41], ["Lunatone", 42], ["Solrock", 42]]},
+{"group": "Gyms", "name": "Juan", "where": "Gym 8 · Sootopolis City · Rain Badge", "note": "", "type": "Water", "team": [["Luvdisc", 41], ["Whiscash", 41], ["Sealeo", 43], ["Crawdaunt", 43], ["Kingdra", 46]]},
+{"group": "Elite Four", "name": "Sidney", "where": "Elite Four 1", "note": "", "type": "Dark", "team": [["Mightyena", 46], ["Cacturne", 46], ["Shiftry", 48], ["Crawdaunt", 48], ["Absol", 49]]},
+{"group": "Elite Four", "name": "Phoebe", "where": "Elite Four 2", "note": "", "type": "Ghost", "team": [["Dusclops", 48], ["Banette", 49], ["Banette", 49], ["Sableye", 50], ["Dusclops", 51]]},
+{"group": "Elite Four", "name": "Glacia", "where": "Elite Four 3", "note": "", "type": "Ice", "team": [["Glalie", 50], ["Sealeo", 50], ["Glalie", 52], ["Sealeo", 52], ["Walrein", 53]]},
+{"group": "Elite Four", "name": "Drake", "where": "Elite Four 4", "note": "", "type": "Dragon", "team": [["Shelgon", 52], ["Altaria", 54], ["Kingdra", 53], ["Flygon", 53], ["Salamence", 55]]},
+{"group": "Champion", "name": "Wallace", "where": "Pokémon League", "note": "", "type": "Water", "team": [["Wailord", 57], ["Tentacruel", 55], ["Whiscash", 56], ["Ludicolo", 56], ["Gyarados", 56], ["Milotic", 58]]}
+]
