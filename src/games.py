@@ -4,7 +4,8 @@ key       PokeAPI version identifier; also the name of the game's data file and 
 vg        PokeAPI version-group identifier (moves, TMs, evolution methods)
 dexes     regional Pokédex(es) shown as the game's own dex, with a short tag when there are several
 extra     extra PokeAPI versions whose encounters belong to this game (Sword/Shield expansions)
-sprites   folder under sprites/pokemon/ with pictures from that game's era ('' = the shared pixel set)
+sprites   folder under sprites/pokemon/ with pictures from that game's era ('' = the shared pixel set).
+          FireRed/LeafGreen use the Switch-era Pokémon HOME pictures instead of their GBA sprites (owner's choice).
 label     (background, letters, outline) colours of the game's name tag, drawn in the app's own lettering
 """
 
@@ -21,8 +22,8 @@ GAMES = [
     dict(key='ruby', vg='ruby-sapphire', dexes=[('hoenn', '')], sprites='versions/generation-iii/ruby-sapphire', label=('#b5122e', '#ffffff', '#3f0410')),
     dict(key='sapphire', vg='ruby-sapphire', dexes=[('hoenn', '')], sprites='versions/generation-iii/ruby-sapphire', label=('#1f4fb3', '#ffffff', '#081a45')),
     dict(key='emerald', vg='emerald', dexes=[('hoenn', '')], sprites='versions/generation-iii/emerald', label=('#13a05a', '#ffffff', '#043a1e')),
-    dict(key='firered', vg='firered-leafgreen', dexes=[('kanto', '')], sprites='versions/generation-iii/firered-leafgreen', label=('#f06a1f', '#fff3c4', '#6e1b00')),
-    dict(key='leafgreen', vg='firered-leafgreen', dexes=[('kanto', '')], sprites='versions/generation-iii/firered-leafgreen', label=('#5bb83a', '#ffffff', '#1d4a0c')),
+    dict(key='firered', vg='firered-leafgreen', dexes=[('kanto', '')], sprites='other/home', label=('#f06a1f', '#fff3c4', '#6e1b00')),
+    dict(key='leafgreen', vg='firered-leafgreen', dexes=[('kanto', '')], sprites='other/home', label=('#5bb83a', '#ffffff', '#1d4a0c')),
     # Generation IV
     dict(key='diamond', vg='diamond-pearl', dexes=[('original-sinnoh', '')], sprites='versions/generation-iv/diamond-pearl', label=('#a9cdea', '#10294a', '#ffffff')),
     dict(key='pearl', vg='diamond-pearl', dexes=[('original-sinnoh', '')], sprites='versions/generation-iv/diamond-pearl', label=('#efc0d2', '#4a1530', '#ffffff')),

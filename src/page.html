@@ -99,7 +99,7 @@ const saveParty = () => { store('party:' + DATA.key, party); $('team-n').textCon
 const saveCaught = () => store('caught:' + DATA.key, caught);
 
 const qEl = $('q'), resultsEl = $('results'), bottomEl = $('bottom');
-const state = { dex: 'unova', q: '', type: -1, onlyNew: false, atk: 0, def: [], allLocs: false, allTms: false };
+const state = { dex: 'unova', q: '', type: -1, onlyNew: false, atk: 0, def: [], allLocs: false, allTms: false, shiny: false };
 
 /*SPRITES*/
 /* Pictures come from the PokeAPI sprite collection and are never copied into this app: first the sprites of the
@@ -289,9 +289,9 @@ function renderDetail(m) {
       <div class="no">No.${String(m.i).padStart(4, '0')}${m.u !== undefined ? ` · ${esc(DATA.region.toUpperCase())} ${regional(m)}` : ''}</div>
       <h2>${esc(m.n)}</h2>
       <div class="ge">${esc(m.ge)}</div>
-      <div class="stage${DATA.shiny ? ' two' : ''}">
+      <div class="stage">
         <button class="round" ${prev ? `data-id="${prev.i}"` : 'disabled'} aria-label="Previous Pokémon${prev ? ': ' + esc(prev.n) : ''}">‹</button>
-        ${DATA.shiny ? `<div class="art"><figure>${tile(m)}<figcaption>Normal</figcaption></figure><figure>${tile(m, true)}<figcaption>✦ Shiny</figcaption></figure></div>` : tile(m)}
+        <span class="art" id="hero-art">${tile(m, state.shiny && !!DATA.shiny)}</span>
         <button class="round" ${nxt ? `data-id="${nxt.i}"` : 'disabled'} aria-label="Next Pokémon${nxt ? ': ' + esc(nxt.n) : ''}">›</button>
       </div>
       <div class="tys">${m.t.map(t => badge(t)).join('')}</div>
@@ -304,7 +304,7 @@ function renderDetail(m) {
       <div class="acts">
         <button class="btn flat" id="party-btn" aria-pressed="${party.has(m.i)}">${party.has(m.i) ? '★ In team' : '☆ Team'}</button>
         <button class="btn flat" id="caught-btn" aria-pressed="${caught.has(m.i)}">${caught.has(m.i) ? '✔ Caught' : '○ Caught'}</button>
-        <a class="btn flat" href="https://pokemondb.net/sprites/${m.g}" target="_blank" rel="noopener">Sprites ↗</a>
+        ${DATA.shiny ? `<button class="btn flat" id="shiny-btn" aria-pressed="${state.shiny}">✦ Shiny</button>` : ''}
       </div>
     </section>
     <nav class="jump" aria-label="Jump to section">
@@ -558,6 +558,7 @@ function setGame(data) {
   $('typebar').innerHTML = T.map((_, t) => badge(t, 'button', ` data-t="${t}" aria-pressed="false"`)).join('');
   document.title = `Pokédex · ${g.n}`;
   document.body.classList.toggle('gen1', data.gen === 1);
+  document.body.classList.toggle('smooth', !!data.smooth);
   renderMatrix(); syncFilters();
 }
 async function chooseGame(key) {
@@ -706,6 +707,12 @@ $('view-detail').addEventListener('click', e => {
   else if (e.target.closest('#more-tms')) { state.allTms = !state.allTms; again(); }
   else if (e.target.closest('#party-btn')) { party.has(id) ? party.delete(id) : party.add(id); saveParty(); again(); }
   else if (e.target.closest('#caught-btn')) { caught.has(id) ? caught.delete(id) : caught.add(id); saveCaught(); again(); }
+  else if (e.target.closest('#shiny-btn')) {
+    /* swap only the picture, so the page does not jump; the choice stays on while browsing other Pokémon */
+    state.shiny = !state.shiny;
+    $('shiny-btn').setAttribute('aria-pressed', state.shiny);
+    $('hero-art').innerHTML = tile(byId.get(id), state.shiny);
+  }
 });
 $('view-more').addEventListener('click', e => {
   const z = e.target.closest('[data-zoom]');

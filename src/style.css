@@ -308,11 +308,9 @@ body.dock main { padding-block: 10px; gap: 10px; }
 body.picking .bottom { display: none; }
 body.picking main { padding-bottom: calc(30px + var(--safe-b)); }
 
-/* ---- normal and shiny side by side ---- */
-.hero .stage.two .art { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
-.art figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.hero .stage.two .disc { width: 100%; max-width: 128px; height: auto; aspect-ratio: 1 / 1; }
-.hero .stage.two .tile { width: 96px; height: 96px; max-width: 86%; height: auto; aspect-ratio: 1 / 1; }
-.art figcaption { font-family: var(--px); font-size: 7px; color: var(--mute); text-transform: uppercase; }
+/* ---- the Pokémon card's picture ---- */
+.hero .art { display: grid; place-items: center; min-width: 0; }
+/* FireRed/LeafGreen use smooth 3D renders rather than pixel art */
+body.smooth img[data-mon]:not([data-tried]):not([data-fb]) { image-rendering: auto; }
 /* Red, Blue and Yellow sprites have a solid white background; let the disc colour show through it */
 body.gen1 img[data-mon]:not([data-tried]):not([data-fb]) { mix-blend-mode: multiply; }

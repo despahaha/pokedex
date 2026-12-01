@@ -375,6 +375,7 @@ def build_game(g):
         'dexes': [t for _, t in g['dexes']], 'types': [TYPE_NAME[t] for t in tids], 'chart': chart,
         'stats': ['HP', 'Attack', 'Defense', 'Special', 'Speed'] if gen == 1 else ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'],
         'sprite': sprites, 'shiny': (sprites + 'shiny/') if gen >= 2 else '', 'fallback': SPRITE_BASE,
+        'smooth': g['sprites'].startswith('other/'),   # 3D renders, not pixel art: draw them smoothly
         'mons': mons, 'locs': locs, 'meths': meths, 'moves': MOVES, 'tms': TMS, 'abil': ABIL, 'egg': EGG, 'growth': GROWTH,
         'bosses': bosses, 'siblings': [VERSION_NAME[s['id']] for s in siblings],
     }

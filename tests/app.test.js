@@ -143,6 +143,7 @@ test('the selected tab is Bright Blue', async browser => {
   const bg = id => page.locator(id).evaluate(e => getComputedStyle(e).backgroundColor);
   assert.strictEqual(await bg('#tab-dex'), 'rgb(0, 150, 255)');
   await page.click('#tab-types');
+  await page.waitForSelector('#tab-types[aria-selected="true"]');
   assert.strictEqual(await bg('#tab-types'), 'rgb(0, 150, 255)');
   assert.notStrictEqual(await bg('#tab-dex'), 'rgb(0, 150, 255)');
   await ctx.close();
@@ -286,16 +287,32 @@ test('each game keeps its own team', async browser => {
   await ctx.close();
 });
 
-test('pictures come from the game\'s own era, with the shiny beside the normal one', async browser => {
+test('the Pokémon card shows one picture, and the Shiny button swaps it for the shiny one', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#list .row[data-id="495"]');
+  await page.waitForSelector('#view-detail .hero');
+  assert.strictEqual(await page.locator('#view-detail .hero img').count(), 1, 'one picture only');
+  assert.strictEqual(await page.locator('#view-detail a', { hasText: 'Sprites' }).count(), 0, 'the Sprites link is gone');
+  assert.ok((await picture(page, '#view-detail .hero img')).src.endsWith('/black-white/495.png'));
+  assert.strictEqual(await page.getAttribute('#shiny-btn', 'aria-pressed'), 'false');
+  await page.click('#shiny-btn');
+  assert.strictEqual(await page.getAttribute('#shiny-btn', 'aria-pressed'), 'true');
+  const shiny = await picture(page, '#view-detail .hero img');
+  assert.ok(shiny.src.endsWith('/black-white/shiny/495.png') && shiny.width === 96, shiny.src);
+  await page.click('#shiny-btn');
+  assert.ok((await picture(page, '#view-detail .hero img')).src.endsWith('/black-white/495.png'), 'tapping again goes back to normal');
+  await ctx.close();
+});
+
+test('FireRed and LeafGreen show the Switch-era pictures', async browser => {
   const { ctx, page } = await open(browser);
   await pick(page, 'firered');
   await page.evaluate(() => { location.hash = 'p6'; });
-  const normal = await picture(page, '#view-detail .hero figure:first-child img');
-  const shiny = await picture(page, '#view-detail .hero figure:last-child img');
-  assert.ok(normal.src.endsWith('/generation-iii/firered-leafgreen/6.png'), normal.src);
-  assert.ok(shiny.src.endsWith('/generation-iii/firered-leafgreen/shiny/6.png'), shiny.src);
-  assert.strictEqual(normal.width, 64, 'FireRed sprites are 64px');
-  assert.deepStrictEqual(await page.locator('#view-detail .hero figcaption').allTextContents(), ['Normal', '✦ Shiny']);
+  await page.waitForSelector('#view-detail .hero');
+  const normal = await picture(page, '#view-detail .hero img');
+  assert.ok(normal.src.endsWith('/other/home/6.png') && normal.width === 512, normal.src);
+  await page.click('#shiny-btn');
+  assert.ok((await picture(page, '#view-detail .hero img')).src.endsWith('/other/home/shiny/6.png'));
   assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   await ctx.close();
 });
@@ -305,7 +322,7 @@ test('Gen I has no shiny, 15 types and a single Special stat', async browser => 
   await pick(page, 'red');
   await page.evaluate(() => { location.hash = 'p65'; });
   await page.waitForSelector('#view-detail .hero');
-  assert.strictEqual(await page.locator('#view-detail .hero figcaption').count(), 0, 'no shiny in Red and Blue');
+  assert.strictEqual(await page.locator('#shiny-btn').count(), 0, 'no shiny in Red and Blue');
   assert.ok((await page.locator('#view-detail .stats').textContent()).includes('Special135'), 'Alakazam has 135 Special in Gen I');
   await page.click('#tab-types');
   await page.waitForSelector('#atk-pick button');
