@@ -312,5 +312,3 @@ body.picking main { padding-bottom: calc(30px + var(--safe-b)); }
 .hero .art { display: grid; place-items: center; min-width: 0; }
 /* FireRed/LeafGreen use smooth 3D renders rather than pixel art */
 body.smooth img[data-mon]:not([data-tried]):not([data-fb]) { image-rendering: auto; }
-/* Red, Blue and Yellow sprites have a solid white background; let the disc colour show through it */
-body.gen1 img[data-mon]:not([data-tried]):not([data-fb]) { mix-blend-mode: multiply; }

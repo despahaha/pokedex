@@ -319,6 +319,24 @@ test('FireRed and LeafGreen show their own GBA pixel sprites, like the game', as
   await ctx.close();
 });
 
+test('Red, Blue and Yellow use the clear Black/White pixel sprites', async browser => {
+  const { ctx, page } = await open(browser);
+  await pick(page, 'red');
+  const row = await picture(page, '#list .row[data-id="4"] img.tile');
+  assert.ok(row.src.endsWith('/generation-v/black-white/4.png') && row.width === 96, row.src);
+  await page.evaluate(() => { location.hash = 'p4'; });
+  await page.waitForSelector('#view-detail .hero');
+  const hero = await picture(page, '#view-detail .hero img');
+  assert.ok(hero.src.endsWith('/generation-v/black-white/4.png'), hero.src);
+  assert.strictEqual(await page.locator('#view-detail .hero img').evaluate(e => getComputedStyle(e).mixBlendMode), 'normal', 'colours are not tinted by the disc');
+  await ctx.close();
+});
+
+test('the offline helper asks the server for a newer page instead of trusting the browser cache', async browser => {
+  const sw = require('fs').readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.ok(/fetch\(url\.href, \{ cache: 'no-cache'/.test(sw), 'the start page must be revalidated on every open');
+});
+
 test('Gen I has no shiny, 15 types and a single Special stat', async browser => {
   const { ctx, page } = await open(browser);
   await pick(page, 'red');

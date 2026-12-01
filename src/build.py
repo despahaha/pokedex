@@ -525,7 +525,8 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     /* only the app's own start page is saved; other pages here (the old address) go straight to the network */
     if (url.pathname !== start && url.pathname !== start + 'index.html') return;
-    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./', copy)); return r; })
+    /* no-cache: ask the server every time, so a new version shows on the next open instead of up to 10 minutes later */
+    e.respondWith(fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./', copy)); return r; })
       .catch(() => caches.match('./')));
     return;
   }

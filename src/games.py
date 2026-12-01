@@ -6,14 +6,15 @@ dexes     regional Pokédex(es) shown as the game's own dex, with a short tag wh
 extra     extra PokeAPI versions whose encounters belong to this game (Sword/Shield expansions)
 sprites   folder under sprites/pokemon/ with pictures from that game's era ('' = the shared pixel set).
           A folder under other/ (3D renders) is drawn smoothly instead of as pixels.
+          Red/Blue/Yellow use the Black/White sprites: their own Game Boy sprites are hard to read (owner's choice).
 label     (background, letters, outline) colours of the game's name tag, drawn in the app's own lettering
 """
 
 GAMES = [
     # Generation I
-    dict(key='red', vg='red-blue', dexes=[('kanto', '')], sprites='versions/generation-i/red-blue', label=('#d8312a', '#ffffff', '#5a0a06')),
-    dict(key='blue', vg='red-blue', dexes=[('kanto', '')], sprites='versions/generation-i/red-blue', label=('#2f5fc4', '#ffffff', '#0b1f52')),
-    dict(key='yellow', vg='yellow', dexes=[('kanto', '')], sprites='versions/generation-i/yellow', label=('#f8d030', '#1d1a10', '#ffffff')),
+    dict(key='red', vg='red-blue', dexes=[('kanto', '')], sprites='versions/generation-v/black-white', label=('#d8312a', '#ffffff', '#5a0a06')),
+    dict(key='blue', vg='red-blue', dexes=[('kanto', '')], sprites='versions/generation-v/black-white', label=('#2f5fc4', '#ffffff', '#0b1f52')),
+    dict(key='yellow', vg='yellow', dexes=[('kanto', '')], sprites='versions/generation-v/black-white', label=('#f8d030', '#1d1a10', '#ffffff')),
     # Generation II
     dict(key='gold', vg='gold-silver', dexes=[('original-johto', '')], sprites='versions/generation-ii/gold', label=('#c99a2e', '#fff6d6', '#4a3300')),
     dict(key='silver', vg='gold-silver', dexes=[('original-johto', '')], sprites='versions/generation-ii/silver', label=('#c5cbd6', '#1c2230', '#ffffff')),

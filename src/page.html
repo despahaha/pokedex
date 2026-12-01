@@ -557,7 +557,6 @@ function setGame(data) {
   $('team-n').textContent = party.size;
   $('typebar').innerHTML = T.map((_, t) => badge(t, 'button', ` data-t="${t}" aria-pressed="false"`)).join('');
   document.title = `Pokédex · ${g.n}`;
-  document.body.classList.toggle('gen1', data.gen === 1);
   document.body.classList.toggle('smooth', !!data.smooth);
   renderMatrix(); syncFilters();
 }
