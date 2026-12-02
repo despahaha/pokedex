@@ -19,11 +19,15 @@ Là một PWA tĩnh, chạy trên GitHub Pages: https://despahaha.github.io/poke
 | `src/page.html` | Khung trang và toàn bộ logic (HTML, JS). **Sửa ở đây.** |
 | `src/style.css` | Toàn bộ kiểu dáng; bộ dựng chèn vào chỗ `/*STYLE*/` |
 | `src/sprites.js` | Bộ vẽ linh vật pixel dự phòng (dùng khi hình thật không tải được), chèn vào chỗ `/*SPRITES*/` |
+| `src/assistant/` | Tab Ask: `advise.js` (gợi ý chiêu, item, đội hình, hiểu câu gõ), `read.js` (ghép chữ đọc từ ảnh với tên chiêu/Pokémon của game), `photo.js` (đọc ảnh), `model.js` (AI tuỳ chọn + mục Options → Assistant), `ask.js` (giao diện). Bộ dựng chèn cả năm file vào chỗ `/*ASSISTANT*/` |
+| `src/items.py` | Danh sách item cầm được, đời xuất hiện và một câu mô tả do mình tự viết |
+| `assistant/ocr-glue.js` | Phần nối của bộ đọc chữ PaddleOCR (`@gutenye/ocr-browser@1.4.9`, đóng gói bằng esbuild, cách đóng gói ghi ở đầu file). Commit sẵn |
 | `src/fetch_data.sh` | Tải CSV về `src/data/` (thư mục này không commit) |
 | `src/fetch_bosses.py` | Tải đội hình trùm từ pokemondb.net, ghi `src/bosses/<nhóm phiên bản>.json` (commit sẵn) |
 | `src/make_icons.js` | Vẽ lại `icons/*.png` (cần Playwright) |
 | `tests/app.test.js` | Bộ kiểm tra tự động chạy trên bản đã dựng |
 | `tests/widget.test.js` | Kiểm tra logic của script widget với API Scriptable giả lập |
+| `tests/assistant.test.js` | Kiểm tra dữ liệu và lời khuyên của tab Ask, không cần trình duyệt |
 | `widget/pokedex-widget.js` | Script widget cho ứng dụng Scriptable |
 | `index.html`, `sw.js`, `manifest.webmanifest`, `data/`, `widget-data/`, `widget.json` | **File sinh ra, không sửa tay.** Mỗi lần dựng sẽ bị ghi đè |
 | `fonts/`, `fonts.css`, `icons/` | Tài nguyên tĩnh, commit sẵn |
@@ -50,6 +54,10 @@ node tests/app.test.js
 node tests/widget.test.js
 ```
 
+```bash
+node tests/assistant.test.js
+```
+
 Bộ kiểm tra mở ứng dụng ở khung iPhone với tư cách người đang chơi White (`open()`), hoặc người mở lần đầu (`open(browser, { fresh: true })`).
 
 Khi thêm tính năng: viết bài kiểm tra trước, chạy cho thấy nó thất bại, rồi mới sửa `src/`. Với thay đổi về hình thức, chụp thêm ảnh ở cả giao diện sáng và tối để xem bằng mắt. Khi đổi cách tính dữ liệu, so dữ liệu White mới với bản đang chạy (White phải khớp tuyệt đối, trừ khi thay đổi đó là chủ ý).
@@ -71,11 +79,16 @@ GitHub Pages phục vụ nhánh `main`, thư mục gốc. Đẩy lên `main` là
 - **Hình theo đời** (chủ repo chốt): Red/Blue/Yellow dùng bộ hình Black/White (hình Game Boy gốc khó nhìn, chủ repo chọn ngày 2026-12-01), Gold/Silver/Crystal hình Game Boy Color, Ruby/Sapphire/Emerald hình GBA, Gen IV–V hình DS; từ Gen VI dùng bộ hình pixel chung. FireRed/LeafGreen dùng hình pixel GBA của chính game (chủ repo xác nhận ngày 2026-12-01 bằng ảnh chụp từ giả lập: muốn đúng hình như trong game, không phải hình 3D). Thẻ Pokémon chỉ hiện **một hình**; nút **✦ Shiny** đổi qua lại giữa bản thường và shiny (đã bỏ nút "Sprites ↗"). Gen I không có shiny nên không có nút. Thứ tự dự phòng: hình của game → bộ hình chung → linh vật tự vẽ.
 - **Hình Pokémon hiển thị từ máy chủ PokeAPI, không chép vào repo.** Hình thuộc bản quyền The Pokémon Company, nên **không commit file hình, không nhúng dạng data URI**. Service worker lưu hình đã xem vào bộ nhớ riêng `pokedex-sprites-v1` trên máy người dùng. Bản trên claude.ai bị chặn ảnh ngoài, chỉ có White và chỉ dùng linh vật.
 - **Phong cách lai** (chủ repo chốt ngày 2026-11-15): thẻ bo tròn, nền dịu, số liệu dùng phông bo tròn của hệ thống; phần pixel giữ ở tiêu đề, tên mục, nhãn hệ, số thứ tự và sprite. Mọi trạng thái "đang chọn" dùng xanh Bright Blue `#0096FF`. Thiết kế ở `docs/superpowers/specs/2026-11-15-hybrid-look-design.md`.
-- **Ô tìm kiếm nằm ở đáy**, phía trên năm tab, dùng được ở mọi tab; kết quả mở lên phía trên. Khi gõ, thanh được nâng lên theo chiều cao bàn phím (`visualViewport`). Phần xử lý bàn phím iOS **không kiểm tra được bằng Chromium**: mỗi lần sửa đoạn mã đó phải nhờ chủ repo thử trên iPhone.
+- **Ô tìm kiếm nằm ở đáy**, phía trên sáu tab (ở tab Ask nó thành ô chat có nút +), dùng được ở mọi tab; kết quả mở lên phía trên. Khi gõ, thanh được nâng lên theo chiều cao bàn phím (`visualViewport`). Phần xử lý bàn phím iOS **không kiểm tra được bằng Chromium**: mỗi lần sửa đoạn mã đó phải nhờ chủ repo thử trên iPhone.
 - **Không chép lời mô tả Pokédex của game** (flavor text): đó là văn bản có bản quyền. Trang chi tiết chỉ hiện số liệu.
 - **Dữ liệu ngoài PokeAPI**: đội hình trùm lấy từ pokemondb.net qua `src/fetch_bosses.py`; danh sách White Forest ghi trực tiếp trong `build.py`. Bulbapedia không truy cập được từ phiên đám mây.
 - Đội, danh sách đã bắt và cỡ chữ lưu bằng `localStorage` trên máy người dùng, không có máy chủ. Trang Options có mã sao lưu (`PDX1.…`) ghi kèm game; mã cũ không có game được hiểu là White.
 - **Chế độ Dock** (`#dock`): khi điện thoại xoay ngang (hoặc bấm nút trong tab Team), ứng dụng hiện đội dạng thẻ lớn với hệ đánh mạnh (HIT) và hệ phải sợ (FEAR), ẩn thanh trên và tab dưới, giữ màn hình không tắt. Thay cho widget iOS, vì PWA không tạo được widget thật.
+- **Tab Ask** (chủ repo chốt ngày 2026-12-02, thiết kế ở `docs/superpowers/specs/2026-12-02-assistant-design.md`): bấm **+** chọn ảnh chụp màn hình game (thư viện ảnh hoặc camera) hoặc gõ câu hỏi; app trả lời ba loại: chiêu (học/bỏ chiêu nào, hay đừng học), item cầm, đội hình cho boss kế tiếp. **App tự tính và tự viết mọi lời khuyên** (`advise.js`); AI chỉ trả lời câu hỏi thêm mà app không tự hiểu, có ghi "May be wrong", và không bao giờ nói thay app. Lý do: khi thử trên iPhone, mô hình 1B bịa lý do sai ngay cả khi được đưa sẵn lý do.
+  - Đọc ảnh: thu nhỏ còn 1280 px (ảnh gốc iPhone làm bộ đọc hết bộ nhớ), PaddleOCR trong trình duyệt, tải ~40 MB lần đầu từ jsDelivr với phiên bản cố định: `onnxruntime-web@1.31.1`, `@techstark/opencv-js@4.9.0-release.3`, `@gutenye/ocr-models@1.4.2` (import map ở đầu `page.html`). Ảnh không bao giờ được lưu hay gửi đi.
+  - AI tuỳ chọn: `Llama-3.2-1B-Instruct-q4f16_1-MLC` qua `@mlc-ai/web-llm@0.2.88`, bộ nhớ hội thoại 2048. Đây là mô hình duy nhất chạy ổn định trên iPhone 16 Pro Max khi thử (Gemma 3 1B, Qwen 3.5 2B và các bản 3B làm sập trang; Qwen 2.5 1.5B lúc chạy lúc sập). Tải trong Options → Assistant (~0,7 GB). Có dòng "Built with Llama" theo giấy phép Llama 3.2.
+  - Chống sập: trước khi tải bộ đọc hoặc mô hình, app ghi dấu `assistant-reading` / `assistant-loading`; nếu trang chết giữa chừng thì lần mở sau tự tắt phần đó (nút "Try again" trong Options). Mở app không bao giờ tải thư viện AI hay bộ đọc; một câu hỏi không bao giờ tự tải lại 0,7 GB.
+  - Kiểm tra: `tests/assistant.test.js` dùng chữ đã đọc được từ hai ảnh thật của chủ repo (Axew, Dragon Dance và Taunt); `tests/app.test.js` thay bộ đọc và AI bằng `window.__pdxOcr` / `window.__pdxLlm`, riêng một bài chạy bộ đọc thật (cần mạng tới jsDelivr).
 - **Widget màn hình chính** chạy qua ứng dụng Scriptable. Script nằm ở `widget/pokedex-widget.js` (sửa trực tiếp file này); nó đọc game từ mã đội (hoặc tiền tố `firered:` khi gõ tên, mặc định White) rồi tải `widget-data/<game>.json`. Widget cài trước khi có nhiều game vẫn đọc `widget.json` (bản sao của White). Script **chưa được chạy trên Scriptable thật**: `tests/widget.test.js` chỉ chạy nó với một bản giả lập API.
 
 ## Hạn chế đã biết
@@ -85,14 +98,16 @@ GitHub Pages phục vụ nhánh `main`, thư mục gốc. Đẩy lên `main` là
 - Chưa có chiêu học qua trứng (egg moves) và Move Tutor.
 - Ứng dụng phụ thuộc máy chủ hình của PokeAPI; nếu kho đó đổi đường dẫn thì hình quay về linh vật cho tới khi sửa `src/games.py` / `src/build.py`.
 - Dạng thay thế (Rotom, Deoxys, dạng Alola/Galar…) chưa được tách thành mục riêng.
+- **Tab Ask**: chưa đọc được ảnh màn hình đội (chưa có ảnh mẫu, và màn hình đội hiện biệt danh); đội lấy từ danh sách Team (★). Mới thử đọc ảnh với màn hình học chiêu của Black/White; câu "replaced with…" của các đời khác chưa thử. Hiệu ứng chiêu trạng thái lấy từ `move_meta` của PokeAPI, không chia theo đời. Chỉ mới thử AI và bộ đọc trên iPhone 16 Pro Max. Item không kèm nơi tìm.
 
 ## Kế hoạch
 
-Đã xong: PWA chạy offline; giao diện tiếng Anh; chiêu thức, nơi bắt, trùm, đánh dấu đã bắt; tìm kiếm ở đáy; phong cách lai; Dock; widget Scriptable; **32 phiên bản game với luật theo đời, hình theo đời và shiny**.
+Đã xong: PWA chạy offline; giao diện tiếng Anh; chiêu thức, nơi bắt, trùm, đánh dấu đã bắt; tìm kiếm ở đáy; phong cách lai; Dock; widget Scriptable; **32 phiên bản game với luật theo đời, hình theo đời và shiny**; **tab Ask đọc ảnh màn hình game và gợi ý chiêu, item, đội hình, có AI tuỳ chọn chạy trên máy**.
 
 Còn lại, theo thứ tự ưu tiên:
-1. Chủ repo thử trên iPhone thật: bảng chọn game, đổi game, hình theo đời, shiny.
-2. Bổ sung đội hình trùm còn thiếu (Champion Cup của Sword/Shield, Red ở Mt. Silver).
-3. Swarm, egg moves, Move Tutor (cần tìm nguồn dữ liệu truy cập được).
-4. BDSP, Legends: Arceus, Scarlet/Violet khi có nguồn dữ liệu nơi bắt.
-5. Dạng thay thế (Rotom, Deoxys, dạng vùng miền…).
+1. Chủ repo thử trên iPhone thật: tab Ask (ảnh, câu gõ, tải AI, câu hỏi thêm) trong Safari và trong app ở màn hình chính; bảng chọn game, hình theo đời, shiny.
+2. Đọc ảnh màn hình đội (cần ảnh mẫu từ chủ repo).
+3. Bổ sung đội hình trùm còn thiếu (Champion Cup của Sword/Shield, Red ở Mt. Silver).
+4. Swarm, egg moves, Move Tutor (cần tìm nguồn dữ liệu truy cập được).
+5. BDSP, Legends: Arceus, Scarlet/Violet khi có nguồn dữ liệu nơi bắt.
+6. Dạng thay thế (Rotom, Deoxys, dạng vùng miền…).

@@ -7,6 +7,12 @@ Sổ tay cho người chơi Pokémon (giao diện tiếng Anh), hỗ trợ 32 ph
 
 Cài lên iPhone: mở link bằng Safari → Chia sẻ → "Thêm vào Màn hình chính".
 
+## Tab Ask
+
+Bấm **+** để chọn ảnh chụp màn hình game hoặc chụp mới, hay gõ câu hỏi (tiếng Anh), ví dụ "what should Axew hold?". Ứng dụng tự tính lời khuyên từ dữ liệu của game đang chọn: nên học hay bỏ chiêu nào, nên cầm item gì, đội đã sẵn sàng cho boss kế tiếp chưa. Ảnh được đọc ngay trên điện thoại và không bao giờ được lưu hay gửi đi. Lần đọc ảnh đầu tiên tải bộ đọc chữ khoảng 40 MB.
+
+Có thể tải thêm một AI nhỏ chạy trên máy (Options → Assistant, khoảng 0,7 GB, Built with Llama) để hỏi thêm câu tự do. Câu trả lời của AI có ghi "May be wrong"; lời khuyên chính luôn do ứng dụng tính.
+
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
@@ -14,12 +20,13 @@ Cài lên iPhone: mở link bằng Safari → Chia sẻ → "Thêm vào Màn hì
 | `index.html`, `sw.js`, `manifest.webmanifest`, `fonts.css`, `fonts/`, `icons/` | Ứng dụng đã dựng, GitHub Pages phục vụ trực tiếp |
 | `src/games.py` | Danh sách game được hỗ trợ |
 | `src/page.html`, `src/style.css` | Giao diện và logic |
+| `src/assistant/`, `src/items.py`, `assistant/ocr-glue.js` | Tab Ask: lời khuyên, đọc ảnh, AI tuỳ chọn |
 | `src/sprites.js` | Bộ vẽ hình pixel minh họa |
 | `src/build.py` | Dựng dữ liệu riêng cho từng game (`data/`), trang, manifest và service worker |
 | `src/fetch_bosses.py` | Tải đội hình trùm của từng game về `src/bosses/` |
 | `src/fetch_data.sh` | Tải bảng dữ liệu PokeAPI về `src/data/` (không commit) |
 | `src/make_icons.js` | Vẽ lại biểu tượng ứng dụng (cần Playwright) |
-| `tests/app.test.js`, `tests/widget.test.js` | Bộ kiểm tra tự động |
+| `tests/app.test.js`, `tests/widget.test.js`, `tests/assistant.test.js` | Bộ kiểm tra tự động |
 
 ## Dựng lại sau khi sửa
 
@@ -38,4 +45,5 @@ Sửa giao diện trong `src/page.html`, không sửa trực tiếp `index.html`
 - Dữ liệu từ [PokeAPI](https://pokeapi.co), áp dụng luật của từng đời game.
 - Đội hình trùm và danh sách White Forest lấy từ [Pokémon Database](https://pokemondb.net).
 - Nơi bắt chưa gồm các đợt bầy đàn (swarm) và Dream World.
+- Đọc ảnh dùng [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) qua [Guten OCR](https://github.com/gutenye/ocr); AI tuỳ chọn là Llama 3.2 1B qua [WebLLM](https://github.com/mlc-ai/web-llm).
 - Hình Pokémon là sprite theo đời của game đang chọn (kèm bản shiny), tải trực tiếp từ kho [PokeAPI/sprites](https://github.com/PokeAPI/sprites) khi xem (© The Pokémon Company, không lưu trong repo này). Khi không tải được, ứng dụng hiện linh vật tự vẽ.

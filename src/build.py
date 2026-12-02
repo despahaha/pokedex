@@ -517,9 +517,9 @@ manifest = {
 }
 json.dump(manifest, open(ROOT + 'manifest.webmanifest', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 fonts = sorted('fonts/' + f for f in os.listdir(ROOT + 'fonts'))
-assets = ['./', 'index.html', 'fonts.css', 'manifest.webmanifest', 'widget.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'] + fonts
+assets = ['./', 'index.html', 'fonts.css', 'manifest.webmanifest', 'widget.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'] + fonts + ['assistant/ocr-glue.js']
 data_files = ['data/' + x['file'] for x in index]
-ver = hashlib.sha1((doc + open(ROOT + 'fonts.css').read()).encode()).hexdigest()[:10]
+ver = hashlib.sha1((doc + open(ROOT + 'fonts.css').read() + open(ROOT + 'assistant/ocr-glue.js').read()).encode()).hexdigest()[:10]
 SW = """/* Offline cache. The version changes whenever the page changes, so an update replaces the old copy. */
 const CACHE = 'pokedex-%s';
 const ASSETS = %s;

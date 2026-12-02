@@ -600,6 +600,15 @@ test('a failed download leaves Ask working', async browser => {
   await ctx.close();
 });
 
+test('the photo reader\'s glue is cached for offline use, and the test page is gone', async browser => {
+  const sw = require('fs').readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.ok(/"assistant\/ocr-glue\.js"/.test(sw), 'sw.js caches assistant/ocr-glue.js');
+  const { ctx, page } = await open(browser);
+  const lab = await page.request.get(URL + 'lab/');
+  assert.strictEqual(lab.status(), 404);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));
