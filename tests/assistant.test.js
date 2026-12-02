@@ -51,6 +51,51 @@ test('held items follow the generation', () => {
   assert.ok(names('x').includes('Pixie Plate'));
 });
 
+let Advise = null;
+try { Advise = require('../src/assistant/advise.js'); } catch (e) { Advise = new Proxy({}, { get: () => { throw new Error('src/assistant/advise.js missing'); } }); }
+const axew = W => W.mons.find(m => m.n === 'Axew');
+test('photo A: learn Dragon Dance, forget Scary Face', () => {
+  const W = load('white'), ids = ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw', 'Dragon Dance'].map(n => mv(W, n));
+  const a = Advise.moves(W, { mon: axew(W), moves: ids.slice(0, 4), newMove: ids[4] });
+  assert.strictEqual(a.learn, true);
+  assert.strictEqual(W.moves[a.forget][0], 'Scary Face');
+  assert.strictEqual(W.moves[a.keep][0], 'Dragon Claw');
+  assert.strictEqual(a.decision, 'Learn Dragon Dance · forget Scary Face');
+  assert.ok(a.reasons.length >= 2 && a.reasons.length <= 4);
+  assert.ok(a.reasons.some(r => /Attack/.test(r) && /Speed/.test(r)));
+});
+test('photo B: do not learn Taunt', () => {
+  const W = load('white'), ids = ['Dragon Dance', 'Slash', 'False Swipe', 'Dragon Claw', 'Taunt'].map(n => mv(W, n));
+  const a = Advise.moves(W, { mon: axew(W), moves: ids.slice(0, 4), newMove: ids[4] });
+  assert.strictEqual(a.learn, false);
+  assert.strictEqual(a.forget, -1);
+  assert.strictEqual(a.decision, 'Keep its moves · skip Taunt');
+});
+test('a move list alone names the weakest move and what comes later', () => {
+  const W = load('white'), ids = ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw'].map(n => mv(W, n));
+  const a = Advise.moves(W, { mon: axew(W), moves: ids });
+  assert.strictEqual(a.learn, null);
+  assert.strictEqual(W.moves[a.forget][0], 'Scary Face');
+  assert.strictEqual(a.decision, 'Weakest move: Scary Face');
+  assert.ok(a.later[0].startsWith('Dragon Dance (Lv'));
+});
+test('before Gen IV a Fire move is special: a physical attacker gains little from it', () => {
+  const R = load('red'), mon = R.mons.find(m => m.n === 'Machoke');
+  const ids = ['Karate Chop', 'Low Kick', 'Leer', 'Focus Energy'].map(n => mv(R, n));
+  const a = Advise.moves(R, { mon, moves: ids, newMove: mv(R, 'Fire Punch') });
+  assert.ok(a.reasons.some(r => /Fire Punch/.test(r) && /special/.test(r)));
+});
+test('a move that hits the next boss super-effectively is called out', () => {
+  const W = load('white'), mon = W.mons.find(m => m.n === 'Drilbur');
+  const elesa = W.bosses.findIndex(b => b[1] === 'Elesa');
+  const ids = ['Scratch', 'Fury Swipes', 'Rapid Spin', 'Hone Claws'].map(n => mv(W, n));
+  const plain = Advise.moves(W, { mon, moves: ids, newMove: mv(W, 'Dig') });
+  const vs = Advise.moves(W, { mon, moves: ids, newMove: mv(W, 'Dig'), boss: elesa });
+  assert.ok(vs.reasons.join(' ').includes('Elesa'));
+  assert.ok(!plain.reasons.join(' ').includes('Elesa'));
+  assert.ok(vs.reasons.length <= 4);
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try { fn(); console.log('ok   ', name); }

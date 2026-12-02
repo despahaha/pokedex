@@ -1,0 +1,112 @@
+/* The assistant's advice: plain functions over one game's data. The app writes every decision and its reasons here;
+   the optional chat model never decides anything. Runs in the page (built in by build.py) and in Node tests. */
+const Advise = (() => {
+  const AILMENT = { 1: 'paralyses', 2: 'puts to sleep', 3: 'freezes', 4: 'burns', 5: 'poisons', 6: 'confuses' };
+  const list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+
+  /* where Attack, the special stat (Sp. Atk, or Special in Gen I) and Speed sit in this game's stat list */
+  function statSlots(data) {
+    const at = n => data.stats.indexOf(n);
+    return { atk: at('Attack'), spa: at('Sp. Atk') >= 0 ? at('Sp. Atk') : at('Special'), spe: at('Speed') };
+  }
+  function style(data, mon) {
+    const { atk, spa } = statSlots(data);
+    return mon.s[atk] >= mon.s[spa] ? 'physical' : 'special';
+  }
+  /* the boss's strongest Pokémon (highest level), or null */
+  function bossAce(data, boss) {
+    const b = data.bosses[boss];
+    if (!b) return null;
+    const [id] = b[5].reduce((best, x) => x[1] > best[1] ? x : best);
+    return data.mons.find(m => m.i === id) || null;
+  }
+  const hitsHard = (data, type, mon) => type >= 0 && mon.t.reduce((p, d) => p * data.chart[type][d] / 100, 1) >= 2;
+
+  /* How useful one move is to this Pokémon. Attacks: power × accuracy, ×1.5 for its own type, scaled by the attacking
+     stat they use. Status moves: by what they really do (data from build.py: fx). */
+  function scoreMove(data, mon, idx, ctx) {
+    const [, ty, cls, pw, acc, , fx = {}] = data.moves[idx];
+    const { atk, spa, spe } = statSlots(data);
+    const better = Math.max(mon.s[atk], mon.s[spa]);
+    if (fx.k) return 35;
+    if (cls > 1) {
+      let s = (pw > 1 ? pw : 50) * (acc || 100) / 100 * (mon.t.includes(ty) ? 1.5 : 1) * (mon.s[cls === 2 ? atk : spa] / better);
+      if (ctx.ace && hitsHard(data, ty, ctx.ace)) s *= 1.25;
+      return s;
+    }
+    const raised = (fx.s || []).filter(([i, c]) => fx.u && c > 0).map(([i]) => i);
+    const mine = style(data, mon) === 'physical' ? atk : spa;
+    if (raised.includes(mine) || raised.includes(spe)) return ctx.strongest * 0.75;
+    if (raised.length) return 45;
+    if (fx.a === 1 || fx.a === 2) return 50;
+    if (fx.h) return 45;
+    if (fx.a) return 40;
+    if (fx.s) return 30;
+    return 25;
+  }
+
+  /* One plain sentence on what a move does for this Pokémon. */
+  function why(data, mon, idx, ctx) {
+    const [name, ty, cls, pw, , , fx = {}] = data.moves[idx];
+    const st = style(data, mon), { atk, spa } = statSlots(data);
+    if (fx.k) return `${name} never knocks the foe out, so it is handy while you still want to catch wild Pokémon`;
+    if (cls === 1) {
+      const up = (fx.s || []).filter(([, c]) => c > 0).map(([i]) => data.stats[i]);
+      const down = (fx.s || []).filter(([, c]) => c < 0).map(([i]) => data.stats[i]);
+      if (fx.u && up.length) {
+        const mine = data.stats[st === 'physical' ? atk : spa];
+        return `${name} raises its own ${list(up)}` + (up.includes(mine) ? `; ${mon.n} is a ${st} attacker, so every hit after it lands harder` : up.includes('Speed') ? ', so it moves first more often' : '');
+      }
+      if (down.length) return `${name} only lowers the foe's ${list(down)} and does no damage`;
+      if (fx.a) return `${name} ${AILMENT[fx.a] || 'troubles'} the foe but does no damage`;
+      if (fx.h) return `${name} restores ${fx.h}% of its HP`;
+      return `${name} does no damage`;
+    }
+    const used = cls === 2 ? 'physical' : 'special';
+    let s = `${name} is a ${data.types[ty]} attack with power ${pw > 1 ? pw : 'that varies'}`;
+    if (mon.t.includes(ty)) s += `, and it matches ${mon.n}'s type for a 1.5× bonus`;
+    if (used !== st && Math.abs(mon.s[atk] - mon.s[spa]) >= 15) s += `, but it is a ${used} move and ${mon.n} is better at ${st} attacks`;
+    if (ctx.ace && hitsHard(data, ty, ctx.ace)) s += `; it hits ${data.bosses[ctx.boss][1]}'s ${ctx.ace.n} super-effectively`;
+    return s;
+  }
+
+  /* Should it learn the new move, and which move should go? `moves`/`newMove` are indexes into data.moves. */
+  function moves(data, { mon, moves: current, newMove = -1, team = [], boss = -1 }) {
+    const ace = boss >= 0 ? bossAce(data, boss) : null;
+    const shown = newMove >= 0 ? [...current, newMove] : current.slice();
+    const base = { ace, boss, strongest: 0 };
+    base.strongest = Math.max(40, ...shown.filter(i => data.moves[i][2] > 1).map(i => scoreMove(data, mon, i, base)));
+    const score = new Map(shown.map(i => [i, scoreMove(data, mon, i, base)]));
+    // a second attack of a type it already hits with adds less (a catching move is kept for catching, not damage)
+    for (const i of current) {
+      const ty = data.moves[i][1];
+      if (data.moves[i][2] > 1 && !(data.moves[i][6] || {}).k && current.some(j => j !== i && data.moves[j][2] > 1 && data.moves[j][1] === ty && score.get(j) > score.get(i))) score.set(i, score.get(i) * 0.85);
+    }
+    const byScore = current.slice().sort((a, b) => score.get(a) - score.get(b));
+    const worst = byScore[0], best = byScore[byScore.length - 1];
+    const say = i => why(data, mon, i, base);
+    const name = i => data.moves[i][0];
+    let decision, reasons, learn = null, forget = worst;
+    if (newMove >= 0) {
+      learn = score.get(newMove) > score.get(worst);
+      if (learn) {
+        decision = `Learn ${name(newMove)} · forget ${name(worst)}`;
+        reasons = [say(newMove), say(worst) + ' — the weakest of its moves', best !== worst ? say(best) + ' — keep it' : null];
+      } else {
+        forget = -1;
+        decision = `Keep its moves · skip ${name(newMove)}`;
+        reasons = [say(newMove) + ' — less useful than the moves it has', say(best) + ' — keep it'];
+      }
+    } else {
+      decision = `Weakest move: ${name(worst)}`;
+      reasons = [say(worst) + ' — the weakest of its moves', best !== worst ? say(best) + ' — keep it' : null];
+    }
+    // the photo shows no level, so count from the highest-level move it does show
+    const top = Math.max(0, ...mon.lm.filter(([, i]) => shown.includes(i)).map(([lv]) => lv));
+    const later = mon.lm.filter(([lv, i]) => lv > top && !shown.includes(i)).slice(0, 3).map(([lv, i]) => `${name(i)} (Lv ${lv})`);
+    return { kind: 'moves', decision, reasons: reasons.filter(Boolean).map(r => r + '.').slice(0, 4), learn, forget, keep: best, later };
+  }
+
+  return { moves, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+})();
+if (typeof module === 'object' && module.exports) module.exports = Advise;
