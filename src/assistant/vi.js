@@ -32,6 +32,24 @@ const Vi = (() => {
       .replace(/female only/, 'chỉ con cái').replace(/male only/, 'chỉ con đực')
       .replace(/random, cannot be chosen/, 'ngẫu nhiên');
   }
-  return { TYPES, type, stat, types, list, attack, speed, LABEL, line, say, method };
+  /* how a Pokémon is met (the common ways; rare ones keep the game's words) */
+  const METH = { 'Tall grass / cave': 'cỏ cao / hang', 'Rock Smash': 'đập đá (Rock Smash)', Gift: 'được tặng', 'Gift egg': 'trứng được tặng',
+    'Fixed encounter (once)': 'gặp cố định (một lần)', 'Rustling grass': 'cỏ rung', 'Dust cloud in cave': 'bụi trong hang',
+    'Shadow on bridge': 'bóng trên cầu', 'Dark grass (double battles)': 'cỏ sẫm (đấu đôi)', 'Fishing (Old Rod)': 'câu cá (Old Rod)',
+    'Fishing (Good Rod)': 'câu cá (Good Rod)', 'Fishing (Super Rod)': 'câu cá (Super Rod)', 'Fishing in rippling water': 'câu ở chỗ nước gợn',
+    Surfing: 'lướt nước (Surf)', 'Rippling water (Surf)': 'nước gợn (Surf)', 'In-game trade': 'đổi với người trong game',
+    'Headbutt trees': 'húc cây (Headbutt)', 'Headbutt trees (rare)': 'húc cây (Headbutt, hiếm)', 'Headbutt trees (common)': 'húc cây (Headbutt)',
+    'Roaming (grass)': 'đi lang thang (cỏ)', 'Roaming (water)': 'đi lang thang (nước)', 'Honey tree': 'cây mật',
+    'Seen in the overworld': 'thấy trên bản đồ', 'Seen on the water': 'thấy trên mặt nước', 'Flying overhead': 'bay trên trời',
+    'Rare overworld spawn': 'hiếm, thấy trên bản đồ', 'SOS battle': 'gọi đồng đội (SOS)', 'Berry tree': 'cây berry',
+    'Wandering in the overworld': 'đi lang thang trên bản đồ', 'Wandering on the water': 'đi lang thang trên mặt nước' };
+  const meth = t => METH[t] || t;
+  const TIME = { Morning: 'sáng', Day: 'ngày', Night: 'đêm', Monday: 'Thứ Hai', Tuesday: 'Thứ Ba', Wednesday: 'Thứ Tư', Thursday: 'Thứ Năm',
+    Friday: 'Thứ Sáu', Saturday: 'Thứ Bảy', Sunday: 'Chủ Nhật', Spring: 'xuân', Summer: 'hạ', Autumn: 'thu', Winter: 'đông' };
+  /* an encounter's condition: times, days, seasons and swarms in Vietnamese; the rare story conditions as in the game */
+  const note = t => String(t).split(' · ').map(p => p === 'During a swarm' ? 'khi có bầy (swarm)'
+    : /^[A-Z][a-z]+(, [A-Z][a-z]+)* only$/.test(p) && p.replace(/ only$/, '').split(', ').every(w => TIME[w])
+      ? 'chỉ ' + p.replace(/ only$/, '').split(', ').map(w => TIME[w]).join(', ') : p).join(' · ');
+  return { TYPES, type, stat, meth, note, types, list, attack, speed, LABEL, line, say, method };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Vi;

@@ -780,6 +780,16 @@ test('review: a typed move after a photo of the moves uses those moves', async b
   assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
   await ctx.close();
 });
+test('vi: "is axew good" shows the plain answer with bold labels', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'is axew good');
+  assert.strictEqual(await understood(page), 'Có đáng nuôi · Axew');
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Có, đáng nuôi');
+  const labels = await lastCard(page).locator('.ask-line b').allTextContents();
+  assert.ok(labels.includes('Cẩn thận:') && labels.includes('Bắt ở:'), labels.join());
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 test('review: "help" offers the kinds of question', async browser => {
   const { ctx, page } = await askOpen(browser);
   await typed(page, 'help');

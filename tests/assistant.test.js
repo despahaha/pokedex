@@ -421,13 +421,25 @@ test('worth: Drilbur is worth training in White', () => {
   const a = Advise.worth(W, { mon: id('Drilbur'), boss: 3 });
   assert.strictEqual(a.kind, 'worth');
   assert.strictEqual(a.verdict, 'good', JSON.stringify(a));
-  assert.strictEqual(a.decision, 'Worth training: Drilbur');
+  assert.strictEqual(a.decision, 'Có, đáng nuôi');
   assert.ok(a.reasons.some(r => /Excadrill/.test(r) && /Lv 31/.test(r)));
+});
+test('vi: "is axew good" reads like sample B', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const a = Advise.worth(W, { mon: id('Axew'), boss: 8 });
+  assert.strictEqual(a.decision, 'Có, đáng nuôi');
+  assert.ok(/^Axew tiến hoá thành Haxorus \(Lv 48\), đánh cực mạnh và khá nhanh\.$/.test(a.reasons[0]), a.reasons[0]);
+  assert.ok(a.reasons.some(r => r.startsWith('⚠️ Cẩn thận: Iris') && /Rồng đấu Rồng/.test(r)), JSON.stringify(a.reasons));
+  assert.ok(a.reasons.some(r => r.startsWith('📍 Bắt ở:') && /Lv 30/.test(r)), JSON.stringify(a.reasons));
+  assert.ok(!a.reasons.some(r => /Dragon Claw/.test(r)), 'no tip about a move it already has when caught');
+  assert.ok(!a.reasons.some(r => /^👍 .*Iris/.test(r)), 'Iris is explained once, under Cẩn thận');
+  assert.ok(a.reasons.filter(r => /^(👍|⚠️|📍|💡) /.test(r)).length <= 4);
+  assert.ok(!/\d{3}/.test(a.reasons.join(' ')), 'no base-stat numbers');
 });
 test('worth: Swanna vs Swoobat picks one with a reason', () => {
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
   const a = Advise.worth(W, { mon: id('Swanna'), other: id('Swoobat'), boss: 7 });
-  assert.ok(/^(Swanna over Swoobat|Swoobat over Swanna)$/.test(a.decision), a.decision);
+  assert.ok(/^(Chọn Swanna hơn Swoobat|Chọn Swoobat hơn Swanna)$/.test(a.decision), a.decision);
   assert.ok(a.reasons.length >= 2);
 });
 test('worth: a late, slow Pokémon is not "good"', () => {
@@ -440,15 +452,15 @@ test('move typed: Dragon Dance for Fraxure is good; Fraxure can\'t learn Surf', 
   const a = Advise.moveFor(W, { mon: id('Fraxure'), move: mv(W, 'Dragon Dance') });
   assert.strictEqual(a.kind, 'move');
   assert.strictEqual(a.good, true);
-  assert.strictEqual(a.decision, 'Dragon Dance is a good move for Fraxure');
+  assert.strictEqual(a.decision, 'Dragon Dance là chiêu tốt cho Fraxure');
   assert.ok(a.reasons.some(r => /Lv \d+/.test(r)), 'says how it learns it');
-  assert.strictEqual(Advise.moveFor(W, { mon: id('Fraxure'), move: mv(W, 'Surf') }).decision, "Fraxure can't learn Surf in White");
+  assert.strictEqual(Advise.moveFor(W, { mon: id('Fraxure'), move: mv(W, 'Surf') }).decision, 'Fraxure không học được Surf trong White');
 });
 test('move typed: a weak off-type move for a strong attacker', () => {
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
   const a = Advise.moveFor(W, { mon: id('Emboar'), move: mv(W, 'Tail Whip') });
   assert.strictEqual(a.good, false);
-  assert.strictEqual(a.decision, "Tail Whip isn't worth a slot on Emboar");
+  assert.strictEqual(a.decision, 'Tail Whip không đáng giữ chỗ trên Emboar');
 });
 
 test('where to catch: wild, evolved-only, the other version', () => {
@@ -457,14 +469,15 @@ test('where to catch: wild, evolved-only, the other version', () => {
   assert.strictEqual(a.kind, 'catch');
   assert.strictEqual(a.decision, 'Sandile: Route 4 (Lv 15–18)');
   assert.ok(a.reasons.some(r => /Relic Castle/.test(r) && /%/.test(r)));
-  assert.strictEqual(Advise.catchMon(W, { mon: id('Krookodile') }).decision, 'Krookodile: evolve Krokorok at Lv 40');
+  assert.ok(a.reasons.some(r => /cỏ cao/.test(r)), 'methods in Vietnamese');
+  assert.strictEqual(Advise.catchMon(W, { mon: id('Krookodile') }).decision, 'Krookodile: tiến hoá Krokorok ở Lv 40');
   const ex = W.mons.find(m => m.bo);
-  assert.strictEqual(Advise.catchMon(W, { mon: ex.i }).decision, `${ex.n} is only in ${ex.bo}`);
+  assert.strictEqual(Advise.catchMon(W, { mon: ex.i }).decision, `${ex.n} chỉ có trong ${ex.bo}`);
 });
 test('rare on Route 6', () => {
   const W = load('white'), a = Advise.rareAt(W, { place: W.locs.indexOf('Route 6') });
   assert.strictEqual(a.kind, 'catch');
-  assert.ok(a.decision.startsWith('Rare at Route 6: '), a.decision);
+  assert.ok(a.decision.startsWith('Con hiếm ở Route 6: '), a.decision);
   for (const n of ['Politoed', 'Unfezant', 'Leavanny']) assert.ok(a.decision.includes(n), n);
   assert.ok(!a.decision.includes('Audino'));
 });
@@ -513,7 +526,7 @@ test('review: in-game trades are not where you catch a Pokémon', () => {
   assert.strictEqual(Advise.catchMon(H, { mon: H.mons.find(m => m.n === 'Pikachu').i }).decision, 'Pikachu: Viridian Forest (Lv 4–7)');
   assert.ok(!Advise.worth(C, { mon: C.mons.find(m => m.n === 'Onix').i, boss: 0 }).reasons.join(' ').includes('Lv 5–100'));
   const tradeOnly = H.mons.find(m => m.e && m.e.every(e => H.meths[e[1]] === 'In-game trade'));
-  if (tradeOnly) assert.ok(Advise.catchMon(H, { mon: tradeOnly.i }).decision.includes('In-game trade'));
+  if (tradeOnly) assert.ok(Advise.catchMon(H, { mon: tradeOnly.i }).decision.includes('đổi với người trong game'));
 });
 
 /* the service worker, run with a stand-in for the browser's caches */
