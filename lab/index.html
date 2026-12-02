@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Lab</title>
+<!-- THROWAWAY test page: does on-device AI (photo reading + a small chat model) work on this phone?
+     Not part of the app. Reads the White data file the app already publishes. -->
+<script type="importmap">{"imports":{
+  "onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs",
+  "@techstark/opencv-js":"https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.3/+esm"
+}}</script>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#14161b;--mute:#6b7280;--line:#e3e5ea;--acc:#0096FF;--ok:#16a34a;--bad:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--ink:#eef0f3;--mute:#9aa1ad;--line:#2a2f38}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:16px 16px 60px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px}
+h2{font-size:17px;margin:0 0 8px}
+button,select,textarea,input[type=file]{font:inherit}
+button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-weight:600}
+button:disabled{opacity:.45}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:70px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.log{font:13px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:var(--mute);margin:8px 0 0}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:3px 4px 0 0;font-size:14px}
+.chip.new{border-color:var(--acc);color:var(--acc)}
+.ok{color:var(--ok)} .bad{color:var(--bad)}
+.ans{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:10px;margin-top:8px;min-height:24px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+img.prev{max-width:100%;border-radius:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>AI Lab</h1>
+<p class="sub">Trang thử tạm thời: xem AI có chạy được ngay trên iPhone không. Không ảnh hưởng tới Pokédex.</p>
+
+<div class="card">
+  <h2>1 · Máy của bạn</h2>
+  <div id="dev" class="log">Đang kiểm tra…</div>
+</div>
+
+<div class="card">
+  <h2>2 · Đọc ảnh màn hình game</h2>
+  <p class="sub" style="margin:0">Chọn ảnh chụp màn hình chiêu thức (lần đầu tải bộ đọc chữ ~40 MB).</p>
+  <div class="row"><input type="file" id="file" accept="image/*"></div>
+  <img id="prev" class="prev" alt="" hidden>
+  <div id="ocr-out"></div>
+  <div id="ocr-log" class="log"></div>
+</div>
+
+<div class="card">
+  <h2>3 · AI trên máy</h2>
+  <select id="model">
+    <option value="Qwen3.5-2B-q4f16_1-MLC" selected>Qwen 3.5 · 2B — đề xuất (~1,3 GB tải, ~2,2 GB RAM)</option>
+    <option value="Qwen3.5-0.8B-q4f16_1-MLC">Qwen 3.5 · 0.8B — nhanh, kém hơn (~0,6 GB)</option>
+    <option value="Qwen3.5-4B-q4f16_1-MLC">Qwen 3.5 · 4B — giỏi hơn, có thể quá nặng (~2,5 GB)</option>
+    <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen 2.5 · 3B — để so sánh</option>
+  </select>
+  <div class="row"><button id="load">Tải AI</button><span id="load-s" class="sub" style="margin:0"></span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="row">
+    <button id="ask-photo" disabled>Hỏi về ảnh vừa đọc</button>
+    <button id="ask-demo" class="ghost" disabled>Hỏi câu mẫu (Axew)</button>
+  </div>
+  <textarea id="q" placeholder="Hoặc gõ câu hỏi bất kỳ…"></textarea>
+  <div class="row"><button id="ask-free" disabled>Gửi</button><span id="speed" class="sub" style="margin:0"></span></div>
+  <div id="ans" class="ans"></div>
+  <div id="ai-log" class="log"></div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const log = (id, s) => { $(id).textContent += ($(id).textContent ? '\n' : '') + s; };
+
+/* ---------- 1. device ---------- */
+(async () => {
+  const lines = [navigator.userAgent.match(/OS [\d_]+/)?.[0]?.replace(/_/g, '.') || navigator.userAgent.slice(0, 80)];
+  if (!navigator.gpu) { lines.push('✗ Không có WebGPU — AI trên máy sẽ không chạy.'); $('dev').textContent = lines.join('\n'); return; }
+  try {
+    const a = await navigator.gpu.requestAdapter();
+    if (!a) throw new Error('no adapter');
+    lines.push('✓ Có WebGPU');
+    lines.push((a.features.has('shader-f16') ? '✓' : '✗') + ' shader-f16');
+    lines.push('Bộ nhớ đệm tối đa: ' + Math.round(a.limits.maxBufferSize / 1048576) + ' MB');
+    if (navigator.storage?.estimate) { const e = await navigator.storage.estimate(); lines.push('Dung lượng cho trang: ' + Math.round((e.quota || 0) / 1073741824 * 10) / 10 + ' GB'); }
+  } catch (e) { lines.push('✗ WebGPU lỗi: ' + e.message); }
+  $('dev').textContent = lines.join('\n');
+})();
+
+/* ---------- game data (White), from the file the app already publishes ---------- */
+let D = null;
+async function data() {
+  if (D) return D;
+  const page = await (await fetch('../index.html', { cache: 'no-cache' })).text();
+  const file = page.match(/"k":\s*"white",[^}]*?"file":\s*"([^"]+)"/)?.[1] || page.match(/"file":\s*"(white-[0-9a-f]+\.json)"/)?.[1];
+  D = await (await fetch('../data/' + file)).json();
+  return D;
+}
+const CLS = ['', 'Trạng thái', 'Vật lý', 'Đặc biệt'];
+const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
+/* smallest edit distance between `pat` and any stretch of `text`, and where that stretch ends */
+function subDist(pat, text) {
+  let prev = new Array(text.length + 1).fill(0);
+  for (let i = 1; i <= pat.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= text.length; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (pat[i - 1] === text[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  const dist = Math.min(...prev);
+  return { dist, end: prev.indexOf(dist) };
+}
+function learnable(m, d) {
+  const set = new Set(m.lm.map(x => x[1]));
+  const bits = BigInt('0x' + (m.tm || '0'));
+  d.tms.forEach(([, idx], i) => { if (bits >> BigInt(i) & 1n) set.add(idx); });
+  return set;
+}
+
+/* ---------- 2. photo reading ---------- */
+let ocr = null, photo = null;
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f); $('prev').src = url; $('prev').hidden = false;
+  $('ocr-out').innerHTML = ''; $('ocr-log').textContent = '';
+  try {
+    const d = await data();
+    if (!ocr) {
+      log('ocr-log', 'Đang tải bộ đọc chữ…'); const t = performance.now();
+      const { default: Ocr } = await import('./ocr.js');
+      const M = 'https://cdn.jsdelivr.net/npm/@gutenye/ocr-models@1.4.2/assets/';
+      ocr = await Ocr.create({ models: { detectionPath: M + 'ch_PP-OCRv4_det_infer.onnx', recognitionPath: M + 'ch_PP-OCRv4_rec_infer.onnx', dictionaryPath: M + 'ppocr_keys_v1.txt' } });
+      log('ocr-log', `Tải xong sau ${((performance.now() - t) / 1000).toFixed(1)} s`);
+    }
+    const t = performance.now();
+    const res = await ocr.detect(url);
+    const lines = (res.texts || res).map(x => x.text);
+    log('ocr-log', `Đọc ảnh mất ${((performance.now() - t) / 1000).toFixed(1)} s\nChữ đọc được:\n  ` + lines.join('\n  '));
+    photo = match(lines, d);
+    const who = photo.mons.map(m => m.n);
+    $('ocr-out').innerHTML =
+      `<div class="row" style="display:block">${photo.moves.map(i => `<span class="chip${i === photo.newMove ? ' new' : ''}">${d.moves[i][0]}${i === photo.newMove ? ' · chiêu mới' : ''}</span>`).join('') || '<span class="bad">Không nhận ra chiêu nào.</span>'}</div>` +
+      `<p class="sub" style="margin:8px 0 0">Pokémon học được cả ${photo.moves.length} chiêu này: <b style="color:var(--ink)">${who.slice(0, 8).join(', ') || '—'}</b>${who.length > 8 ? '…' : ''}</p>`;
+    $('ask-photo').disabled = !engine || !photo.moves.length;
+  } catch (err) { log('ocr-log', 'Lỗi: ' + (err.message || err)); }
+};
+function match(lines, d) {
+  const moves = [];
+  let newMove = -1;
+  lines.forEach(line => {
+    const s = norm(line);
+    const hits = [];
+    d.moves.forEach(([name], idx) => {
+      const p = norm(name); if (p.length < 4) return;
+      const { dist, end } = subDist(p, s);
+      if (dist <= (p.length >= 9 ? 2 : p.length >= 6 ? 1 : 0)) hits.push({ idx, dist, len: p.length, from: end - p.length, to: end });
+    });
+    // one name per stretch of text: the closest reading wins, then the longer name
+    hits.sort((a, b) => a.dist - b.dist || b.len - a.len);
+    const kept = [];
+    for (const h of hits) if (!kept.some(k => h.from < k.to - 1 && k.from < h.to - 1)) kept.push(h);
+    kept.sort((a, b) => a.from - b.from).forEach(h => {
+      if (!moves.includes(h.idx)) moves.push(h.idx);
+      if (/replace|with/i.test(line)) newMove = h.idx;
+    });
+  });
+  const mons = d.mons.filter(m => { const L = learnable(m, d); return moves.every(i => L.has(i)); });
+  if (newMove < 0 && moves.length === 5) newMove = moves[4];
+  return { moves, newMove, mons };
+}
+
+/* ---------- facts the app works out itself (the AI only explains them) ---------- */
+const EFFECT = {
+  'Dragon Dance': 'tăng +1 Tấn công và +1 Tốc độ cho bản thân', 'Swords Dance': 'tăng +2 Tấn công cho bản thân',
+  'Scary Face': 'giảm 2 bậc Tốc độ của đối thủ', 'Leer': 'giảm Phòng thủ đối thủ', 'Growl': 'giảm Tấn công đối thủ',
+  'Taunt': 'khiến đối thủ chỉ dùng được chiêu tấn công trong 3 lượt', 'False Swipe': 'luôn chừa lại đối thủ 1 HP — dùng để bắt Pokémon',
+  'Hone Claws': 'tăng Tấn công và Độ chính xác', 'Bite': 'có thể làm đối thủ chùn bước', 'Scratch': 'chiêu cơ bản',
+};
+function facts(mon, moveIdx, newMove, d) {
+  const atk = mon.s[1], spa = mon.s[3];
+  const rows = moveIdx.map(i => {
+    const [name, ty, cls, pw, acc, pp] = d.moves[i];
+    const stab = cls > 1 && mon.t.includes(ty);
+    let score;
+    if (cls > 1) score = Math.round((pw || 40) * (acc || 100) / 100 * (stab ? 1.5 : 1) * ((cls === 2 ? atk : spa) / Math.max(atk, spa)));
+    else score = /tăng/.test(EFFECT[name] || '') ? 90 : 30;
+    if (name === 'False Swipe') score = 35;
+    return { i, name, line: `- ${name}${i === newMove ? ' (CHIÊU MỚI muốn học)' : ''}: hệ ${d.types[ty]}, ${CLS[cls]}` + (cls > 1 ? `, sức mạnh ${pw || '—'}, chính xác ${acc || '—'}` : '') + `, PP ${pp}${stab ? ', cùng hệ (STAB ×1.5)' : ''}${EFFECT[name] ? ', ' + EFFECT[name] : ''} — điểm app tính: ${score}`, score };
+  });
+  const keep = rows.filter(r => r.i !== newMove);
+  const worst = keep.slice().sort((a, b) => a.score - b.score)[0];
+  // the photo shows no level, so count from the highest-level move it does show
+  const base = Math.max(0, ...mon.lm.filter(([, i]) => moveIdx.includes(i)).map(([lv]) => lv));
+  const next = mon.lm.filter(([lv, i]) => lv > base && !moveIdx.includes(i)).slice(0, 4).map(([lv, i]) => `${d.moves[i][0]} (Lv ${lv})`);
+  return `Game: Pokémon White. Pokémon: ${mon.n}, hệ ${mon.t.map(t => d.types[t]).join('/')}. Tấn công ${atk}, Tấn công đặc biệt ${spa} → thiên về ${atk >= spa ? 'vật lý' : 'đặc biệt'}.
+Chiêu:
+${rows.map(r => r.line).join('\n')}
+Gợi ý của app: ${newMove >= 0 ? `học ${d.moves[newMove][0]} và bỏ ${worst.name} (điểm thấp nhất).` : `chiêu yếu nhất là ${worst.name}.`}
+Chiêu sẽ học sau này bằng level: ${next.join(', ') || 'không rõ'}.`;
+}
+
+/* ---------- 3. on-device chat model ---------- */
+let engine = null;
+const SYSTEM = 'Bạn là trợ lý Pokémon trong ứng dụng Pokédex. Trả lời bằng tiếng Việt, ngắn gọn (tối đa 6 câu), thân thiện. Chỉ dựa vào DỮ KIỆN được cung cấp; không bịa số liệu, không bịa tên chiêu. Giữ nguyên tên chiêu và tên Pokémon bằng tiếng Anh.';
+$('load').onclick = async () => {
+  $('load').disabled = true; $('ai-log').textContent = '';
+  const id = $('model').value, t = performance.now();
+  try {
+    const webllm = await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/lib/index.js');
+    engine = await webllm.CreateMLCEngine(id, { initProgressCallback: r => { $('bar').style.width = Math.round(r.progress * 100) + '%'; $('load-s').textContent = r.text.slice(0, 70); } });
+    $('load-s').innerHTML = `<span class="ok">✓ Sẵn sàng sau ${((performance.now() - t) / 1000).toFixed(0)} s</span>`;
+    ['ask-demo', 'ask-free'].forEach(b => $(b).disabled = false);
+    $('ask-photo').disabled = !(photo && photo.moves.length);
+  } catch (e) {
+    $('load-s').innerHTML = '<span class="bad">Không tải được</span>'; log('ai-log', String(e.message || e));
+    $('load').disabled = false;
+  }
+};
+async function ask(question, context) {
+  if (!engine) return;
+  ['ask-photo', 'ask-demo', 'ask-free'].forEach(b => $(b).disabled = true);
+  $('ans').textContent = ''; $('speed').textContent = 'Đang nghĩ…';
+  const t = performance.now(); let first = 0, text = '';
+  try {
+    const stream = await engine.chat.completions.create({
+      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: (context ? 'DỮ KIỆN:\n' + context + '\n\nCÂU HỎI: ' : '') + question }],
+      stream: true, stream_options: { include_usage: true }, temperature: 0.4, max_tokens: 400,
+      extra_body: { enable_thinking: false },
+    });
+    for await (const c of stream) {
+      const piece = c.choices[0]?.delta?.content || '';
+      if (piece && !first) first = performance.now();
+      text += piece; $('ans').textContent = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
+      if (c.usage) $('speed').textContent = `Chữ đầu sau ${((first - t) / 1000).toFixed(1)} s · ${(c.usage.extra?.decode_tokens_per_s || 0).toFixed(1)} token/giây`;
+    }
+  } catch (e) { log('ai-log', 'Lỗi: ' + (e.message || e)); $('speed').textContent = ''; }
+  $('ask-demo').disabled = $('ask-free').disabled = false;
+  $('ask-photo').disabled = !(photo && photo.moves.length);
+}
+$('ask-demo').onclick = async () => {
+  const d = await data();
+  const ix = n => d.moves.findIndex(m => m[0] === n);
+  const mon = d.mons.find(m => m.n === 'Axew');
+  const mv = ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw', 'Dragon Dance'].map(ix);
+  ask('Axew muốn học Dragon Dance. Có nên học không, và nên bỏ chiêu nào?', facts(mon, mv, mv[4], d));
+};
+$('ask-photo').onclick = async () => {
+  const d = await data();
+  const mon = photo.mons[0];
+  if (!mon) return ask('Mình không nhận ra Pokémon nào học được các chiêu này.', '');
+  const q = photo.newMove >= 0 ? `${mon.n} muốn học ${d.moves[photo.newMove][0]}. Có nên học không, và nên bỏ chiêu nào?` : `Bộ chiêu này của ${mon.n} ổn không? Nên bỏ chiêu nào trước?`;
+  ask(q, facts(mon, photo.moves, photo.newMove, d));
+};
+$('ask-free').onclick = async () => {
+  const q = $('q').value.trim(); if (!q) return;
+  let ctx = '';
+  if (photo?.mons[0]) { const d = await data(); ctx = facts(photo.mons[0], photo.moves, photo.newMove, d); }
+  ask(q, ctx);
+};
+</script>
+</body>
+</html>
