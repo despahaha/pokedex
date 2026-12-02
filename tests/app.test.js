@@ -504,6 +504,39 @@ test('Ask: with a model, a free question gets a reply marked May be wrong', asyn
   await ctx.close();
 });
 
+test('Ask: a full-size photo of a move screen is read on the device (needs jsDelivr)', async browser => {
+  const { ctx, page } = await open(browser);
+  const got = await page.evaluate(async () => {
+    // a 4000×3000 picture of the move-replace screen, like an iPhone photo
+    const c = document.createElement('canvas'); c.width = 4000; c.height = 3000;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1d2a4a'; g.fillRect(0, 0, 4000, 3000);
+    g.fillStyle = '#ffffff'; g.font = 'bold 130px sans-serif';
+    g.fillText('Should a move be deleted and', 300, 400); g.fillText('replaced with Dragon Dance?', 300, 600);
+    [['Scary Face', 300, 1200], ['Slash', 2200, 1200], ['False Swipe', 300, 1900], ['Dragon Claw', 2200, 1900]].forEach(([t, x, y]) => {
+      g.fillStyle = '#5a6070'; g.fillRect(x - 60, y - 170, 1600, 420);
+      g.fillStyle = '#ffffff'; g.fillText(t, x, y); g.font = 'bold 90px sans-serif'; g.fillText('PP 10/10', x + 500, y + 170); g.font = 'bold 130px sans-serif';
+    });
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+    const lines = await Photo.read(new File([blob], 'shot.jpg', { type: 'image/jpeg' }));
+    const r = Read.moveScreen(DATA, lines);
+    return { moves: r.moves.map(i => MOVES[i][0]), newMove: r.newMove >= 0 ? MOVES[r.newMove][0] : null, lines };
+  });
+  assert.deepStrictEqual(got.moves, ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw'], JSON.stringify(got.lines));
+  assert.strictEqual(got.newMove, 'Dragon Dance');
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('assistant-reading')), null, 'the crash mark is cleared after a good load');
+  await ctx.close();
+});
+test('Ask: if the page died while loading the photo reader, photos go straight to pickers', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', 'assistant-reading': '1' } });
+  await page.click('#tab-ask');
+  await page.waitForSelector('body.asking');
+  await page.setInputFiles('#ask-file', { name: 'a.png', mimeType: 'image/png', buffer: TINY_PNG });
+  await page.waitForSelector('#view-ask .ask-pick');
+  assert.ok((await lastCard(page).textContent()).includes('stopped working on this phone'));
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));
