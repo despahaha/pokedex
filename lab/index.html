@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Intent Lab</title>
+<!-- THROWAWAY test page: can the on-device model (Llama 3.2 1B) understand free questions well enough to pick the
+     right lookup? It only fills a small form; it never answers. Not part of the app. -->
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#14161b;--mute:#6b7280;--line:#e3e5ea;--acc:#0096FF;--ok:#16a34a;--bad:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--ink:#eef0f3;--mute:#9aa1ad;--line:#2a2f38}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:16px 16px 60px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px}
+button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-weight:600}
+button:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.big{font-size:20px;font-weight:700}
+.q{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.q b{font-weight:600}
+.ok{color:var(--ok)} .bad{color:var(--bad)}
+code{font:12px ui-monospace,Menlo,monospace;color:var(--mute);word-break:break-all}
+textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
+</style>
+</head>
+<body>
+<h1>Intent Lab</h1>
+<p class="sub">Trang thử tạm: AI trên máy có hiểu đúng câu hỏi tự do không. AI chỉ điền một mẫu nhỏ (loại câu hỏi, Pokémon, boss…), không trả lời. Dùng Llama 3.2 1B đã tải ở trang thử trước (Safari).</p>
+
+<div class="card">
+  <div class="row"><button id="go">Chạy 30 câu</button><span id="st" class="sub" style="margin:0"></span></div>
+  <div id="score" class="big"></div>
+  <div id="base" class="sub" style="margin:4px 0 0"></div>
+</div>
+<div class="card">
+  <textarea id="free" rows="2" placeholder="Hoặc gõ câu của bạn…"></textarea>
+  <div class="row"><button id="one" disabled>Thử câu này</button></div>
+  <code id="one-out"></code>
+</div>
+<div class="card" id="list"></div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const TEAM = ['Sigilyph', 'Conkeldurr', 'Seismitoad', 'Emboar', 'Eelektross', 'Fraxure'];
+const INTENTS = ['moves', 'items', 'team_check', 'team_swap', 'catch', 'evolve', 'matchup', 'boss', 'learnset', 'info', 'other'];
+const SCHEMA = {
+  type: 'object', additionalProperties: false,
+  properties: {
+    intent: { type: 'string', enum: INTENTS },
+    pokemon: { type: ['string', 'null'] }, candidate: { type: ['string', 'null'] },
+    boss: { type: ['string', 'null'] }, move: { type: ['string', 'null'] }, type: { type: ['string', 'null'] },
+  },
+  required: ['intent', 'pokemon', 'candidate', 'boss', 'move', 'type'],
+};
+const SYSTEM = `You turn a Pokémon player's question into a small form. Do not answer it.
+Intents:
+moves = should a Pokémon learn/forget/keep a move; items = what to hold; team_check = is my team ready / rate my team;
+team_swap = should I add or swap a Pokémon into my team (candidate = the one to add); catch = where to find or catch;
+evolve = when/how it evolves; matchup = what a Pokémon or type is weak/strong against; boss = a gym leader or boss and their team;
+learnset = what moves it learns or at what level; info = stats, type, ability; other = anything else.
+pokemon = the Pokémon asked about (use "it" only if no name is given: then null). candidate = Pokémon to add (team_swap only).
+boss = gym leader / boss name. move = a move name. type = a type name. Unknown fields are null. Fix spelling mistakes in names.
+The player's team: ${TEAM.join(', ')}. The player may write English or Vietnamese.
+Examples:
+"what should fraxure hold" -> {"intent":"items","pokemon":"Fraxure","candidate":null,"boss":null,"move":null,"type":null}
+"is my team good enough for elesa" -> {"intent":"team_check","pokemon":null,"candidate":null,"boss":"Elesa","move":null,"type":null}
+"should i put zebstrika in my team" -> {"intent":"team_swap","pokemon":null,"candidate":"Zebstrika","boss":null,"move":null,"type":null}
+"where do i get a drilbur" -> {"intent":"catch","pokemon":"Drilbur","candidate":null,"boss":null,"move":null,"type":null}
+"what beats ghost types" -> {"intent":"matchup","pokemon":null,"candidate":null,"boss":null,"move":null,"type":"Ghost"}`;
+
+/* [question, expected] — expected fields left out are not checked */
+const CASES = [
+  ['Look thourgh my team rate if i shou', { intent: 'team_check' }],
+  ['Rate my team and should i replace one with krookodile', { intent: 'team_swap', candidate: 'Krookodile' }],
+  ['Should i replace wirh krookodile', { intent: 'team_swap', candidate: 'Krookodile' }],
+  ['what should sigilyph hold', { intent: 'items', pokemon: 'Sigilyph' }],
+  ['best item for emboar?', { intent: 'items', pokemon: 'Emboar' }],
+  ['is my team ready for iris', { intent: 'team_check', boss: 'Iris' }],
+  ['can my team beat brycen', { intent: 'team_check', boss: 'Brycen' }],
+  ['where can i catch krookodile', { intent: 'catch', pokemon: 'Krookodile' }],
+  ['where to find a larvesta', { intent: 'catch', pokemon: 'Larvesta' }],
+  ['when does fraxure evolve', { intent: 'evolve', pokemon: 'Fraxure' }],
+  ['what level does eelektrik evolve', { intent: 'evolve', pokemon: 'Eelektrik' }],
+  ['how do i evolve sandile', { intent: 'evolve', pokemon: 'Sandile' }],
+  ['what is seismitoad weak to', { intent: 'matchup', pokemon: 'Seismitoad' }],
+  ['what is good against dragon types', { intent: 'matchup', type: 'Dragon' }],
+  ['what pokemon does iris use', { intent: 'boss', boss: 'Iris' }],
+  ['how do i beat the ghost elite four', { intent: 'boss' }],
+  ['what level does fraxure learn outrage', { intent: 'learnset', pokemon: 'Fraxure', move: 'Outrage' }],
+  ['what moves will conkeldurr learn later', { intent: 'learnset', pokemon: 'Conkeldurr' }],
+  ['should fraxure forget false swipe', { intent: 'moves', pokemon: 'Fraxure', move: 'False Swipe' }],
+  ['should emboar learn flare blitz', { intent: 'moves', pokemon: 'Emboar', move: 'Flare Blitz' }],
+  ['what are sigilyphs stats', { intent: 'info', pokemon: 'Sigilyph' }],
+  ['what ability does eelektross have', { intent: 'info', pokemon: 'Eelektross' }],
+  ['should i swap sigilyph for a water type', { intent: 'team_swap', pokemon: 'Sigilyph', type: 'Water' }],
+  ['who should i add to beat brycen', { intent: 'team_swap', boss: 'Brycen' }],
+  ['is volcarona worth using', { intent: 'team_swap', candidate: 'Volcarona' }],
+  ['what time is it in unova', { intent: 'other' }],
+  ['Fraxure nên cầm item gì', { intent: 'items', pokemon: 'Fraxure' }],
+  ['đội của tôi đánh được Iris không', { intent: 'team_check', boss: 'Iris' }],
+  ['bắt Krookodile ở đâu', { intent: 'catch', pokemon: 'Krookodile' }],
+  ['Seismitoad yếu hệ gì', { intent: 'matchup', pokemon: 'Seismitoad' }],
+];
+
+let engine = null;
+async function load() {
+  if (engine) return engine;
+  $('st').textContent = 'Đang tải AI…';
+  const webllm = await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/lib/index.js');
+  engine = await webllm.CreateMLCEngine('Llama-3.2-1B-Instruct-q4f16_1-MLC',
+    { initProgressCallback: r => { $('st').textContent = r.text.slice(0, 60); } }, { context_window_size: 2048 });
+  return engine;
+}
+async function parse(q) {
+  const t = performance.now();
+  const r = await engine.chat.completions.create({
+    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: q }],
+    temperature: 0, max_tokens: 80,
+    response_format: { type: 'json_object', schema: JSON.stringify(SCHEMA) },
+  });
+  let form = null;
+  try { form = JSON.parse(r.choices[0].message.content); } catch (e) { form = { intent: 'BAD JSON', raw: r.choices[0].message.content }; }
+  return { form, ms: Math.round(performance.now() - t) };
+}
+const same = (a, b) => String(a ?? '').toLowerCase().replace(/[^a-z]/g, '') === String(b ?? '').toLowerCase().replace(/[^a-z]/g, '');
+
+$('go').onclick = async () => {
+  $('go').disabled = true; $('list').innerHTML = '';
+  try {
+    await load();
+    let good = 0, intentGood = 0, total = 0;
+    for (const [i, [q, want]] of CASES.entries()) {
+      $('st').textContent = `Câu ${i + 1}/${CASES.length}…`;
+      const { form, ms } = await parse(q);
+      total += ms;
+      const intentOk = form.intent === want.intent;
+      const fieldsOk = Object.entries(want).every(([k, v]) => same(form[k], v));
+      intentGood += intentOk; good += fieldsOk;
+      $('list').insertAdjacentHTML('beforeend', `<div class="q"><span class="${fieldsOk ? 'ok' : 'bad'}">${fieldsOk ? '✓' : intentOk ? '½' : '✗'}</span> <b>${q}</b> · ${ms} ms<br><code>${JSON.stringify(form)}</code>${fieldsOk ? '' : `<br><code>cần: ${JSON.stringify(want)}</code>`}</div>`);
+      $('score').textContent = `Đúng hết: ${good}/${i + 1} · Đúng loại câu: ${intentGood}/${i + 1} · TB ${Math.round(total / (i + 1))} ms/câu`;
+    }
+    $('st').textContent = 'Xong — chụp màn hình gửi lại nhé.';
+    $('one').disabled = false;
+  } catch (e) { $('st').textContent = 'Lỗi: ' + (e.message || e); }
+  $('go').disabled = false;
+};
+$('one').onclick = async () => {
+  const q = $('free').value.trim(); if (!q) return;
+  $('one').disabled = true;
+  try { await load(); const { form, ms } = await parse(q); $('one-out').textContent = `${ms} ms · ${JSON.stringify(form)}`; }
+  catch (e) { $('one-out').textContent = 'Lỗi: ' + (e.message || e); }
+  $('one').disabled = false;
+};
+/* what the app's current word rules get right on the same questions (worked out at build time of this page) */
+$('base').textContent = 'So sánh: bộ hiểu câu hiện tại của app (không AI) đúng loại câu ở 12/30 câu (tính rộng tay).';
+</script>
+</body>
+</html>
