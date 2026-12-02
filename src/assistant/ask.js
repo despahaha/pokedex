@@ -37,12 +37,20 @@ function answerHtml(e, k) {
   const head = a.kind === 'moves' && e.mon != null
     ? `<div class="ask-head"><span class="ask-understood">${esc(KIND_LABEL.move + ' · ' + monName(e.mon))}</span><button class="linkbtn" data-edit aria-expanded="${!!e.editing}">Sửa</button></div>`
     : e.akind ? `<div class="ask-head"><span class="ask-understood">${esc(understoodText(e.akind, e.parse, e.mon))}</span><button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Không phải ý này?</button></div>`
-    + (e.notThis ? kindButtons(Object.keys(KIND_LABEL).filter(kk => kk !== e.akind)) : '') : '';
+    + (e.notThis ? otherKinds(e) : '') : '';
   return `<section class="box ask-card" data-k="${k}">${head}
-    ${chips.length ? `<div class="ask-chips">${chips.join('')}</div>` : ''}${boss}
+    ${chips.length ? `<div class="ask-chips">${chips.join('')}</div>` : ''}
     <div class="ask-decision">${esc(a.decision)}</div>
     <ul class="ask-reasons">${a.reasons.map(reasonHtml).join('')}</ul>
-    ${a.later && a.later.length ? `<p class="note">Sẽ học: ${esc(a.later.join(', '))}.</p>` : ''}${follow}</section>`;
+    ${a.later && a.later.length ? `<p class="note">Sẽ học: ${esc(a.later.join(', '))}.</p>` : ''}${boss}${follow}</section>`;
+}
+/* "Không phải ý này?": the few likely kinds first, then "Khác…" for all of them */
+function otherKinds(e) {
+  const others = Object.keys(KIND_LABEL).filter(kk => kk !== e.akind);
+  if (e.allKinds) return kindButtons(others);
+  let likely = ((e.parse && e.parse.choices) || []).filter(kk => others.includes(kk)).slice(0, 4);
+  if (!likely.length) likely = ['team_rate', 'catch', 'item', 'evolve'].filter(kk => others.includes(kk));
+  return kindButtons(likely).replace(/<\/div>$/, '<button class="chip ghost" data-more>Khác…</button></div>');
 }
 /* "👍 Mạnh khi gặp: …" → the icon, then the label in bold */
 function reasonHtml(r) {
@@ -248,6 +256,7 @@ $('view-ask').addEventListener('click', e => {
     return askPush(kind === 'moves' && !(L && L.mon === id) ? { kind: 'info', text: `Gửi ảnh chiêu của ${monName(id)} bằng nút + để mình nói nên giữ chiêu nào.` } : kind === 'moves' ? moveEntry(id, L.moves, L.newMove, null) : itemsEntry(id));
   }
   if (!entry) return;
+  if (b.hasAttribute('data-more')) { entry.allKinds = true; return askShow(); }
   if (b.hasAttribute('data-edit')) { entry.editing = !entry.editing; return askShow(); }
   if (b.hasAttribute('data-not-this')) { entry.notThis = !entry.notThis; return askShow(); }
   if (b.dataset.kind) { entry.notThis = false; return askPush(askAnswer(b.dataset.kind, entry.parse ? { ...entry.parse, mon: entry.mon ?? entry.parse.mon } : { mons: [], mon: entry.mon, boss: -1, move: -1, type: -1, place: -1, notInGame: [] })); }

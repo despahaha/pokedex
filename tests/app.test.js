@@ -733,6 +733,10 @@ test('Ask brain: Not this? switches the kind with the same names', async browser
   const { ctx, page } = await askOpen(browser);
   await typed(page, 'where can i catch krookodile');
   await lastCard(page).locator('[data-not-this]').click();
+  const few = await lastCard(page).locator('[data-kind]').count();
+  assert.ok(few >= 1 && few <= 4, few + ' kinds offered first');
+  await lastCard(page).locator('[data-more]').click();
+  assert.ok(await lastCard(page).locator('[data-kind]').count() >= 10, 'Khác… shows every kind');
   const n = await page.locator('#view-ask .ask-card').count();
   await lastCard(page).locator('[data-kind="evolve"]').click();
   await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
@@ -779,6 +783,29 @@ test('review: rate my team for a named boss', async browser => {
   const { ctx, page } = await askOpen(browser);
   await typed(page, 'rate my team for iris');
   assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Iris'));
+  await ctx.close();
+});
+test('tidy: the boss button sits below the reasons and still changes the boss', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'rate my team');
+  const after = await lastCard(page).evaluate(c => !!(c.querySelector('.ask-reasons').compareDocumentPosition(c.querySelector('[data-boss]')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  assert.ok(after, 'boss button after the reasons');
+  await lastCard(page).locator('[data-boss]').click();
+  const iris = await page.evaluate(() => DATA.bosses.findIndex(b => b[1] === 'Iris'));
+  await lastCard(page).locator('select.ask-boss').selectOption(String(iris));
+  await page.waitForFunction(() => [...document.querySelectorAll('#view-ask .ask-card')].pop().querySelector('.ask-decision').textContent.startsWith('Iris'));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('tidy: Not this? on a follow-up answer still offers kinds', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'where can i catch krookodile');
+  const n = await page.locator('#view-ask .ask-card').count();
+  await lastCard(page).locator('[data-follow="worth"]').click();
+  await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
+  await lastCard(page).locator('[data-not-this]').click();
+  assert.ok(await lastCard(page).locator('[data-kind]').count() >= 1);
+  assert.strictEqual(await lastCard(page).locator('[data-more]').count(), 1);
   await ctx.close();
 });
 test('review: a typed move after a photo of the moves uses those moves', async browser => {
