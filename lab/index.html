@@ -102,7 +102,7 @@ async function data() {
   D = await (await fetch('../data/' + file)).json();
   return D;
 }
-const CLS = ['', 'Trạng thái', 'Vật lý', 'Đặc biệt'];
+const CLS = ['', 'status move', 'physical', 'special'];
 const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
 /* smallest edit distance between `pat` and any stretch of `text`, and where that stretch ends */
 function subDist(pat, text) {
@@ -127,9 +127,11 @@ function learnable(m, d) {
 let ocr = null, photo = null;
 $('file').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  const url = URL.createObjectURL(f); $('prev').src = url; $('prev').hidden = false;
   $('ocr-out').innerHTML = ''; $('ocr-log').textContent = '';
   try {
+    // A full-size iPhone photo (24–48 MP) runs the reader out of memory; the text is big, so 1280 px is plenty.
+    const url = await shrink(f, 1280);
+    $('prev').src = url; $('prev').hidden = false;
     const d = await data();
     if (!ocr) {
       log('ocr-log', 'Đang tải bộ đọc chữ…'); const t = performance.now();
@@ -150,6 +152,18 @@ $('file').onchange = async e => {
     $('ask-photo').disabled = !engine || !photo.moves.length;
   } catch (err) { log('ocr-log', 'Lỗi: ' + (err.message || err)); }
 };
+async function shrink(file, max) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  log('ocr-log', `Ảnh ${bmp.width}×${bmp.height} → ${c.width}×${c.height}`);
+  bmp.close();
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  c.width = c.height = 0;
+  return URL.createObjectURL(blob);
+}
 function match(lines, d) {
   const moves = [];
   let newMove = -1;
@@ -177,10 +191,10 @@ function match(lines, d) {
 
 /* ---------- facts the app works out itself (the AI only explains them) ---------- */
 const EFFECT = {
-  'Dragon Dance': 'tăng +1 Tấn công và +1 Tốc độ cho bản thân', 'Swords Dance': 'tăng +2 Tấn công cho bản thân',
-  'Scary Face': 'giảm 2 bậc Tốc độ của đối thủ', 'Leer': 'giảm Phòng thủ đối thủ', 'Growl': 'giảm Tấn công đối thủ',
-  'Taunt': 'khiến đối thủ chỉ dùng được chiêu tấn công trong 3 lượt', 'False Swipe': 'luôn chừa lại đối thủ 1 HP — dùng để bắt Pokémon',
-  'Hone Claws': 'tăng Tấn công và Độ chính xác', 'Bite': 'có thể làm đối thủ chùn bước', 'Scratch': 'chiêu cơ bản',
+  'Dragon Dance': 'raises its own Attack and Speed by 1 stage', 'Swords Dance': 'raises its own Attack by 2 stages',
+  'Scary Face': "lowers the foe's Speed by 2 stages", 'Leer': "lowers the foe's Defense", 'Growl': "lowers the foe's Attack",
+  'Taunt': 'the foe can only use attacking moves for 3 turns', 'False Swipe': 'always leaves the foe with at least 1 HP (for catching)',
+  'Hone Claws': 'raises its own Attack and accuracy', 'Bite': 'may make the foe flinch',
 };
 function facts(mon, moveIdx, newMove, d) {
   const atk = mon.s[1], spa = mon.s[3];
@@ -189,47 +203,46 @@ function facts(mon, moveIdx, newMove, d) {
     const stab = cls > 1 && mon.t.includes(ty);
     let score;
     if (cls > 1) score = Math.round((pw || 40) * (acc || 100) / 100 * (stab ? 1.5 : 1) * ((cls === 2 ? atk : spa) / Math.max(atk, spa)));
-    else score = /tăng/.test(EFFECT[name] || '') ? 90 : 30;
+    else score = /raises its own/.test(EFFECT[name] || '') ? 90 : 30;
     if (name === 'False Swipe') score = 35;
-    return { i, name, line: `- ${name}${i === newMove ? ' (CHIÊU MỚI muốn học)' : ''}: hệ ${d.types[ty]}, ${CLS[cls]}` + (cls > 1 ? `, sức mạnh ${pw || '—'}, chính xác ${acc || '—'}` : '') + `, PP ${pp}${stab ? ', cùng hệ (STAB ×1.5)' : ''}${EFFECT[name] ? ', ' + EFFECT[name] : ''} — điểm app tính: ${score}`, score };
+    return { i, name, score, line: `- ${name}${i === newMove ? ' (NEW move it wants to learn)' : ''}: ${d.types[ty]} type, ${CLS[cls]}` + (cls > 1 ? `, power ${pw || '—'}, accuracy ${acc || '—'}` : '') + `, PP ${pp}${stab ? ', same type as the Pokémon (STAB ×1.5)' : ''}${EFFECT[name] ? ', ' + EFFECT[name] : ''}. App score: ${score}` };
   });
   const keep = rows.filter(r => r.i !== newMove);
   const worst = keep.slice().sort((a, b) => a.score - b.score)[0];
   // the photo shows no level, so count from the highest-level move it does show
   const base = Math.max(0, ...mon.lm.filter(([, i]) => moveIdx.includes(i)).map(([lv]) => lv));
   const next = mon.lm.filter(([lv, i]) => lv > base && !moveIdx.includes(i)).slice(0, 4).map(([lv, i]) => `${d.moves[i][0]} (Lv ${lv})`);
-  return `Game: Pokémon White. Pokémon: ${mon.n}, hệ ${mon.t.map(t => d.types[t]).join('/')}. Tấn công ${atk}, Tấn công đặc biệt ${spa} → thiên về ${atk >= spa ? 'vật lý' : 'đặc biệt'}.
-Chiêu:
+  return `Game: Pokémon White. Pokémon: ${mon.n}, ${mon.t.map(t => d.types[t]).join('/')} type. Attack ${atk}, Sp. Atk ${spa}, so it is a ${atk >= spa ? 'physical' : 'special'} attacker.
+Moves:
 ${rows.map(r => r.line).join('\n')}
-Gợi ý của app: ${newMove >= 0 ? `học ${d.moves[newMove][0]} và bỏ ${worst.name} (điểm thấp nhất).` : `chiêu yếu nhất là ${worst.name}.`}
-Chiêu sẽ học sau này bằng level: ${next.join(', ') || 'không rõ'}.`;
+App's suggestion: ${newMove >= 0 ? `learn ${d.moves[newMove][0]} and forget ${worst.name} (lowest score).` : `the weakest move is ${worst.name}.`}
+Moves it learns later by level: ${next.join(', ') || 'unknown'}.`;
 }
 
 /* ---------- 3. on-device chat model ---------- */
-let engine = null;
-const SYSTEM = 'Bạn là trợ lý Pokémon trong ứng dụng Pokédex. Trả lời bằng tiếng Việt, ngắn gọn (tối đa 6 câu), thân thiện. Chỉ dựa vào DỮ KIỆN được cung cấp; không bịa số liệu, không bịa tên chiêu. Giữ nguyên tên chiêu và tên Pokémon bằng tiếng Anh.';
+let engine = null, webllm = null;
+const SYSTEM = 'You are the Pokémon assistant inside a Pokédex app. Answer in clear, friendly English, at most 6 sentences. Use only the FACTS given; never invent numbers or move names. If the facts include an app suggestion, explain it.';
+async function loadEngine() {
+  const id = $('model').value, t = performance.now();
+  webllm ||= await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/lib/index.js');
+  try { await engine?.unload(); } catch (e) {}
+  engine = await webllm.CreateMLCEngine(id, { initProgressCallback: r => { $('bar').style.width = Math.round(r.progress * 100) + '%'; $('load-s').textContent = r.text.slice(0, 70); } });
+  $('load-s').innerHTML = `<span class="ok">✓ Sẵn sàng sau ${((performance.now() - t) / 1000).toFixed(0)} s</span>`;
+}
+const buttons = on => { ['ask-demo', 'ask-free'].forEach(b => $(b).disabled = !on); $('ask-photo').disabled = !(on && photo && photo.moves.length); };
 $('load').onclick = async () => {
   $('load').disabled = true; $('ai-log').textContent = '';
-  const id = $('model').value, t = performance.now();
-  try {
-    const webllm = await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/lib/index.js');
-    engine = await webllm.CreateMLCEngine(id, { initProgressCallback: r => { $('bar').style.width = Math.round(r.progress * 100) + '%'; $('load-s').textContent = r.text.slice(0, 70); } });
-    $('load-s').innerHTML = `<span class="ok">✓ Sẵn sàng sau ${((performance.now() - t) / 1000).toFixed(0)} s</span>`;
-    ['ask-demo', 'ask-free'].forEach(b => $(b).disabled = false);
-    $('ask-photo').disabled = !(photo && photo.moves.length);
-  } catch (e) {
-    $('load-s').innerHTML = '<span class="bad">Không tải được</span>'; log('ai-log', String(e.message || e));
-    $('load').disabled = false;
-  }
+  try { await loadEngine(); buttons(true); }
+  catch (e) { $('load-s').innerHTML = '<span class="bad">Không tải được</span>'; log('ai-log', String(e.message || e)); $('load').disabled = false; }
 };
-async function ask(question, context) {
+async function ask(question, context, retry = true) {
   if (!engine) return;
-  ['ask-photo', 'ask-demo', 'ask-free'].forEach(b => $(b).disabled = true);
+  buttons(false);
   $('ans').textContent = ''; $('speed').textContent = 'Đang nghĩ…';
   const t = performance.now(); let first = 0, text = '';
   try {
     const stream = await engine.chat.completions.create({
-      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: (context ? 'DỮ KIỆN:\n' + context + '\n\nCÂU HỎI: ' : '') + question }],
+      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: (context ? 'FACTS:\n' + context + '\n\nQUESTION: ' : '') + question }],
       stream: true, stream_options: { include_usage: true }, temperature: 0.4, max_tokens: 400,
       extra_body: { enable_thinking: false },
     });
@@ -239,22 +252,30 @@ async function ask(question, context) {
       text += piece; $('ans').textContent = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
       if (c.usage) $('speed').textContent = `Chữ đầu sau ${((first - t) / 1000).toFixed(1)} s · ${(c.usage.extra?.decode_tokens_per_s || 0).toFixed(1)} token/giây`;
     }
-  } catch (e) { log('ai-log', 'Lỗi: ' + (e.message || e)); $('speed').textContent = ''; }
-  $('ask-demo').disabled = $('ask-free').disabled = false;
-  $('ask-photo').disabled = !(photo && photo.moves.length);
+  } catch (e) {
+    const msg = String(e.message || e);
+    log('ai-log', 'Lỗi: ' + msg);
+    // iOS can take the graphics memory back (for example while another app or the photo picker is open): load again from the saved copy and retry once
+    if (retry && /dispos|not loaded|device|lost|reload/i.test(msg)) {
+      $('speed').textContent = 'AI bị iOS tắt, đang tải lại…';
+      try { await loadEngine(); return ask(question, context, false); } catch (e2) { log('ai-log', 'Tải lại lỗi: ' + (e2.message || e2)); }
+    }
+    $('speed').textContent = '';
+  }
+  buttons(true);
 }
 $('ask-demo').onclick = async () => {
   const d = await data();
   const ix = n => d.moves.findIndex(m => m[0] === n);
   const mon = d.mons.find(m => m.n === 'Axew');
   const mv = ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw', 'Dragon Dance'].map(ix);
-  ask('Axew muốn học Dragon Dance. Có nên học không, và nên bỏ chiêu nào?', facts(mon, mv, mv[4], d));
+  ask('Axew wants to learn Dragon Dance. Should it, and which move should it forget?', facts(mon, mv, mv[4], d));
 };
 $('ask-photo').onclick = async () => {
   const d = await data();
   const mon = photo.mons[0];
-  if (!mon) return ask('Mình không nhận ra Pokémon nào học được các chiêu này.', '');
-  const q = photo.newMove >= 0 ? `${mon.n} muốn học ${d.moves[photo.newMove][0]}. Có nên học không, và nên bỏ chiêu nào?` : `Bộ chiêu này của ${mon.n} ổn không? Nên bỏ chiêu nào trước?`;
+  if (!mon) return ask('No Pokémon in this game learns all of these moves. Say the photo could not be matched.', '');
+  const q = photo.newMove >= 0 ? `${mon.n} wants to learn ${d.moves[photo.newMove][0]}. Should it, and which move should it forget?` : `Is this a good move set for ${mon.n}? Which move should go first?`;
   ask(q, facts(mon, photo.moves, photo.newMove, d));
 };
 $('ask-free').onclick = async () => {
