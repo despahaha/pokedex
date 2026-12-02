@@ -14,6 +14,7 @@ ROOT = os.path.dirname(SRC[:-1]) + '/'
 D = SRC + 'data/'
 sys.path.insert(0, SRC)
 from games import GAMES, LEGACY_GAME
+from items import ITEMS
 
 def rd(n): return list(csv.DictReader(open(D + n + '.csv', encoding='utf-8')))
 EN = '9'
@@ -397,6 +398,11 @@ def build_game(g):
             ty = next((TI[t] for t, nm in TYPE_NAME.items() if nm == b.get('type') and t in TI), -1)
             bosses.append([b['group'], b['name'], b.get('where', ''), b.get('note', ''), ty, team])
 
+    # Held items the assistant may suggest: those that exist in this generation, and whose type exists in this game.
+    tindex = {TYPE_NAME[t]: i for t, i in TI.items()}
+    items = [[it['name'], it['kind'], tindex.get(it.get('type'), -1), it['text']] for it in ITEMS
+             if it['since'] <= gen and (it['kind'] != 'boost' or it['type'] in tindex)]
+
     sprites = (SPRITE_BASE + g['sprites'] + '/') if g['sprites'] else SPRITE_BASE
     return {
         'key': key, 'name': VERSION_NAME[version['id']], 'gen': gen, 'region': region,
@@ -405,7 +411,7 @@ def build_game(g):
         'sprite': sprites, 'shiny': (sprites + 'shiny/') if gen >= 2 else '', 'fallback': SPRITE_BASE,
         'smooth': g['sprites'].startswith('other/'),   # 3D renders, not pixel art: draw them smoothly
         'mons': mons, 'locs': locs, 'meths': meths, 'moves': MOVES, 'tms': TMS, 'abil': ABIL, 'egg': EGG, 'growth': GROWTH,
-        'bosses': bosses, 'siblings': [VERSION_NAME[s['id']] for s in siblings],
+        'bosses': bosses, 'items': items, 'siblings': [VERSION_NAME[s['id']] for s in siblings],
     }
 
 

@@ -39,6 +39,18 @@ test('Gen I stat indexes use the single Special stat', () => {
   assert.deepStrictEqual(R.moves[mv(R, 'Amnesia')][6], { s: [[3, 2]], u: 1 });   // HP, Attack, Defense, Special, Speed
 });
 
+test('held items follow the generation', () => {
+  const names = k => load(k).items.map(i => i[0]);
+  assert.deepStrictEqual(load('red').items, []);
+  assert.ok(names('gold').includes('Leftovers'));
+  assert.ok(!names('firered').includes('Eviolite'));
+  assert.ok(names('white').includes('Eviolite') && names('white').includes('Dragon Fang'));
+  assert.ok(!names('white').includes('Pixie Plate') && !names('white').some(n => /Fairy/.test(n)));
+  const W = load('white'), fang = W.items.find(i => i[0] === 'Dragon Fang');
+  assert.strictEqual(W.types[fang[2]], 'Dragon');
+  assert.ok(names('x').includes('Pixie Plate'));
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try { fn(); console.log('ok   ', name); }
