@@ -62,7 +62,7 @@ Conclusion: names and other details must come from the app (matched against the 
 ## Constraints
 
 - Static PWA, on-device, offline after first load; English UI; existing Ask tab, `src/assistant/{advise,read,photo,model,ask}.js`, tests in `tests/assistant.test.js` and `tests/app.test.js`.
-- Per-game data already has what the 10 kinds need: types, stats, abilities, level-up and TM moves with effects, evolution methods, encounter rows `[place, method, minLv, maxLv, rate%, rate%, note]`, sibling-version note `bo`, bosses with teams and levels, items, type chart.
+- Per-game data already has what the 11 kinds need: types, stats, abilities, level-up and TM moves with effects, evolution methods, encounter rows `[place, method, minLv, maxLv, rate%, rate%, note]`, sibling-version note `bo`, bosses with teams and levels, items, type chart.
 - Rules follow the selected game's generation, as everywhere else.
 
 ## Approaches
