@@ -9,9 +9,9 @@ Cài lên iPhone: mở link bằng Safari → Chia sẻ → "Thêm vào Màn hì
 
 ## Tab Ask
 
-Bấm **+** để chọn ảnh chụp màn hình game hoặc chụp mới, hay gõ câu hỏi bằng tiếng Anh hoặc tiếng Việt (có dấu hay không dấu đều được), ví dụ "rate my team", "should I replace one with Krookodile", "bắt Krookodile ở đâu", "drilbur nen tien hoa luon khong", "khắc hệ rồng là hệ gì". Thẻ trả lời ghi app hiểu câu là gì; bấm "Not this?" nếu hiểu sai. Ứng dụng tự tính lời khuyên từ dữ liệu của game đang chọn: nên học hay bỏ chiêu nào, nên cầm item gì, đội đã sẵn sàng cho boss kế tiếp chưa. Ảnh được đọc ngay trên điện thoại và không bao giờ được lưu hay gửi đi. Lần đọc ảnh đầu tiên tải bộ đọc chữ khoảng 40 MB.
+Bấm **+** để chọn ảnh chụp màn hình game hoặc chụp mới, hay gõ câu hỏi bằng tiếng Anh hoặc tiếng Việt (có dấu hay không dấu đều được), ví dụ "rate my team", "should I replace one with Krookodile", "bắt Krookodile ở đâu", "drilbur nen tien hoa luon khong", "khắc hệ rồng là hệ gì". Tab Ask trả lời bằng tiếng Việt, ngắn gọn: một câu kết luận rồi vài dòng 👍 Mạnh khi gặp, ⚠️ Cẩn thận, 📍 Bắt ở, 💡 Mẹo (ví dụ "is axew good" → "Có, đáng nuôi"; "Fraxure best moves" → bộ 4 chiêu kèm lý do). Thẻ trả lời ghi app hiểu câu là gì; bấm "Không phải ý này?" nếu hiểu sai. Ứng dụng tự tính lời khuyên từ dữ liệu của game đang chọn: nên học hay bỏ chiêu nào, bộ chiêu mạnh nhất, nên cầm item gì, đội đã sẵn sàng cho boss kế tiếp chưa. Ảnh được đọc ngay trên điện thoại và không bao giờ được lưu hay gửi đi. Lần đọc ảnh đầu tiên tải bộ đọc chữ khoảng 40 MB.
 
-Có thể tải thêm một AI nhỏ chạy trên máy (Options → Assistant, khoảng 0,7 GB, Built with Llama) để hỏi thêm câu tự do. Câu trả lời của AI có ghi "May be wrong"; lời khuyên chính luôn do ứng dụng tính.
+Có thể tải thêm một AI nhỏ chạy trên máy (Options → Assistant, khoảng 0,7 GB, Built with Llama) để hỏi thêm câu tự do. Câu trả lời của AI (tiếng Anh) có ghi "Có thể sai"; lời khuyên chính luôn do ứng dụng tính.
 
 ## Cấu trúc
 

@@ -360,6 +360,7 @@ body.asking .composer { display: flex; }
 .chip.ghost { box-shadow: none; border: 1px solid var(--panel-2); font-weight: 500; }
 .ask-decision { font-weight: 700; font-size: 18px; margin-bottom: 6px; }
 .ask-reasons { margin: 0 0 8px; padding-left: 18px; font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+.ask-reasons li.ask-line { list-style: none; margin-left: -18px; }
 .ask-pick { display: flex; flex-direction: column; gap: 8px; }
 .ask-pick select, .ask-boss { width: 100%; min-height: 40px; border-radius: 12px; border: 1px solid var(--panel-2); background: var(--bg); color: var(--ink); font-size: 16px; padding: 0 10px; }
 .ask-boss { margin-bottom: 10px; }
@@ -437,9 +438,9 @@ body.asking .composer { display: flex; }
       <button id="q-clear" aria-label="Clear search" hidden>✕</button>
     </div>
     <div class="composer" id="composer">
-      <label class="plus" id="ask-plus" aria-label="Add a photo of the game screen">+<input type="file" accept="image/*" id="ask-file"></label>
-      <input id="ask-text" type="text" placeholder="Ask about a move, item or team…" autocomplete="off" enterkeyhint="send" aria-label="Ask a question">
-      <button id="ask-send" aria-label="Send">↑</button>
+      <label class="plus" id="ask-plus" aria-label="Thêm ảnh màn hình game">+<input type="file" accept="image/*" id="ask-file"></label>
+      <input id="ask-text" type="text" placeholder="Hỏi về chiêu, item hay đội hình…" autocomplete="off" enterkeyhint="send" aria-label="Đặt câu hỏi">
+      <button id="ask-send" aria-label="Gửi">↑</button>
     </div>
     <nav class="tabs" aria-label="Sections" role="tablist">
       <button id="tab-dex" role="tab" aria-selected="true">Dex</button>
@@ -454,7 +455,7 @@ body.asking .composer { display: flex; }
 
 <script>
 /* Every supported game, oldest first, and (claude.ai copy only) one game's data built into the page. */
-const GAMES = [{"k":"red","n":"Red","gen":1,"genName":"Generation I","region":"Kanto","file":"red-b6f1f30be6.json","bg":"#d8312a","fg":"#ffffff","ol":"#5a0a06","count":151},{"k":"blue","n":"Blue","gen":1,"genName":"Generation I","region":"Kanto","file":"blue-18fa60438c.json","bg":"#2f5fc4","fg":"#ffffff","ol":"#0b1f52","count":151},{"k":"yellow","n":"Yellow","gen":1,"genName":"Generation I","region":"Kanto","file":"yellow-ba60c97a0b.json","bg":"#f8d030","fg":"#1d1a10","ol":"#ffffff","count":151},{"k":"gold","n":"Gold","gen":2,"genName":"Generation II","region":"Johto","file":"gold-c32fb801bd.json","bg":"#c99a2e","fg":"#fff6d6","ol":"#4a3300","count":251},{"k":"silver","n":"Silver","gen":2,"genName":"Generation II","region":"Johto","file":"silver-36edc1202d.json","bg":"#c5cbd6","fg":"#1c2230","ol":"#ffffff","count":251},{"k":"crystal","n":"Crystal","gen":2,"genName":"Generation II","region":"Johto","file":"crystal-dbd788352f.json","bg":"#6fcbe0","fg":"#0d2a3a","ol":"#ffffff","count":251},{"k":"ruby","n":"Ruby","gen":3,"genName":"Generation III","region":"Hoenn","file":"ruby-4e21526a26.json","bg":"#b5122e","fg":"#ffffff","ol":"#3f0410","count":386},{"k":"sapphire","n":"Sapphire","gen":3,"genName":"Generation III","region":"Hoenn","file":"sapphire-b696759e11.json","bg":"#1f4fb3","fg":"#ffffff","ol":"#081a45","count":386},{"k":"emerald","n":"Emerald","gen":3,"genName":"Generation III","region":"Hoenn","file":"emerald-ecf923b8fd.json","bg":"#13a05a","fg":"#ffffff","ol":"#043a1e","count":386},{"k":"firered","n":"FireRed","gen":3,"genName":"Generation III","region":"Kanto","file":"firered-e2c56c697e.json","bg":"#f06a1f","fg":"#fff3c4","ol":"#6e1b00","count":386},{"k":"leafgreen","n":"LeafGreen","gen":3,"genName":"Generation III","region":"Kanto","file":"leafgreen-080789aea5.json","bg":"#5bb83a","fg":"#ffffff","ol":"#1d4a0c","count":386},{"k":"diamond","n":"Diamond","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"diamond-a5421ea7e2.json","bg":"#a9cdea","fg":"#10294a","ol":"#ffffff","count":493},{"k":"pearl","n":"Pearl","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"pearl-a22ce9170e.json","bg":"#efc0d2","fg":"#4a1530","ol":"#ffffff","count":493},{"k":"platinum","n":"Platinum","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"platinum-23ef791f86.json","bg":"#8d93a3","fg":"#ffffff","ol":"#262a35","count":493},{"k":"heartgold","n":"HeartGold","gen":4,"genName":"Generation IV","region":"Johto","file":"heartgold-6ef3ca6cc0.json","bg":"#d7a21e","fg":"#fff6d6","ol":"#4a3300","count":493},{"k":"soulsilver","n":"SoulSilver","gen":4,"genName":"Generation IV","region":"Johto","file":"soulsilver-1b49f12d6b.json","bg":"#b9c3d0","fg":"#18202e","ol":"#ffffff","count":493},{"k":"black","n":"Black","gen":5,"genName":"Generation V","region":"Unova","file":"black-9341160093.json","bg":"#16181d","fg":"#ffffff","ol":"#000000","count":649},{"k":"white","n":"White","gen":5,"genName":"Generation V","region":"Unova","file":"white-c73cfd4dcc.json","bg":"#f4f5f7","fg":"#111318","ol":"#ffffff","count":649},{"k":"black-2","n":"Black 2","gen":5,"genName":"Generation V","region":"Unova","file":"black-2-2387f8eda6.json","bg":"#1b1e26","fg":"#7fc4ff","ol":"#000000","count":649},{"k":"white-2","n":"White 2","gen":5,"genName":"Generation V","region":"Unova","file":"white-2-c3c4fd1c12.json","bg":"#f2f2f4","fg":"#e0452b","ol":"#ffffff","count":649},{"k":"x","n":"X","gen":6,"genName":"Generation VI","region":"Kalos","file":"x-6cd44e0b9a.json","bg":"#1867b5","fg":"#ffffff","ol":"#062446","count":721},{"k":"y","n":"Y","gen":6,"genName":"Generation VI","region":"Kalos","file":"y-2ad0da5b2a.json","bg":"#c81e34","fg":"#ffffff","ol":"#470610","count":721},{"k":"omega-ruby","n":"Omega Ruby","gen":6,"genName":"Generation VI","region":"Hoenn","file":"omega-ruby-222dde1d28.json","bg":"#a40f27","fg":"#ffd9a0","ol":"#3a020c","count":721},{"k":"alpha-sapphire","n":"Alpha Sapphire","gen":6,"genName":"Generation VI","region":"Hoenn","file":"alpha-sapphire-88bf4f0594.json","bg":"#1844a6","fg":"#bfe4ff","ol":"#061642","count":721},{"k":"sun","n":"Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"sun-2e8734c4a9.json","bg":"#f39a1c","fg":"#ffffff","ol":"#6b3500","count":802},{"k":"moon","n":"Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"moon-2e3a059ec9.json","bg":"#5b48b5","fg":"#ffffff","ol":"#1d1450","count":802},{"k":"ultra-sun","n":"Ultra Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-sun-8798de87d0.json","bg":"#f2612a","fg":"#ffffff","ol":"#5e1800","count":807},{"k":"ultra-moon","n":"Ultra Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-moon-7b9cd39be7.json","bg":"#3346b6","fg":"#ffffff","ol":"#0c1550","count":807},{"k":"lets-go-pikachu","n":"Let’s Go, Pikachu!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-pikachu-caf54685a4.json","bg":"#f7d334","fg":"#2a1d05","ol":"#ffffff","count":153},{"k":"lets-go-eevee","n":"Let’s Go, Eevee!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-eevee-d9c087ee33.json","bg":"#b57a3e","fg":"#fff4e0","ol":"#3d2208","count":153},{"k":"sword","n":"Sword","gen":8,"genName":"Generation VIII","region":"Galar","file":"sword-7c84d553a1.json","bg":"#2a79d6","fg":"#ffffff","ol":"#08254d","count":664},{"k":"shield","n":"Shield","gen":8,"genName":"Generation VIII","region":"Galar","file":"shield-7d0f9abf37.json","bg":"#c4174a","fg":"#ffffff","ol":"#460518","count":664}];
+const GAMES = [{"k":"red","n":"Red","gen":1,"genName":"Generation I","region":"Kanto","file":"red-b6f1f30be6.json","bg":"#d8312a","fg":"#ffffff","ol":"#5a0a06","count":151},{"k":"blue","n":"Blue","gen":1,"genName":"Generation I","region":"Kanto","file":"blue-18fa60438c.json","bg":"#2f5fc4","fg":"#ffffff","ol":"#0b1f52","count":151},{"k":"yellow","n":"Yellow","gen":1,"genName":"Generation I","region":"Kanto","file":"yellow-ba60c97a0b.json","bg":"#f8d030","fg":"#1d1a10","ol":"#ffffff","count":151},{"k":"gold","n":"Gold","gen":2,"genName":"Generation II","region":"Johto","file":"gold-5a186b93ed.json","bg":"#c99a2e","fg":"#fff6d6","ol":"#4a3300","count":251},{"k":"silver","n":"Silver","gen":2,"genName":"Generation II","region":"Johto","file":"silver-45d44d3c2a.json","bg":"#c5cbd6","fg":"#1c2230","ol":"#ffffff","count":251},{"k":"crystal","n":"Crystal","gen":2,"genName":"Generation II","region":"Johto","file":"crystal-6b85853754.json","bg":"#6fcbe0","fg":"#0d2a3a","ol":"#ffffff","count":251},{"k":"ruby","n":"Ruby","gen":3,"genName":"Generation III","region":"Hoenn","file":"ruby-83e3186348.json","bg":"#b5122e","fg":"#ffffff","ol":"#3f0410","count":386},{"k":"sapphire","n":"Sapphire","gen":3,"genName":"Generation III","region":"Hoenn","file":"sapphire-914514504f.json","bg":"#1f4fb3","fg":"#ffffff","ol":"#081a45","count":386},{"k":"emerald","n":"Emerald","gen":3,"genName":"Generation III","region":"Hoenn","file":"emerald-25a4cf2184.json","bg":"#13a05a","fg":"#ffffff","ol":"#043a1e","count":386},{"k":"firered","n":"FireRed","gen":3,"genName":"Generation III","region":"Kanto","file":"firered-c8f7451c27.json","bg":"#f06a1f","fg":"#fff3c4","ol":"#6e1b00","count":386},{"k":"leafgreen","n":"LeafGreen","gen":3,"genName":"Generation III","region":"Kanto","file":"leafgreen-9e51c182d0.json","bg":"#5bb83a","fg":"#ffffff","ol":"#1d4a0c","count":386},{"k":"diamond","n":"Diamond","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"diamond-6573a9c976.json","bg":"#a9cdea","fg":"#10294a","ol":"#ffffff","count":493},{"k":"pearl","n":"Pearl","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"pearl-9e18fb42e3.json","bg":"#efc0d2","fg":"#4a1530","ol":"#ffffff","count":493},{"k":"platinum","n":"Platinum","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"platinum-a5e70e35df.json","bg":"#8d93a3","fg":"#ffffff","ol":"#262a35","count":493},{"k":"heartgold","n":"HeartGold","gen":4,"genName":"Generation IV","region":"Johto","file":"heartgold-04305493c2.json","bg":"#d7a21e","fg":"#fff6d6","ol":"#4a3300","count":493},{"k":"soulsilver","n":"SoulSilver","gen":4,"genName":"Generation IV","region":"Johto","file":"soulsilver-982fa0cb72.json","bg":"#b9c3d0","fg":"#18202e","ol":"#ffffff","count":493},{"k":"black","n":"Black","gen":5,"genName":"Generation V","region":"Unova","file":"black-34cf0630bc.json","bg":"#16181d","fg":"#ffffff","ol":"#000000","count":649},{"k":"white","n":"White","gen":5,"genName":"Generation V","region":"Unova","file":"white-2cf6ab0327.json","bg":"#f4f5f7","fg":"#111318","ol":"#ffffff","count":649},{"k":"black-2","n":"Black 2","gen":5,"genName":"Generation V","region":"Unova","file":"black-2-a2921dfe4d.json","bg":"#1b1e26","fg":"#7fc4ff","ol":"#000000","count":649},{"k":"white-2","n":"White 2","gen":5,"genName":"Generation V","region":"Unova","file":"white-2-e8a8f6f819.json","bg":"#f2f2f4","fg":"#e0452b","ol":"#ffffff","count":649},{"k":"x","n":"X","gen":6,"genName":"Generation VI","region":"Kalos","file":"x-757532bda9.json","bg":"#1867b5","fg":"#ffffff","ol":"#062446","count":721},{"k":"y","n":"Y","gen":6,"genName":"Generation VI","region":"Kalos","file":"y-1f0b0adbd3.json","bg":"#c81e34","fg":"#ffffff","ol":"#470610","count":721},{"k":"omega-ruby","n":"Omega Ruby","gen":6,"genName":"Generation VI","region":"Hoenn","file":"omega-ruby-4c088623f0.json","bg":"#a40f27","fg":"#ffd9a0","ol":"#3a020c","count":721},{"k":"alpha-sapphire","n":"Alpha Sapphire","gen":6,"genName":"Generation VI","region":"Hoenn","file":"alpha-sapphire-086183c6ed.json","bg":"#1844a6","fg":"#bfe4ff","ol":"#061642","count":721},{"k":"sun","n":"Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"sun-4dc0357090.json","bg":"#f39a1c","fg":"#ffffff","ol":"#6b3500","count":802},{"k":"moon","n":"Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"moon-71e5d10caa.json","bg":"#5b48b5","fg":"#ffffff","ol":"#1d1450","count":802},{"k":"ultra-sun","n":"Ultra Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-sun-6d6728b79a.json","bg":"#f2612a","fg":"#ffffff","ol":"#5e1800","count":807},{"k":"ultra-moon","n":"Ultra Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-moon-9d7436c9b5.json","bg":"#3346b6","fg":"#ffffff","ol":"#0c1550","count":807},{"k":"lets-go-pikachu","n":"Let’s Go, Pikachu!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-pikachu-caf54685a4.json","bg":"#f7d334","fg":"#2a1d05","ol":"#ffffff","count":153},{"k":"lets-go-eevee","n":"Let’s Go, Eevee!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-eevee-d9c087ee33.json","bg":"#b57a3e","fg":"#fff4e0","ol":"#3d2208","count":153},{"k":"sword","n":"Sword","gen":8,"genName":"Generation VIII","region":"Galar","file":"sword-fe0c2e9224.json","bg":"#2a79d6","fg":"#ffffff","ol":"#08254d","count":664},{"k":"shield","n":"Shield","gen":8,"genName":"Generation VIII","region":"Galar","file":"shield-527947ae9a.json","bg":"#c4174a","fg":"#ffffff","ol":"#460518","count":664}];
 const INLINE = null;
 const TYPE_COL = { Normal: '#a8a878', Fighting: '#c03028', Flying: '#a890f0', Poison: '#a040a0', Ground: '#e0c068', Rock: '#b8a038',
   Bug: '#a8b820', Ghost: '#705898', Steel: '#b8b8d0', Fire: '#f08030', Water: '#6890f0', Grass: '#78c850', Electric: '#f8d030',
@@ -1053,11 +1054,69 @@ function migrate() {
   } catch (e) {}
 }
 
+/* Vietnamese words for the Ask tab's answers (the owner's choice: plain Vietnamese, names of Pokémon, moves and places
+   kept in English as in the game, type names in Vietnamese). Runs in the page and in Node tests. */
+const Vi = (() => {
+  const TYPES = { Normal: 'Thường', Fire: 'Lửa', Water: 'Nước', Grass: 'Cỏ', Electric: 'Điện', Ice: 'Băng', Fighting: 'Giác Đấu',
+    Poison: 'Độc', Ground: 'Đất', Flying: 'Bay', Psychic: 'Tâm Linh', Bug: 'Bọ', Rock: 'Đá', Ghost: 'Ma', Dragon: 'Rồng',
+    Dark: 'Bóng Tối', Steel: 'Thép', Fairy: 'Tiên' };
+  const type = n => TYPES[n] || n;
+  const STATS = { HP: 'HP', Attack: 'Tấn công', Defense: 'Phòng thủ', 'Sp. Atk': 'Tấn công đặc biệt', 'Sp. Def': 'Phòng thủ đặc biệt',
+    Speed: 'Tốc độ', Special: 'Đặc biệt' };
+  const stat = n => STATS[n] || n;
+  /* "A, B và C" */
+  const list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' và ' + xs[xs.length - 1];
+  /* "hệ Băng và Rồng" */
+  const types = ns => 'hệ ' + list(ns.map(type));
+  /* the better attacking stat and Speed, as words instead of numbers */
+  const attack = n => n >= 130 ? 'đánh cực mạnh' : n >= 110 ? 'đánh rất mạnh' : n >= 90 ? 'đánh khá mạnh' : 'đánh yếu';
+  const speed = n => n >= 100 ? 'rất nhanh' : n >= 80 ? 'khá nhanh' : n >= 60 ? 'tốc độ vừa' : 'chậm';
+  const LABEL = { good: ['👍', 'Mạnh khi gặp'], care: ['⚠️', 'Cẩn thận'], where: ['📍', 'Bắt ở'], tip: ['💡', 'Mẹo'] };
+  /* one answer line with an icon and a label, drawn by the Ask card as a bold label */
+  const line = (icon, label, text) => `${icon} ${label}: ${text}`;
+  const say = (key, text) => line(LABEL[key][0], LABEL[key][1], text);
+  /* how it evolves (build.py writes it in English) */
+  function method(text) {
+    return String(text)
+      .replace(/^Level (\d+)/, 'lên Lv $1')
+      .replace(/Level up/g, 'lên level')
+      .replace(/high friendship \(220\+\)/g, 'khi rất thân')
+      .replace(/, daytime/g, ', ban ngày').replace(/, at night/g, ', ban đêm')
+      .replace(/^Use /, 'dùng ').replace(/^Trade/, 'trao đổi')
+      .replace(/holding /g, 'cầm ').replace(/knowing /g, 'biết chiêu ')
+      .replace(/with (.+) in the party/, 'có $1 trong đội').replace(/· at /g, '· tại ')
+      .replace(/female only/, 'chỉ con cái').replace(/male only/, 'chỉ con đực')
+      .replace(/random, cannot be chosen/, 'ngẫu nhiên');
+  }
+  /* how a Pokémon is met (the common ways; rare ones keep the game's words) */
+  const METH = { 'Tall grass / cave': 'cỏ cao / hang', 'Rock Smash': 'đập đá (Rock Smash)', Gift: 'được tặng', 'Gift egg': 'trứng được tặng',
+    'Fixed encounter (once)': 'gặp cố định (một lần)', 'Rustling grass': 'cỏ rung', 'Dust cloud in cave': 'bụi trong hang',
+    'Shadow on bridge': 'bóng trên cầu', 'Dark grass (double battles)': 'cỏ sẫm (đấu đôi)', 'Fishing (Old Rod)': 'câu cá (Old Rod)',
+    'Fishing (Good Rod)': 'câu cá (Good Rod)', 'Fishing (Super Rod)': 'câu cá (Super Rod)', 'Fishing in rippling water': 'câu ở chỗ nước gợn',
+    Surfing: 'lướt nước (Surf)', 'Rippling water (Surf)': 'nước gợn (Surf)', 'In-game trade': 'đổi với người trong game',
+    'Headbutt trees': 'húc cây (Headbutt)', 'Headbutt trees (rare)': 'húc cây (Headbutt, hiếm)', 'Headbutt trees (common)': 'húc cây (Headbutt)',
+    'Roaming (grass)': 'đi lang thang (cỏ)', 'Roaming (water)': 'đi lang thang (nước)', 'Honey tree': 'cây mật',
+    'Seen in the overworld': 'thấy trên bản đồ', 'Seen on the water': 'thấy trên mặt nước', 'Flying overhead': 'bay trên trời',
+    'Rare overworld spawn': 'hiếm, thấy trên bản đồ', 'SOS battle': 'gọi đồng đội (SOS)', 'Berry tree': 'cây berry',
+    'Wandering in the overworld': 'đi lang thang trên bản đồ', 'Wandering on the water': 'đi lang thang trên mặt nước' };
+  const meth = t => METH[t] || t;
+  const TIME = { Morning: 'sáng', Day: 'ngày', Night: 'đêm', Monday: 'Thứ Hai', Tuesday: 'Thứ Ba', Wednesday: 'Thứ Tư', Thursday: 'Thứ Năm',
+    Friday: 'Thứ Sáu', Saturday: 'Thứ Bảy', Sunday: 'Chủ Nhật', Spring: 'xuân', Summer: 'hạ', Autumn: 'thu', Winter: 'đông' };
+  /* an encounter's condition: times, days, seasons and swarms in Vietnamese; the rare story conditions as in the game */
+  const note = t => String(t).split(' · ').map(p => p === 'During a swarm' ? 'khi có bầy (swarm)'
+    : /^[A-Z][a-z]+(, [A-Z][a-z]+)* only$/.test(p) && p.replace(/ only$/, '').split(', ').every(w => TIME[w])
+      ? 'chỉ ' + p.replace(/ only$/, '').split(', ').map(w => TIME[w]).join(', ') : p).join(' · ');
+  return { TYPES, type, stat, meth, note, types, list, attack, speed, LABEL, line, say, method };
+})();
+if (typeof module === 'object' && module.exports) module.exports = Vi;
+
 /* The assistant's advice: plain functions over one game's data. The app writes every decision and its reasons here;
    the optional chat model never decides anything. Runs in the page (built in by build.py) and in Node tests. */
 const Advise = (() => {
-  const AILMENT = { 1: 'paralyses', 2: 'puts to sleep', 3: 'freezes', 4: 'burns', 5: 'poisons', 6: 'confuses' };
-  const list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+  const V = typeof Vi !== 'undefined' ? Vi : require('./vi.js');
+  const AILMENT = { 1: 'gây tê liệt', 2: 'ru ngủ', 3: 'làm đóng băng', 4: 'gây bỏng', 5: 'gây độc', 6: 'gây rối loạn' };
+  const list = V.list, vt = t => V.types([t]);   // vt: "hệ Điện"
+  const STYLE = { physical: 'vật lý', special: 'đặc biệt' };
 
   /* where Attack, the special stat (Sp. Atk, or Special in Gen I) and Speed sit in this game's stat list */
   function statSlots(data) {
@@ -1104,24 +1163,24 @@ const Advise = (() => {
   function why(data, mon, idx, ctx) {
     const [name, ty, cls, pw, , , fx = {}] = data.moves[idx];
     const st = style(data, mon), { atk, spa } = statSlots(data);
-    if (fx.k) return `${name} never knocks the foe out, so it is handy while you still want to catch wild Pokémon`;
+    if (fx.k) return `${name} không bao giờ hạ gục đối thủ, tiện khi bạn còn muốn bắt Pokémon hoang dã`;
     if (cls === 1) {
       const up = (fx.s || []).filter(([, c]) => c > 0).map(([i]) => data.stats[i]);
       const down = (fx.s || []).filter(([, c]) => c < 0).map(([i]) => data.stats[i]);
       if (fx.u && up.length) {
         const mine = data.stats[st === 'physical' ? atk : spa];
-        return `${name} raises its own ${list(up)}` + (up.includes(mine) ? `; ${mon.n} is a ${st} attacker, so every hit after it lands harder` : up.includes('Speed') ? ', so it moves first more often' : '');
+        return `${name} tăng ${list(up.map(V.stat))} của chính nó` + (up.includes(mine) ? `; ${mon.n} thiên về đánh ${STYLE[st]}, nên mọi đòn sau đó đều mạnh hơn` : up.includes('Speed') ? ', nên nó ra đòn trước thường hơn' : '');
       }
-      if (down.length) return `${name} only lowers the foe's ${list(down)} and does no damage`;
-      if (fx.a) return `${name} ${AILMENT[fx.a] || 'troubles'} the foe but does no damage`;
-      if (fx.h) return `${name} restores ${fx.h}% of its HP`;
-      return `${name} does no damage`;
+      if (down.length) return `${name} chỉ giảm ${list(down.map(V.stat))} của đối thủ, không gây sát thương`;
+      if (fx.a) return `${name} ${AILMENT[fx.a] || 'gây khó'} đối thủ nhưng không gây sát thương`;
+      if (fx.h) return `${name} hồi ${fx.h}% HP`;
+      return `${name} không gây sát thương`;
     }
     const used = cls === 2 ? 'physical' : 'special';
-    let s = `${name} is a ${data.types[ty]} attack with power ${pw > 1 ? pw : 'that varies'}`;
-    if (mon.t.includes(ty)) s += `, and it matches ${mon.n}'s type for a 1.5× bonus`;
-    if (used !== st && Math.abs(mon.s[atk] - mon.s[spa]) >= 15) s += `, but it is a ${used} move and ${mon.n} is better at ${st} attacks`;
-    if (ctx.ace && hitsHard(data, ty, ctx.ace)) s += `; it hits ${data.bosses[ctx.boss][1]}'s ${ctx.ace.n} super-effectively`;
+    let s = `${name} là chiêu ${vt(data.types[ty])}, sức mạnh ${pw > 1 ? pw : 'không cố định'}`;
+    if (mon.t.includes(ty)) s += `, cùng hệ với ${mon.n} nên mạnh thêm 1,5 lần`;
+    if (used !== st && Math.abs(mon.s[atk] - mon.s[spa]) >= 15) s += `, nhưng là chiêu ${STYLE[used]} trong khi ${mon.n} giỏi đánh ${STYLE[st]} hơn`;
+    if (ctx.ace && hitsHard(data, ty, ctx.ace)) s += `; đánh gấp đôi vào ${ctx.ace.n} của ${data.bosses[ctx.boss][1]}`;
     return s;
   }
 
@@ -1129,8 +1188,8 @@ const Advise = (() => {
   function moves(data, { mon, moves: current, newMove = -1, team = [], boss = -1 }) {
     const ace = boss >= 0 ? bossAce(data, boss) : null;
     if (!current.length) {   // only the new move was read: nothing to compare it with
-      if (newMove < 0) return { kind: 'moves', decision: 'No moves read', reasons: [], learn: null, forget: -1, keep: -1, later: [] };
-      return { kind: 'moves', decision: `Learn ${data.moves[newMove][0]}`, reasons: [why(data, mon, newMove, { ace, boss, strongest: 0 }) + '.'], learn: true, forget: -1, keep: -1, later: [] };
+      if (newMove < 0) return { kind: 'moves', decision: 'Không đọc được chiêu nào', reasons: [], learn: null, forget: -1, keep: -1, later: [] };
+      return { kind: 'moves', decision: `Học ${data.moves[newMove][0]}`, reasons: [why(data, mon, newMove, { ace, boss, strongest: 0 }) + '.'], learn: true, forget: -1, keep: -1, later: [] };
     }
     const shown = newMove >= 0 ? [...current, newMove] : current.slice();
     const base = { ace, boss, strongest: 0 };
@@ -1149,16 +1208,16 @@ const Advise = (() => {
     if (newMove >= 0) {
       learn = score.get(newMove) > score.get(worst);
       if (learn) {
-        decision = `Learn ${name(newMove)} · forget ${name(worst)}`;
-        reasons = [say(newMove), say(worst) + ' — the weakest of its moves', best !== worst ? say(best) + ' — keep it' : null];
+        decision = `Học ${name(newMove)} · bỏ ${name(worst)}`;
+        reasons = [say(newMove), say(worst) + ' — chiêu yếu nhất của nó', best !== worst ? say(best) + ' — nên giữ' : null];
       } else {
         forget = -1;
-        decision = `Keep its moves · skip ${name(newMove)}`;
-        reasons = [say(newMove) + ' — less useful than the moves it has', say(best) + ' — keep it'];
+        decision = `Giữ nguyên chiêu · bỏ qua ${name(newMove)}`;
+        reasons = [say(newMove) + ' — kém hơn các chiêu đang có', say(best) + ' — nên giữ'];
       }
     } else {
-      decision = `Weakest move: ${name(worst)}`;
-      reasons = [say(worst) + ' — the weakest of its moves', best !== worst ? say(best) + ' — keep it' : null];
+      decision = `Chiêu yếu nhất: ${name(worst)}`;
+      reasons = [say(worst) + ' — chiêu yếu nhất của nó', best !== worst ? say(best) + ' — nên giữ' : null];
     }
     // the photo shows no level, so count from the highest-level move it does show
     const top = Math.max(0, ...mon.lm.filter(([, i]) => shown.includes(i)).map(([lv]) => lv));
@@ -1168,8 +1227,8 @@ const Advise = (() => {
 
   /* What should it hold? Two or three items from data.items (only those that exist in this game), best first. */
   function items(data, { mon, moves: known = [] }) {
-    if (!data.items.length) return { kind: 'items', decision: `No held items in ${data.name}`, items: [],
-      reasons: [data.gen === 1 ? `Pokémon cannot hold items in ${data.name}; held items arrived in the next generation.` : `Pokémon cannot hold items in ${data.name}.`] };
+    if (!data.items.length) return { kind: 'items', decision: `Không có item cầm trong ${data.name}`, items: [],
+      reasons: [data.gen === 1 ? `Pokémon không cầm được item trong ${data.name}; item cầm có từ thế hệ sau.` : `Pokémon không cầm được item trong ${data.name}.`] };
     const find = (kind, type = -1) => data.items.find(it => it[1] === kind && (type < 0 || it[2] === type));
     const kids = data.mons.filter(m => m.f === mon.i);
     const { atk, spa, spe } = statSlots(data);
@@ -1181,14 +1240,14 @@ const Advise = (() => {
       .sort((a, b) => scoreMove(data, mon, b, ctx) - scoreMove(data, mon, a, ctx));
     const boostType = own.length ? data.moves[own[0]][1] : mon.t[0];
     const booster = find('boost', boostType);
-    if (booster) picks.push([booster, own.length ? `${booster[3].replace(/\.$/, '')}, like ${data.moves[own[0]][0]}.` : booster[3]]);
+    if (booster) picks.push([booster, own.length ? `${booster[3].replace(/\.$/, '')}, ví dụ ${data.moves[own[0]][0]}.` : booster[3]]);
     if (kids.length && find('eviolite')) picks.push([find('eviolite'), find('eviolite')[3]]);
     const bulk = mon.s[0] + mon.s[def] + (spd >= 0 ? mon.s[spd] : mon.s[spa]);
     if (mon.s[spe] < 60 && bulk > mon.s[atk] + mon.s[spa] && find('leftovers')) picks.push([find('leftovers'), find('leftovers')[3]]);
     if (kids.some(k => /friendship/i.test(JSON.stringify(k.m || []))) && find('soothe-bell')) picks.push([find('soothe-bell'), find('soothe-bell')[3]]);
     if (find('lucky-egg')) picks.push([find('lucky-egg'), find('lucky-egg')[3]]);
     const top = picks.slice(0, 3);
-    return { kind: 'items', decision: `Hold ${top[0][0][0]}`, items: top.map(p => p[0][0]), reasons: top.map(p => p[1]) };
+    return { kind: 'items', decision: `Cầm ${top[0][0][0]}`, items: top.map(p => p[0][0]), reasons: top.map(p => p[1]) };
   }
 
   /* The boss to prepare for: the owner's choice, else the first boss (story order) whose strongest Pokémon is at or
@@ -1203,6 +1262,7 @@ const Advise = (() => {
   }
 
   const byId = (data, id) => data.mons.find(m => m.i === id);
+  const lvText = (lo, hi) => `Lv ${lo}${hi > lo ? '–' + hi : ''}`;
 
   /* A guess at each team member's level, since the team list keeps none: the level it evolved at (Tranquill: 21),
      else the lowest level it is found at in the wild. Members with neither are left out. */
@@ -1238,103 +1298,143 @@ const Advise = (() => {
   /* Rate my team: the next three bosses, ready or risky, and what the team shares or lacks. */
   function rateTeam(data, { team: ids = [], caught = [], boss = 0 }) {
     const members = ids.map(id => byId(data, id)).filter(Boolean);
-    if (!members.length) return { kind: 'team_rate', decision: 'Add your team first', perBoss: [], reasons: ['Mark your team with ☆ Team on each Pokémon’s page, or send a photo of your party with +.'] };
+    if (!members.length) return { kind: 'team_rate', decision: 'Hãy thêm đội trước', perBoss: [], reasons: [NO_TEAM] };
     const T = data.types, bosses = nextBosses(data, Math.max(0, boss));
     const checks = bosses.map(i => ({ boss: i, ...readyFor(data, members, i) }));
     const reasons = [];
-    for (const c of checks.filter(c => !c.ready))
-      reasons.push(c.hits.length ? `${c.b[1]} (${T[c.main]}): ${list(c.weak.map(m => m.n))} take double damage, and only ${list(c.hits.map(m => m.n))} ${c.hits.length > 1 ? 'hit' : 'hits'} back hard.`
-        : `${c.b[1]} (${T[c.main]}): nobody on your team hits ${T[c.main]}-type Pokémon super-effectively.`);
+    const ok = checks.filter(c => c.ready), risky = checks.filter(c => !c.ready);
+    if (ok.length) reasons.push(V.say('good', list(ok.map(c => `${c.b[1]} (${list(c.hits.slice(0, 2).map(m => m.n))} đánh gấp đôi ${vt(T[c.main])})`))));
+    if (risky.length) reasons.push(V.say('care', risky.map(c => c.hits.length
+      ? `${c.b[1]} dùng ${vt(T[c.main])}: ${list(c.weak.map(m => m.n))} bị đánh gấp đôi, chỉ ${list(c.hits.map(m => m.n))} đánh lại mạnh`
+      : `${c.b[1]} dùng ${vt(T[c.main])}: không ai trong đội đánh gấp đôi vào nó`).join('; ')));
     // the attacking type the most members take double from; on a tie, a coming boss's own type, then any type its team has
     const near = t => checks.some(c => c.main === t) ? 2 : checks.some(c => c.foes.some(f => f.t.includes(t))) ? 1 : 0;
     const shared = T.map((_, t) => [t, members.filter(m => mult(data, [t], m.t) >= 2)])
       .sort((x, y) => y[1].length - x[1].length || near(y[0]) - near(x[0]))[0];
     if (shared && shared[1].length >= 2) {
       const who = checks.filter(c => c.main === shared[0]).map(c => c.b[1]);
-      reasons.push(`Shared weakness: ${list(shared[1].map(m => m.n))} ${shared[1].length > 2 ? 'all' : 'both'} take double damage from ${T[shared[0]]} moves${who.length ? ` — ${list(who)} ${who.length > 1 ? 'use' : 'uses'} ${T[shared[0]]} types` : ''}.`);
+      reasons.push(`Điểm yếu chung: ${list(shared[1].map(m => m.n))} đều bị chiêu ${vt(T[shared[0]])} đánh gấp đôi${who.length ? ` (${list(who)} dùng hệ này)` : ''}.`);
     }
     const same = members.flatMap((a, i) => members.slice(i + 1).filter(b => a.t.join() === b.t.join()).map(b => [a, b]))[0];
-    if (same) reasons.push(`${same[0].n} and ${same[1].n} have the same types, so they cover the same ground.`);
     const allFoes = checks.flatMap(c => c.foes);
     const weakest = members.slice().sort((x, y) => matchup(data, x, allFoes) - matchup(data, y, allFoes))[0];
-    if (members.length > 1) reasons.push(`${weakest.n} helps least against ${list(checks.map(c => c.b[1]))}.`);
-    if (reasons.length < 2) reasons.unshift(`Every one of the next ${checks.length} bosses has someone on your team who hits it hard.`);
-    return { kind: 'team_rate', decision: checks.map(c => `${c.b[1]} ${c.ready ? '✓' : '⚠'}`).join(' · '), perBoss: checks.map(c => ({ boss: c.boss, ready: c.ready })), reasons: reasons.slice(0, 6) };
+    if (same) reasons.push(V.say('tip', `${same[0].n} và ${same[1].n} cùng hệ, nên trùng vai trò; thay một con sẽ phủ được nhiều hệ hơn.`));
+    else if (members.length > 1) reasons.push(V.say('tip', `${weakest.n} giúp ít nhất trước ${list(checks.map(c => c.b[1]))}; nếu muốn đổi, hãy đổi con này trước.`));
+    return { kind: 'team_rate', decision: checks.map(c => `${c.b[1]} ${c.ready ? '✓' : '⚠'}`).join(' · '), perBoss: checks.map(c => ({ boss: c.boss, ready: c.ready })), reasons: reasons.slice(0, 4) };
   }
 
   const aceLevel = b => Math.max(...b[5].map(x => x[1]));
+  /* Dragon against Dragon (Ghost against Ghost): its own type that both hits the foes hard and is hit hard by them */
+  const mirrorOf = (data, mon, foes) => mon.t.filter(t => data.chart[t][t] >= 200 && foes.some(f => f.t.includes(t))).map(t => V.type(data.types[t]));
+  const mirrorText = t => `${t} đấu ${t}, hai bên đều đánh gấp đôi, nên cố ra đòn trước`;
   /* How to beat a boss: its team and types, who on my team (then in my caught list) hits them hard, who is at risk. */
   function beatBoss(data, { boss, team: ids = [], caught = [] }) {
     const b = data.bosses[boss];
-    if (!b) return { kind: 'boss', boss, decision: 'No boss found', reasons: [`Pick a boss from the Bosses tab of ${data.name}.`] };
+    if (!b) return { kind: 'boss', boss, decision: 'Không tìm thấy boss', reasons: [`Chọn boss ở tab Bosses của ${data.name}.`] };
     const T = data.types, foes = b[5].map(([id, lv]) => [byId(data, id), lv]).filter(([m]) => m);
     const types = [...new Set(foes.flatMap(([m]) => m.t))].slice(0, 3).map(t => T[t]);
     const members = ids.map(id => byId(data, id)).filter(Boolean);
-    const reasons = [`${b[1]}'s team: ${foes.map(([m, lv]) => `${m.n} Lv ${lv}`).join(', ')}.`];
+    const reasons = [`Đội của ${b[1]}: ${foes.map(([m, lv]) => `${m.n} Lv ${lv}`).join(', ')}.`];
     const beats = m => foes.filter(([f]) => mult(data, m.t, f.t) >= 2).map(([f]) => f.n);
     const risk = m => foes.filter(([f]) => mult(data, f.t, m.t) >= 2).map(([f]) => f.n);
     const good = members.filter(m => beats(m).length).sort((x, y) => beats(y).length - beats(x).length);
-    if (good.length) reasons.push(...good.slice(0, 3).map(m => `${m.n} hits ${list([...new Set(beats(m))])} super-effectively.`));
+    if (good.length) reasons.push(...good.slice(0, 2).map(m => `${m.n} đánh gấp đôi ${list([...new Set(beats(m))])}.`));
     else {
       const spare = caught.map(id => byId(data, id)).filter(m => m && !ids.includes(m.i) && beats(m).length).sort((x, y) => beats(y).length - beats(x).length)[0];
-      reasons.push(`Nobody on your team hits ${b[1]}'s Pokémon super-effectively` + (spare ? `; ${spare.n} from your caught list does (${list([...new Set(beats(spare))])}).` : '.'));
+      reasons.push(`Không ai trong đội đánh gấp đôi Pokémon của ${b[1]}` + (spare ? `; ${spare.n} trong danh sách đã bắt thì được (${list([...new Set(beats(spare))])}).` : '.'));
     }
     const atRisk = members.filter(m => risk(m).length);
-    if (atRisk.length) reasons.push(`At risk: ${list(atRisk.slice(0, 3).map(m => m.n))} ${atRisk.length > 1 ? 'take' : 'takes'} double damage from ${list([...new Set(atRisk.slice(0, 3).flatMap(risk))])}.`);
-    reasons.push(`Aim for about Lv ${aceLevel(b)}.`);
-    return { kind: 'boss', boss, decision: `${b[1]} uses ${types.join(' / ')}, up to Lv ${aceLevel(b)}`, reasons };
+    const both = atRisk.find(m => good.includes(m) && mirrorOf(data, m, foes.map(([f]) => f)).length);
+    if (atRisk.length) reasons.push(V.say('care', `${list(atRisk.slice(0, 3).map(m => m.n))} bị ${list([...new Set(atRisk.slice(0, 3).flatMap(risk))])} đánh gấp đôi`
+      + (both ? `; với ${both.n}: ${mirrorText(mirrorOf(data, both, foes.map(([f]) => f))[0])}` : '') + '.'));
+    reasons.push(V.say('tip', `nên đạt khoảng Lv ${aceLevel(b)}.`));
+    return { kind: 'boss', boss, decision: `${b[1]} dùng ${V.types(types)}, mạnh nhất Lv ${aceLevel(b)}`, reasons };
   }
   /* What level to aim for: the boss's strongest Pokémon. */
   function levelFor(data, { boss, levels = [] }) {
     const b = data.bosses[boss];
-    if (!b) return { kind: 'level', decision: 'No boss found', reasons: [] };
+    if (!b) return { kind: 'level', decision: 'Không tìm thấy boss', reasons: [] };
     const lv = b[5].map(x => x[1]), top = Math.max(...levels);
-    return { kind: 'level', decision: `Aim for about Lv ${aceLevel(b)} for ${b[1]}`, reasons: [
-      `${b[1]}'s Pokémon are Lv ${Math.min(...lv)}${Math.min(...lv) === aceLevel(b) ? '' : `–${aceLevel(b)}`}.`,
-      levels.length ? (top >= aceLevel(b) ? `Your strongest is about Lv ${top}: you are there.` : `Your strongest is about Lv ${top}: about ${aceLevel(b) - top} levels to go.`) : 'Send a photo of your party with + so I can see your levels.'] };
+    return { kind: 'level', decision: `Nên đạt khoảng Lv ${aceLevel(b)} để gặp ${b[1]}`, reasons: [
+      `Pokémon của ${b[1]} ở Lv ${Math.min(...lv)}${Math.min(...lv) === aceLevel(b) ? '' : `–${aceLevel(b)}`}.`,
+      levels.length ? (top >= aceLevel(b) ? `Con mạnh nhất của bạn khoảng Lv ${top}: đã đủ.` : `Con mạnh nhất của bạn khoảng Lv ${top}: còn khoảng ${aceLevel(b) - top} level nữa.`) : 'Gửi ảnh đội bằng nút + để mình xem level của bạn.'] };
   }
 
+  const evoText = how => /^Lv /.test(how[0] || '') ? 'ở ' + how[0] : '(' + V.method(how[1] || '?') + ')';
   /* Where a Pokémon comes from in this game, as a phrase that follows its name: the earliest wild place, the form it
      evolves from, or the other version. */
   function whereFrom(data, m) {
-    if (wild(data, m).length) { const e = wild(data, m).sort((x, y) => x[2] - y[2])[0]; return `is found at ${data.locs[e[0]]} (Lv ${e[2]}${e[3] > e[2] ? '–' + e[3] : ''})`; }
-    if (m.e && m.e.length) return `is an in-game trade at ${data.locs[m.e[0][0]]}`;
+    if (wild(data, m).length) { const e = wild(data, m).sort((x, y) => x[2] - y[2])[0]; return `có ở ${data.locs[e[0]]} (${lvText(e[2], e[3])})`; }
+    if (m.e && m.e.length) return `đổi được với người trong game ở ${data.locs[m.e[0][0]]}`;
     const pre = m.f && byId(data, m.f);
-    if (pre) return `evolves from ${pre.n} ${/^Lv /.test((m.m || [[]])[0][0] || '') ? 'at ' + m.m[0][0] : '(' + ((m.m || [['', '']])[0][1] || 'see its page') + ')'}`;
-    if (m.bo) return `is only in ${m.bo}`;
-    return `isn't found in the wild in ${data.name}`;
+    if (pre) return `tiến hoá từ ${pre.n} ${evoText((m.m || [[]])[0])}`;
+    if (m.bo) return `chỉ có trong ${m.bo}`;
+    return `không có ngoài tự nhiên trong ${data.name}`;
   }
-  /* Does X fit my team: X against each member over the next three bosses. Without X, today's suggestion. */
+  /* Where to get X around now: the wild place of X or an earlier form of its line whose lowest level is closest to (and
+     at most 2 above) the boss ahead's strongest; else the lowest-level one. { form, row } or null. */
+  function sourceNear(data, mon, boss) {
+    const m = byId(data, mon); if (!m) return null;
+    const b = data.bosses[boss], cap = b ? aceLevel(b) + 2 : Infinity;
+    const rows = [];
+    for (let p = m, k = 0; p && k < 3; p = p.f && byId(data, p.f), k++) for (const r of wild(data, p)) rows.push({ form: p, row: r });
+    if (!rows.length) return null;
+    const fit = rows.filter(x => x.row[2] <= cap);
+    return fit.length ? fit.sort((x, y) => y.row[2] - x.row[2])[0] : rows.sort((x, y) => x.row[2] - y.row[2])[0];
+  }
+  /* "📍 Bắt ở: Krokorok ở Relic Castle (Lv 34–50), rồi tiến hoá ở Lv 40" */
+  function whereLine(data, x, boss) {
+    const src = sourceNear(data, x.i, boss);
+    if (!src) return V.say('where', `${x.n} ${whereFrom(data, x)}`);
+    const steps = [];
+    for (let p = x; p && p !== src.form; p = p.f && byId(data, p.f)) steps.unshift(evoText((p.m || [[]])[0]));
+    const at = `${data.locs[src.row[0]]} (${lvText(src.row[2], src.row[3])})`;
+    return V.say('where', src.form === x ? at : `${src.form.n} ở ${at}, rồi tiến hoá ${steps.join(', rồi ')}`);
+  }
+  const NO_TEAM = 'Đánh dấu đội bằng nút ☆ Team ở trang từng Pokémon, hoặc gửi ảnh đội bằng nút +, rồi hỏi lại.';
+  /* Does X fit my team: X against each member over the next three bosses, said per boss. Without X, today's suggestion. */
   function teamFit(data, { team: ids = [], caught = [], boss = 0, mon = null, out = null }) {
     if (mon == null) return { ...team(data, { team: ids, caught, boss }), kind: 'team_fit' };
     const x = byId(data, mon);
-    if (!x) return { kind: 'team_fit', decision: 'Pokémon not found', reasons: [], swapOut: null, swapIn: null };
-    if (ids.includes(mon)) return { kind: 'team_fit', decision: `${x.n} is already on your team`, reasons: [`Ask "rate my team" to see how the team does against the next bosses.`], swapOut: null, swapIn: null };
-    const members = ids.map(id => byId(data, id)).filter(Boolean);
-    const bosses = nextBosses(data, Math.max(0, boss)), foes = bosses.flatMap(i => data.bosses[i][5].map(([id]) => byId(data, id)).filter(Boolean));
-    const score = m => matchup(data, m, foes);
-    const hits = [...new Set(foes.filter(f => mult(data, x.t, f.t) >= 2).map(f => f.n))];
-    const hurt = [...new Set(foes.filter(f => mult(data, f.t, x.t) >= 2).map(f => f.n))];
+    if (!x) return { kind: 'team_fit', decision: 'Không tìm thấy Pokémon này', reasons: [], swapOut: null, swapIn: null };
+    if (ids.includes(mon)) return { kind: 'team_fit', decision: `${x.n} đã có trong đội`, reasons: ['Hỏi "chấm đội" để xem đội đấu thế nào với các boss tới.'], swapOut: null, swapIn: null };
+    const T = data.types, members = ids.map(id => byId(data, id)).filter(Boolean);
+    const bosses = nextBosses(data, Math.max(0, boss)), teamOf = i => data.bosses[i][5].map(([id]) => byId(data, id)).filter(Boolean);
+    const foes = bosses.flatMap(teamOf), score = m => matchup(data, m, foes);
     const names = list(bosses.map(i => data.bosses[i][1]));
-    const reasons = [hits.length ? `${x.n} hits ${list(hits.slice(0, 4))} super-effectively (${names}).` : `${x.n} hits nothing super-effectively in ${names}.`];
-    if (hurt.length) reasons.push(`It takes double damage from ${list(hurt.slice(0, 4))}.`);
-    reasons.push(`${x.n} ${whereFrom(data, x)}.`);
-    // the member the player named, else the one that fares worst
+    // per boss: how many of its Pokémon X hits ×2, and which of them hit X ×2 (with their types)
+    const per = bosses.map(i => {
+      const fs = [...new Map(teamOf(i).map(f => [f.n, f])).values()];
+      const scary = fs.filter(f => mult(data, f.t, x.t) >= 2);
+      return { name: data.bosses[i][1], hit: fs.filter(f => mult(data, x.t, f.t) >= 2).length, scary, all: fs.length, mirror: mirrorOf(data, x, scary) };
+    });
+    const strong = per.filter(p => p.hit).sort((a, b) => b.hit - a.hit);
+    const fearTypes = f => [...new Set(f.t.filter(t => data.chart[t] && x.t.reduce((p, d) => p * data.chart[t][d] / 100, 1) >= 2).map(t => T[t]))];
+    const fear = per.filter(p => p.scary.length).map(p => {
+      if (p.hit && p.mirror.length) return `${p.name}: ${mirrorText(p.mirror[0])}`;
+      const ts = [...new Set(p.scary.flatMap(fearTypes))];
+      return (p.scary.length * 2 >= p.all ? p.name : `${list(p.scary.map(f => f.n))} của ${p.name}`) + ` (${V.types(ts.length ? ts : p.scary[0].t.map(t => T[t]))}) đánh ${x.n} gấp đôi`;
+    });
     const named = out != null && members.find(p => p.i === out);
-    if (named) {
-      if (score(x) > score(named) + 0.5) return { kind: 'team_fit', decision: `Swap ${named.n} for ${x.n}`, reasons: [...reasons.slice(0, 1), `${named.n} does worse than ${x.n} against ${names}.`, ...reasons.slice(1)], swapOut: named.i, swapIn: x.i };
-      return { kind: 'team_fit', decision: `Keep ${named.n}: ${x.n} isn't better against ${names}`, reasons, swapOut: null, swapIn: null };
-    }
     const worst = members.slice().sort((p, q) => score(p) - score(q))[0];
+    const vsWho = named || (members.length >= 6 ? worst : null);
+    const swap = vsWho && score(x) > score(vsWho) + 0.5;
+    const reasons = [];
+    reasons.push(strong.length ? V.say('good', list(strong.map(p => `${p.name} (đánh gấp đôi ${p.hit} con)`)) + (swap ? `. ${vsWho.n} ${named ? `đấu kém hơn ${x.n}` : 'là con đấu kém nhất đội'} trước ${names}.` : ''))
+      : `${x.n} không đánh gấp đôi con nào của ${names}.`);
+    if (fear.length) reasons.push(V.say('care', fear.join('; ')));
+    reasons.push(whereLine(data, x, boss));
+    const twin = members.find(p => p.t.some(t => x.t.includes(t)));
+    if (twin) reasons.push(V.say('tip', `đội đã có ${twin.n} cùng ${vt(T[twin.t.find(t => x.t.includes(t))])}, nên hai con dễ cùng sợ một số hệ`));
+    const r = reasons.slice(0, 4);
+    if (named) return swap ? { kind: 'team_fit', decision: `Nên đổi ${named.n} lấy ${x.n}`, reasons: r, swapOut: named.i, swapIn: x.i }
+      : { kind: 'team_fit', decision: `Giữ ${named.n}: ${x.n} không tốt hơn trước ${names}`, reasons: r, swapOut: null, swapIn: null };
     if (members.length < 6) {
-      const adds = hits.length > 0 && score(x) >= (worst ? score(worst) : -Infinity);
-      return { kind: 'team_fit', decision: adds || !members.length ? `${x.n} fits as a ${['1st', '2nd', '3rd', '4th', '5th', '6th'][members.length]} member` : `Keep your team: ${x.n} isn't better than anyone`, reasons, swapOut: null, swapIn: adds ? x.i : null };
+      const adds = strong.length > 0 && score(x) >= (worst ? score(worst) : -Infinity);
+      return { kind: 'team_fit', decision: adds || !members.length ? `${x.n} hợp làm thành viên thứ ${members.length + 1}` : `Giữ đội: ${x.n} không tốt hơn con nào`, reasons: r, swapOut: null, swapIn: adds ? x.i : null };
     }
-    if (score(x) > score(worst) + 0.5) {
-      reasons.splice(1, 0, `${worst.n} fares worst on your team against ${names}.`);
-      return { kind: 'team_fit', decision: `Swap ${worst.n} for ${x.n}`, reasons, swapOut: worst.i, swapIn: x.i };
-    }
-    return { kind: 'team_fit', decision: `Keep your team: ${x.n} isn't better than anyone`, reasons, swapOut: null, swapIn: null };
+    if (swap) return { kind: 'team_fit', decision: `Nên đổi ${worst.n} lấy ${x.n}`, reasons: r, swapOut: worst.i, swapIn: x.i };
+    return { kind: 'team_fit', decision: `Giữ đội: ${x.n} không tốt hơn con nào`, reasons: r, swapOut: null, swapIn: null };
   }
 
   /* The form it ends up as, following the first evolution each time, with the steps to get there. */
@@ -1360,19 +1460,19 @@ const Advise = (() => {
     return { lv, who };
   }
   /* Is X worth training: availability, typing against the bosses still ahead, stats, Speed, and its best attack of its
-     own type and when it comes — the in-game criteria experienced players use. */
+     own type and when it comes — the in-game criteria experienced players use. Reasons in the owner's plain style. */
   function worthScore(data, m, boss) {
     const T = data.types, { form, steps } = finalForm(data, m), { atk, spa, spe } = statSlots(data);
     const ahead = data.bosses.map((b, i) => i).filter(i => i >= boss && !/post-game|rematch/i.test(data.bosses[i][0] + data.bosses[i][2]));
     const mains = ahead.map(i => [i, readyFor(data, [form], i).main]);
-    const helps = mains.filter(([, t]) => mult(data, form.t, [t]) >= 2).map(([i]) => data.bosses[i][1]);
-    const fears = mains.filter(([, t]) => mult(data, [t], form.t) >= 2).map(([i]) => data.bosses[i][1]);
+    const helpsAt = mains.filter(([, t]) => mult(data, form.t, [t]) >= 2), fearsAt = mains.filter(([, t]) => mult(data, [t], form.t) >= 2);
+    const helps = helpsAt.map(([i]) => data.bosses[i][1]), fears = fearsAt.map(([i]) => data.bosses[i][1]);
     // available now if it is met at about the level of the boss ahead; met far above it means a later area
     const { lv: met, who: metAs } = firstMet(data, m), here = aceLevel(data.bosses[boss] || data.bosses[data.bosses.length - 1]);
     const ahead2 = data.bosses[nextBosses(data, boss, 3).pop()] || data.bosses[boss];
     const now = met != null && met <= here + 2, soon = met != null && !now && met <= aceLevel(ahead2) + 2;
-    const own = [...form.lm, ...(m.lm || [])].filter(([, i]) => data.moves[i][2] > 1 && form.t.includes(data.moves[i][1]) && data.moves[i][3] >= 70)
-      .sort((x, y) => x[0] - y[0])[0];
+    const strongOwn = ([, i]) => data.moves[i][2] > 1 && form.t.includes(data.moves[i][1]) && data.moves[i][3] >= 70;
+    const own = [...form.lm, ...(m.lm || [])].filter(strongOwn).sort((x, y) => x[0] - y[0])[0];
     const better = Math.max(form.s[atk], form.s[spa]);
     let score = 0;
     score += now ? 2 : soon ? 1 : 0;
@@ -1382,51 +1482,62 @@ const Advise = (() => {
     score += better >= 100 ? 1 : better < 60 ? -2 : 0;          // it has to be able to hit hard
     score += own && own[0] <= 40 ? 1 : 0;
     const reasons = [];
-    const how = steps.map(([, h]) => /^Lv /.test(h[0]) ? h[0] : h[1]);
-    reasons.push(steps.length ? `Becomes ${form.n} (${how.length > 1 ? 'evolves at ' + list(how) : /^Lv /.test(how[0]) ? 'at ' + how[0] : how[0]}): base total ${total(form)}, Speed ${form.s[spe]}.`
-      : `Base total ${total(form)}, Speed ${form.s[spe]}.`);
-    if (helps.length) reasons.push(`Hits ${list(helps.slice(0, 4))}${helps.length > 4 ? ` and ${helps.length - 4} more` : ''} hard.`);
-    if (fears.length) reasons.push(`Struggles against ${list(fears.slice(0, 3))}.`);
-    const src = metAs || m;
-    reasons.push(`${src.n} ${whereFrom(data, src)}${now ? ', so it can help right away' : met != null && !soon ? ' — that is later in the game than where you are' : ''}.`);
-    if (own) reasons.push(`Its strong ${T[data.moves[own[1]][1]]} move ${data.moves[own[1]][0]} comes at Lv ${own[0]}.`);
-    return { score, reasons, form };
+    const last = steps.length ? steps[steps.length - 1][1] : null;
+    const stats = `${V.attack(better)} và ${V.speed(form.s[spe])}`;
+    reasons.push(steps.length ? `${m.n} tiến hoá thành ${form.n} (${/^Lv /.test(last[0]) ? last[0] : V.method(last[1])}), ${stats}.` : `${m.n} ${stats}.`);
+    // a boss it both hits hard and fears (Dragon against Dragon) is explained once, as a risk
+    const mirror = i => mirrorOf(data, form, readyFor(data, [form], i).foes).length && helpsAt.some(([j]) => j === i);
+    const good = helpsAt.filter(([i]) => !mirror(i)).map(([i]) => data.bosses[i][1]);
+    if (good.length) reasons.push(V.say('good', list(good.slice(0, 4)) + (good.length > 4 ? ` và ${good.length - 4} boss khác` : '')));
+    const mirrored = fearsAt.filter(([i]) => mirror(i)).map(([i]) => i);
+    const care = mirrored.length ? [`${list(mirrored.map(i => data.bosses[i][1]))}: ${mirrorText(mirrorOf(data, form, readyFor(data, [form], mirrored[0]).foes)[0])}`] : [];
+    const plain = fearsAt.filter(([i]) => !mirror(i)).slice(0, 3);
+    if (plain.length) care.push(`${list(plain.map(([i, t]) => `${data.bosses[i][1]} (${vt(T[t])})`))} đánh ${form.n} gấp đôi`);
+    if (care.length) reasons.push(V.say('care', care.join('; ')));
+    const src = metAs || m, row = metAs && wild(data, metAs).sort((x, y) => x[2] - y[2])[0];
+    reasons.push(V.say('where', (row ? `${src.n} ở ${data.locs[row[0]]} (${lvText(row[2], row[3])})` : `${src.n} ${whereFrom(data, src)}`)
+      + (now ? ', gần level bạn bây giờ' : met != null && !soon ? ', muộn hơn chỗ bạn đang chơi' : '')));
+    // a strong move of its own type still to come after it is met (never one it already knows when caught)
+    const tip = [...form.lm, ...(m.lm || [])].filter(x => strongOwn(x) && x[0] > (met || 1)).sort((x, y) => x[0] - y[0])[0];
+    if (tip) reasons.push(V.say('tip', `sẽ học ${data.moves[tip[1]][0]}, chiêu ${vt(T[data.moves[tip[1]][1]])} mạnh, ở Lv ${tip[0]}`));
+    return { score, reasons, form, helps };
   }
   function worth(data, { mon, other = null, boss = 0 }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'worth', decision: 'Pokémon not found', reasons: [], verdict: 'skip' };
+    if (!m) return { kind: 'worth', decision: 'Không tìm thấy Pokémon này', reasons: [], verdict: 'skip' };
     const a = worthScore(data, m, Math.max(0, boss));
     if (other != null && byId(data, other)) {
       const o = byId(data, other), b = worthScore(data, o, Math.max(0, boss));
       const [win, lose, wa, wb] = a.score >= b.score ? [m, o, a, b] : [o, m, b, a];
-      return { kind: 'worth', decision: `${win.n} over ${lose.n}`, verdict: a.score >= b.score ? 'good' : 'ok',
-        reasons: [`${win.n}: ${wa.reasons[0]}`, `${lose.n}: ${wb.reasons[0]}`, ...wa.reasons.slice(1, 3).map(r => `${win.n}: ${r}`)] };
+      return { kind: 'worth', decision: `Chọn ${win.n} hơn ${lose.n}`, verdict: a.score >= b.score ? 'good' : 'ok',
+        reasons: [wa.reasons[0], wb.reasons[0], `${win.n} có lợi thế trước ${wa.helps.length} boss tới, ${lose.n} trước ${wb.helps.length}.`,
+          ...wa.reasons.filter(r => r.startsWith('📍'))] };
     }
     const verdict = a.score >= 5 ? 'good' : a.score >= 3 ? 'ok' : 'skip';
     return { kind: 'worth', verdict, reasons: a.reasons.slice(0, 5),
-      decision: verdict === 'good' ? `Worth training: ${m.n}` : verdict === 'ok' ? `OK: ${m.n}` : `Skip ${m.n}` };
+      decision: verdict === 'good' ? 'Có, đáng nuôi' : verdict === 'ok' ? 'Tạm được' : 'Không nên nuôi' };
   }
 
   /* How this Pokémon learns a move: its own level-up list, an earlier form's (it may already know it), or a TM/HM. */
   function howLearns(data, m, idx) {
     const own = m.lm.find(([, i]) => i === idx);
-    if (own) return own[0] > 1 ? `learns it at Lv ${own[0]}` : 'knows it from the start';
+    if (own) return own[0] > 1 ? `học ở Lv ${own[0]}` : 'biết sẵn từ đầu';
     const bits = BigInt('0x' + (m.tm || '0'));
     const tm = data.tms.findIndex(([, i], k) => i === idx && (bits >> BigInt(k) & 1n));
-    if (tm >= 0) return `learns it from ${data.tms[tm][0]}`;
+    if (tm >= 0) return `học bằng ${data.tms[tm][0]}`;
     for (let p = m.f && byId(data, m.f), k = 0; p && k < 3; p = p.f && byId(data, p.f), k++) {
       const l = p.lm.find(([, i]) => i === idx);
-      if (l) return `can learn it as ${p.n} at Lv ${l[0]}`;
+      if (l) return `học được khi còn là ${p.n}, ở Lv ${l[0]}`;
     }
     return null;
   }
   /* Should X learn move M (typed, no photo): M against X's best attack of its own level-up moves. */
   function moveFor(data, { mon, move, boss = -1 }) {
     const m = byId(data, mon), mv = data.moves[move];
-    if (!m || !mv) return { kind: 'move', decision: 'Pokémon or move not found', reasons: [], good: false };
+    if (!m || !mv) return { kind: 'move', decision: 'Không tìm thấy Pokémon hoặc chiêu này', reasons: [], good: false };
     const how = howLearns(data, m, move);
-    if (!how) return { kind: 'move', good: false, decision: `${m.n} can't learn ${mv[0]} in ${data.name}`,
-      reasons: [`It isn't in ${m.n}'s level-up moves or ${data.name}'s TMs for it.`] };
+    if (!how) return { kind: 'move', good: false, decision: `${m.n} không học được ${mv[0]} trong ${data.name}`,
+      reasons: [`${mv[0]} không có trong chiêu học theo level hay TM của ${m.n} trong ${data.name}.`] };
     const ace = boss >= 0 ? bossAce(data, boss) : null;
     const ctx = { ace, boss, strongest: 0 };
     // compare with what it can have by now: level-up attacks up to the boss ahead (or up to this move's level)
@@ -1437,37 +1548,85 @@ const Advise = (() => {
     const score = scoreMove(data, m, move, ctx);
     const good = score >= ctx.strongest * 0.7;
     const reasons = [why(data, m, move, ctx) + '.', `${m.n} ${how}.`];
-    reasons.push('Send a photo of its moves with + to see which one to replace.');
-    return { kind: 'move', good, reasons, decision: good ? `${mv[0]} is a good move for ${m.n}` : `${mv[0]} isn't worth a slot on ${m.n}` };
+    reasons.push(V.say('tip', 'gửi ảnh chiêu của nó bằng nút + để xem nên thay chiêu nào'));
+    return { kind: 'move', good, reasons, decision: good ? `${mv[0]} là chiêu tốt cho ${m.n}` : `${mv[0]} không đáng giữ chỗ trên ${m.n}` };
   }
 
-  const lvText = (lo, hi) => `Lv ${lo}${hi > lo ? '–' + hi : ''}`;
+  /* moves that cost a turn or the user itself: never in a suggested set */
+  const RISKY = new Set(['Hyper Beam', 'Giga Impact', 'Blast Burn', 'Frenzy Plant', 'Hydro Cannon', 'Rock Wrecker', 'Roar of Time',
+    'Explosion', 'Self-Destruct', 'Selfdestruct', 'Memento', 'Final Gambit', 'Healing Wish', 'Lunar Dance',
+    'Dream Eater', 'Focus Punch', 'Last Resort', 'Snore', 'Belch', 'Synchronoise']);   // and moves that only work in some turns
+  /* Best moveset for X at a level, without a photo: its strongest attack of each own type, an attack that hits the
+     coming bosses hard, a move that boosts its attacking stat or Speed, then another attack of a new type. Only moves it
+     can have: level-up moves (its own or an earlier form's) up to `level`, and TMs. */
+  function moveset(data, { mon, level = 100, boss = -1 }) {
+    const m = byId(data, mon);
+    if (!m) return { kind: 'moveset', decision: 'Không tìm thấy Pokémon này', reasons: [], moves: [] };
+    const T = data.types, how = new Map();
+    // an earlier form only learns what it reaches before it evolves (Tepig never gets to Lv 43 as Tepig)
+    for (let p = m, cap = level, k = 0; p && k < 3; k++) {
+      for (const [lv, i] of p.lm) if (lv <= cap && !how.has(i)) how.set(i, p === m ? `Lv ${Math.max(1, lv)}` : `khi còn là ${p.n}, Lv ${Math.max(1, lv)}`);
+      const evo = /^Lv (\d+)/.exec(((p.m || [[]])[0] || [])[0] || '');
+      if (evo) cap = Math.min(cap, +evo[1]);
+      p = p.f && byId(data, p.f);
+    }
+    const bits = BigInt('0x' + (m.tm || '0'));
+    data.tms.forEach(([name, i], k) => { if (/^TM/.test(name) && (bits >> BigInt(k) & 1n) && !how.has(i)) how.set(i, name); });
+    const ctx = { ace: boss >= 0 ? bossAce(data, boss) : null, boss, strongest: 0 };
+    const usable = [...how.keys()].filter(i => !RISKY.has(data.moves[i][0]) && !(data.moves[i][6] || {}).k);
+    const attacks = usable.filter(i => data.moves[i][2] > 1 && data.moves[i][3] > 1 && (data.moves[i][4] || 100) >= 70);
+    // a TM has to be found first (and some come late): a level-up move is preferred unless the TM is much stronger
+    const score = i => scoreMove(data, m, i, ctx) * (/^TM/.test(how.get(i)) ? 0.7 : 1);
+    attacks.sort((a, b) => score(b) - score(a));
+    const picks = [], why = new Map(), typeOf = i => data.moves[i][1];
+    const take = (i, w) => { if (i != null && !picks.includes(i) && picks.length < 4) { picks.push(i); why.set(i, w); } };
+    for (const t of m.t) take(attacks.find(i => typeOf(i) === t), `chiêu ${vt(T[t])} mạnh nhất, cùng hệ nên mạnh thêm 1,5 lần`);
+    // coverage: the attack of a new type that hits the most coming bosses' main types hard
+    const mains = nextBosses(data, Math.max(0, boss)).map(i => [data.bosses[i][1], readyFor(data, [m], i).main]);
+    const hitBy = i => mains.filter(([, t]) => data.chart[typeOf(i)][t] >= 200).map(([n]) => n);
+    const cover = attacks.filter(i => !picks.some(j => typeOf(j) === typeOf(i)) && hitBy(i).length).sort((a, b) => hitBy(b).length - hitBy(a).length || score(b) - score(a))[0];
+    if (cover != null) take(cover, `đánh gấp đôi ${list(hitBy(cover))}`);
+    // a boost of its better attacking stat or Speed, the one raising more of them first
+    const { atk, spa, spe } = statSlots(data), mine = style(data, m) === 'physical' ? atk : spa;
+    const raises = i => ((data.moves[i][6] || {}).s || []).filter(([s, c]) => c > 0 && (s === mine || s === spe)).map(([s]) => s);
+    const boost = usable.filter(i => data.moves[i][2] === 1 && (data.moves[i][6] || {}).u && raises(i).length).sort((a, b) => raises(b).length - raises(a).length)[0];
+    if (boost != null) take(boost, `tăng ${list(raises(boost).map(s => V.stat(data.stats[s])))} trước, rồi các đòn sau mạnh hơn`);
+    for (const i of attacks) take(!picks.some(j => typeOf(j) === typeOf(i)) ? i : null, `chiêu ${vt(T[typeOf(i)])} để đánh thêm hệ khác`);
+    for (const i of attacks) take(i, `chiêu ${vt(T[typeOf(i)])} mạnh`);
+    const reasons = picks.map(i => `${data.moves[i][0]}: ${why.get(i)} (${how.get(i)})`);
+    // a stronger attack of its own type still to come
+    const best = Math.max(0, ...picks.filter(i => m.t.includes(typeOf(i))).map(i => scoreMove(data, m, i, ctx)));
+    const later = m.lm.filter(([lv, i]) => lv > level && data.moves[i][2] > 1 && m.t.includes(typeOf(i)) && !RISKY.has(data.moves[i][0]) && scoreMove(data, m, i, ctx) > best)[0];
+    reasons.push(V.say('tip', `tính cho khoảng Lv ${level}` + (later ? `; sẽ học ${data.moves[later[1]][0]}, mạnh hơn, ở Lv ${later[0]}` : '')));
+    return { kind: 'moveset', decision: `Bộ chiêu cho ${m.n}: ${picks.map(i => data.moves[i][0]).join(', ')}`, reasons, moves: picks };
+  }
+
   const rateText = (a, b) => b ? ` · ${a === b ? b : a + '–' + b}%` : '';
+  const rowText = (data, r) => `${data.locs[r[0]]}: ${V.meth(data.meths[r[1]])}, ${lvText(r[2], r[3])}${rateText(r[4], r[5])}${r[6] ? ' · ' + V.note(r[6]) : ''}.`;
   /* Where to catch X: the earliest place first (lowest level), then up to three more, with method, levels and rate. */
   function catchMon(data, { mon }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'catch', decision: 'Pokémon not found', reasons: [] };
+    if (!m) return { kind: 'catch', decision: 'Không tìm thấy Pokémon này', reasons: [] };
     if (m.e && m.e.length) {
       // wild places first (lowest level first), in-game trades after them
       const trades = m.e.filter(e => !wild(data, m).includes(e));
       const rows = [...wild(data, m).sort((x, y) => x[2] - y[2] || x[0] - y[0]), ...trades];
       const first = rows[0];
-      if (!wild(data, m).length) return { kind: 'catch', decision: `${m.n}: In-game trade at ${data.locs[first[0]]}`,
-        reasons: [`${m.n} isn't found in the wild in ${data.name}; trade for it at ${data.locs[first[0]]}.`] };
+      if (!wild(data, m).length) return { kind: 'catch', decision: `${m.n}: đổi với người trong game ở ${data.locs[first[0]]}`,
+        reasons: [`${m.n} không có ngoài tự nhiên trong ${data.name}; hãy đổi với người trong game ở ${data.locs[first[0]]}.`] };
       return { kind: 'catch', decision: `${m.n}: ${data.locs[first[0]]} (${lvText(first[2], first[3])})`,
-        reasons: rows.slice(0, 4).map(r => trades.includes(r) ? `${data.locs[r[0]]}: in-game trade.` : `${data.locs[r[0]]}: ${data.meths[r[1]]}, ${lvText(r[2], r[3])}${rateText(r[4], r[5])}${r[6] ? ' · ' + r[6] : ''}.`) };
+        reasons: rows.slice(0, 4).map(r => trades.includes(r) ? `${data.locs[r[0]]}: đổi với người trong game.` : rowText(data, r)) };
     }
     const pre = m.f && byId(data, m.f);
     // only in the other version: say so, unless an earlier form can be caught here
-    if (m.bo && !(pre && firstMet(data, pre).lv != null)) return { kind: 'catch', decision: `${m.n} is only in ${m.bo}`, reasons: [`Trade for it from ${m.bo}.`] };
+    if (m.bo && !(pre && firstMet(data, pre).lv != null)) return { kind: 'catch', decision: `${m.n} chỉ có trong ${m.bo}`, reasons: [`Hãy trao đổi từ bản ${m.bo}.`] };
     if (pre) {
       const how = (m.m || [['', '']])[0];
-      const preWhere = pre.e && pre.e.length ? catchMon(data, { mon: pre.i }).decision.replace(/^[^:]+: /, '') : null;
-      return { kind: 'catch', decision: `${m.n}: evolve ${pre.n} ${/^Lv /.test(how[0]) ? 'at ' + how[0] : '(' + how[1] + ')'}`,
-        reasons: [`${m.n} isn't found in the wild in ${data.name}.`, preWhere ? `${pre.n} is found at ${preWhere}.` : `${pre.n} ${whereFrom(data, pre)}.`] };
+      return { kind: 'catch', decision: `${m.n}: tiến hoá ${pre.n} ${evoText(how)}`,
+        reasons: [`${m.n} không có ngoài tự nhiên trong ${data.name}.`, `${pre.n} ${whereFrom(data, pre)}.`] };
     }
-    if (m.bo) return { kind: 'catch', decision: `${m.n} is only in ${m.bo}`, reasons: [`Trade for it from ${m.bo}.`] };
-    return { kind: 'catch', decision: `${m.n} isn't found in the wild in ${data.name}`, reasons: ['It may come from an event, a gift or a trade.'] };
+    if (m.bo) return { kind: 'catch', decision: `${m.n} chỉ có trong ${m.bo}`, reasons: [`Hãy trao đổi từ bản ${m.bo}.`] };
+    return { kind: 'catch', decision: `${m.n} không có ngoài tự nhiên trong ${data.name}`, reasons: ['Có thể nhận từ sự kiện, quà tặng hoặc trao đổi.'] };
   }
   /* What's rare at a place: rates of 10% or less, and one-off encounters, rarest first. */
   function rareAt(data, { place }) {
@@ -1476,20 +1635,20 @@ const Advise = (() => {
     const rare = rows.filter(([, e]) => e[5] <= 10).sort((x, y) => x[1][5] - y[1][5]);
     const seen = new Set(), names = [];
     for (const [m] of rare) if (!seen.has(m.i)) { seen.add(m.i); names.push(m.n); }
-    if (!names.length) return { kind: 'catch', decision: `Nothing rare at ${name}`, reasons: [`Everything at ${name} turns up more than 10% of the time.`] };
-    return { kind: 'catch', decision: `Rare at ${name}: ${names.slice(0, 5).join(', ')}`,
-      reasons: rare.slice(0, 6).map(([m, e]) => `${m.n}: ${data.meths[e[1]]}, ${lvText(e[2], e[3])}${e[5] ? rateText(e[4], e[5]) : ' · once only'}${e[6] ? ' · ' + e[6] : ''}.`) };
+    if (!names.length) return { kind: 'catch', decision: `${name} không có con hiếm`, reasons: [`Mọi Pokémon ở ${name} đều xuất hiện hơn 10%.`] };
+    return { kind: 'catch', decision: `Con hiếm ở ${name}: ${names.slice(0, 5).join(', ')}`,
+      reasons: rare.slice(0, 6).map(([m, e]) => `${m.n}: ${V.meth(data.meths[e[1]])}, ${lvText(e[2], e[3])}${e[5] ? rateText(e[4], e[5]) : ' · chỉ một lần'}${e[6] ? ' · ' + V.note(e[6]) : ''}.`) };
   }
 
   /* When and how X evolves, and whether to wait: moves it learns sooner than its evolution does, or (stone, trade,
      friendship) good moves it would never learn by level after evolving. */
   function evolve(data, { mon }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'evolve', decision: 'Pokémon not found', reasons: [] };
+    if (!m) return { kind: 'evolve', decision: 'Không tìm thấy Pokémon này', reasons: [] };
     const kids = data.mons.filter(x => x.f === m.i);
     if (!kids.length) {
       const pre = m.f && byId(data, m.f);
-      return { kind: 'evolve', decision: `${m.n} doesn't evolve`, reasons: [pre ? `It is the final form: ${pre.n} evolves into it (${(m.m || [['', '?']])[0][1]}).` : `${m.n} has no evolutions.`] };
+      return { kind: 'evolve', decision: `${m.n} không tiến hoá`, reasons: [pre ? `${m.n} là dạng cuối: ${pre.n} tiến hoá thành ${m.n} (${V.method((m.m || [['', '?']])[0][1])}).` : `${m.n} không có dạng tiến hoá.`] };
     }
     const y = kids[0], how = (y.m || [['', '']])[0], byLevel = /^Lv (\d+)/.exec(how[0]);
     const good = i => { const v = data.moves[i]; return v[2] > 1 ? v[3] >= 60 : !!(v[6] && v[6].u && v[6].s); };
@@ -1499,84 +1658,87 @@ const Advise = (() => {
       const n = +byLevel[1];
       // only waits worth making: a few levels past the evolution level
       const wait = m.lm.filter(([lv, i]) => lv >= n && lv <= n + 8 && good(i) && (at(y, i) == null || at(y, i) > lv))
-        .slice(0, 2).map(([lv, i]) => `Wait until Lv ${lv} to learn ${data.moves[i][0]} earlier${at(y, i) ? ` (${y.n} learns it at Lv ${at(y, i)})` : ` (${y.n} never learns it by level)`}.`);
+        .slice(0, 2).map(([lv, i]) => V.say('tip', `chờ tới Lv ${lv} để học ${data.moves[i][0]} sớm hơn${at(y, i) ? ` (${y.n} học ở Lv ${at(y, i)})` : ` (${y.n} không học chiêu này bằng level)`}`));
       reasons.push(...wait);
-      if (!wait.length) reasons.push(`Nothing is lost by evolving at Lv ${n}.`);
+      if (!wait.length) reasons.push(`Tiến hoá ở Lv ${n} không bị mất chiêu nào.`);
     } else {
       // moves it can reach soon in this form (within 15 levels of becoming it, or of being met)
       const since = (/^Lv (\d+)/.exec((m.m || [['']])[0][0]) || [])[1] || firstMet(data, m).lv || 1;
       const lost = m.lm.filter(([lv, i]) => lv > 1 && lv <= +since + 15 && good(i) && at(y, i) == null).slice(-2)
         .map(([lv, i]) => `${data.moves[i][0]} (Lv ${lv})`);
-      reasons.push(lost.length ? `${y.n} stops learning moves by level after evolving: learn ${list(lost)} first.` : `${y.n} keeps learning its moves by level, so evolve whenever you like.`);
+      reasons.push(lost.length ? V.say('tip', `sau khi tiến hoá, ${y.n} không học thêm chiêu bằng level: hãy học ${list(lost)} trước`) : `${y.n} vẫn học chiêu bằng level, nên tiến hoá lúc nào cũng được.`);
     }
-    reasons.push(`Base total ${total(m)} → ${total(y)}.`);
-    if (kids.length > 1) reasons.push(`It can also become ${list(kids.slice(1).map(k => `${k.n} (${(k.m || [['', '?']])[0][1]})`))}.`);
-    return { kind: 'evolve', reasons, decision: byLevel ? `${m.n} evolves at Lv ${byLevel[1]} into ${y.n}` : `${m.n} evolves into ${y.n}: ${how[1]}` };
+    reasons.push(`Chỉ số tổng: ${total(m)} → ${total(y)}.`);
+    if (kids.length > 1) reasons.push(`${m.n} cũng có thể thành ${list(kids.slice(1).map(k => `${k.n} (${V.method((k.m || [['', '?']])[0][1])})`))}.`);
+    return { kind: 'evolve', reasons, decision: byLevel ? `${m.n} tiến hoá ở Lv ${byLevel[1]} thành ${y.n}` : `${m.n} tiến hoá thành ${y.n}: ${V.method(how[1])}` };
   }
 
   /* Type matchups: what X is weak to; what hits type T hard; X against Y. */
   function typeMatchups(data, { mon = null, type = -1, other = null }) {
     const T = data.types, m = mon != null && byId(data, mon), o = other != null && byId(data, other);
     const defend = ts => T.map((_, a) => [a, ts.reduce((p, d) => p * data.chart[a][d] / 100, 1)]);
-    const named = (rows, f) => rows.filter(([, v]) => f(v)).map(([a, v]) => T[a] + (v >= 4 ? ' (×4)' : v > 0 && v <= 0.25 ? ' (×¼)' : ''));
+    const named = (rows, f) => rows.filter(([, v]) => f(v)).map(([a, v]) => V.type(T[a]) + (v >= 4 ? ' (×4)' : v > 0 && v <= 0.25 ? ' (×¼)' : ''));
+    const hitList = ts => list(T.filter((_, d) => ts.some(a => data.chart[a][d] >= 200)).map(V.type));
     if (m && o) {
       const mo = mult(data, m.t, o.t), om = mult(data, o.t, m.t);
       const edge = mo > om ? m.n : om > mo ? o.n : null;
-      return { kind: 'matchup', decision: `${m.n} vs ${o.n}: ${edge ? edge + ' has the edge' : 'even on types'}`,
-        reasons: [`${m.n}'s types hit ${o.n} ×${mo}.`, `${o.n}'s types hit ${m.n} ×${om}.`] };
+      return { kind: 'matchup', decision: `${m.n} đấu ${o.n}: ${edge ? edge + ' có lợi thế' : 'ngang nhau về hệ'}`,
+        reasons: [`Hệ của ${m.n} đánh ${o.n} ×${mo}.`, `Hệ của ${o.n} đánh ${m.n} ×${om}.`] };
     }
     if (m) {
       // Levitate (when it is the only ability) makes Ground moves miss
       const lev = (m.a || []).length && m.a.every(([i]) => data.abil[i] === 'Levitate') && T.includes('Ground');
       const rows = defend(m.t).map(([a, v]) => [a, lev && T[a] === 'Ground' ? 0 : v]), weak = named(rows, v => v >= 2);
-      return { kind: 'matchup', decision: weak.length ? `${m.n} is weak to ${list(weak)}` : `${m.n} has no type weaknesses`,
-        reasons: [named(rows, v => v > 0 && v < 1).length ? `Resists ${list(named(rows, v => v > 0 && v < 1))}.` : 'Resists nothing.',
-          ...(named(rows, v => v === 0).length ? [`Immune to ${list(named(rows, v => v === 0))}${lev ? ' (Levitate: Ground moves miss it)' : ''}.`] : []),
-          `Its own types hit ${list(T.filter((_, d) => m.t.some(a => data.chart[a][d] >= 200))) || 'nothing'} hard.`] };
+      const resist = named(rows, v => v > 0 && v < 1), immune = named(rows, v => v === 0);
+      return { kind: 'matchup', decision: weak.length ? `${m.n} yếu với hệ ${list(weak)}` : `${m.n} không yếu với hệ nào`,
+        reasons: [resist.length ? `Chịu tốt hệ ${list(resist)}.` : 'Không chịu tốt hệ nào.',
+          ...(immune.length ? [`Miễn nhiễm hệ ${list(immune)}${lev ? ' (Levitate: chiêu hệ Đất đánh trượt)' : ''}.`] : []),
+          hitList(m.t) ? `Hệ của ${m.n} đánh gấp đôi hệ ${hitList(m.t)}.` : `Hệ của ${m.n} không đánh gấp đôi hệ nào.`] };
     }
     if (type >= 0) {
-      const by = named(defend([type]), v => v >= 2), hits = T.filter((_, d) => data.chart[type][d] >= 200);
-      return { kind: 'matchup', decision: `Hit ${T[type]} with ${list(by)}`,
-        reasons: [`${T[type]} moves hit ${list(hits) || 'nothing'} hard.`, `${T[type]} resists ${list(named(defend([type]), v => v > 0 && v < 1)) || 'nothing'}.`] };
+      const by = named(defend([type]), v => v >= 2), resist = named(defend([type]), v => v > 0 && v < 1);
+      return { kind: 'matchup', decision: `Đánh hệ ${V.type(T[type])} bằng hệ ${list(by)}`,
+        reasons: [hitList([type]) ? `Chiêu hệ ${V.type(T[type])} đánh gấp đôi hệ ${hitList([type])}.` : `Chiêu hệ ${V.type(T[type])} không đánh gấp đôi hệ nào.`,
+          resist.length ? `Hệ ${V.type(T[type])} chịu tốt hệ ${list(resist)}.` : `Hệ ${V.type(T[type])} không chịu tốt hệ nào.`] };
     }
-    return { kind: 'matchup', decision: 'Which Pokémon or type?', reasons: ['Name a Pokémon or a type, e.g. "what is Seismitoad weak to".'] };
+    return { kind: 'matchup', decision: 'Pokémon hay hệ nào?', reasons: ['Ghi tên một Pokémon hoặc một hệ, ví dụ "Seismitoad yếu hệ gì".'] };
   }
   /* Facts: types, stats, abilities, evolution; with a move, how (or whether) it learns it. */
   function info(data, { mon, move = -1 }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'info', decision: 'Pokémon not found', reasons: [] };
+    if (!m) return { kind: 'info', decision: 'Không tìm thấy Pokémon này', reasons: [] };
     if (move >= 0) {
       const how = howLearns(data, m, move), name = data.moves[move][0];
-      const lv = /at Lv (\d+)$/.exec(how || '');
-      return { kind: 'info', reasons: [how ? `${m.n} ${how}.` : `It isn't in ${m.n}'s level-up moves or TMs in ${data.name}.`],
-        decision: !how ? `${m.n} can't learn ${name} in ${data.name}` : /^learns it at/.test(how) ? `${m.n} learns ${name} at Lv ${lv[1]}`
-          : /from (\S+)/.test(how) ? `${m.n} learns ${name} from ${/from (\S+)/.exec(how)[1]}` : `${m.n} ${how.replace('it', name)}` };
+      const lv = /^học ở Lv (\d+)$/.exec(how || ''), tm = /^học bằng (\S+)$/.exec(how || '');
+      return { kind: 'info', reasons: [how ? `${m.n} ${how}.` : `${name} không có trong chiêu học theo level hay TM của ${m.n} trong ${data.name}.`],
+        decision: !how ? `${m.n} không học được ${name} trong ${data.name}` : lv ? `${m.n} học ${name} ở Lv ${lv[1]}` : tm ? `${m.n} học ${name} bằng ${tm[1]}`
+          : how === 'biết sẵn từ đầu' ? `${m.n} biết sẵn ${name} từ đầu` : `${m.n} ${how.replace('học được', 'học được ' + name)}` };
     }
     const T = data.types, { form } = finalForm(data, m);
-    const abil = (m.a || []).map(([i, h]) => data.abil[i] + (h ? ' (hidden)' : ''));
+    const abil = (m.a || []).map(([i, h]) => data.abil[i] + (h ? ' (ẩn)' : ''));
     const from = Math.max(1, +(/^Lv (\d+)/.exec((m.m || [['']])[0][0]) || [0, 1])[1]);
     const later = m.lm.filter(([lv]) => lv >= from && lv > 1).slice(0, 8).map(([lv, i]) => `Lv ${lv} ${data.moves[i][0]}`);
-    return { kind: 'info', decision: `${m.n}: ${m.t.map(t => T[t]).join('/')} · base total ${total(m)}`, reasons: [
-      data.stats.map((n, i) => `${n} ${m.s[i]}`).join(' · ') + '.',
-      ...(abil.length ? [`Abilities: ${abil.join(', ')}.`] : []),
-      form !== m ? `Final form: ${form.n}.` : (m.f ? `Final form (from ${byId(data, m.f).n}).` : 'Does not evolve.'),
-      ...(later.length ? [`Moves by level: ${later.join(', ')}.`] : [])] };
+    return { kind: 'info', decision: `${m.n}: ${V.types(m.t.map(t => T[t]))} · chỉ số tổng ${total(m)}`, reasons: [
+      data.stats.map((n, i) => `${V.stat(n)} ${m.s[i]}`).join(' · ') + '.',
+      ...(abil.length ? [`Đặc tính: ${abil.join(', ')}.`] : []),
+      form !== m ? `Dạng cuối: ${form.n}.` : (m.f ? `${m.n} là dạng cuối (tiến hoá từ ${byId(data, m.f).n}).` : `${m.n} không tiến hoá.`),
+      ...(later.length ? [`Chiêu theo level: ${later.join(', ')}.`] : [])] };
   }
 
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
-    if (!b) return { kind: 'team', decision: 'No boss to prepare for', reasons: [`${data.name} has no boss list in this app.`], swapOut: null, swapIn: null };
-    if (!members.length) return { kind: 'team', decision: 'Add your team first', reasons: ['Mark your team with ☆ Team on each Pokémon’s page, then ask again.'], swapOut: null, swapIn: null };
+    if (!b) return { kind: 'team', decision: 'Chưa có boss để chuẩn bị', reasons: [`${data.name} chưa có danh sách boss trong app.`], swapOut: null, swapIn: null };
+    if (!members.length) return { kind: 'team', decision: 'Hãy thêm đội trước', reasons: ['Đánh dấu đội bằng nút ☆ Team ở trang từng Pokémon, hoặc gửi ảnh đội bằng nút +, rồi hỏi lại.'], swapOut: null, swapIn: null };
     const foes = b[5].map(([id]) => byId(data, id)).filter(Boolean);
     const main = b[4] >= 0 ? b[4] : (bossAce(data, boss) || foes[0]).t[0];
     const T = data.types;
     const hitsMain = members.filter(m => mult(data, m.t, [main]) >= 2);
     const weakToMain = members.filter(m => mult(data, [main], m.t) >= 2);
     const ready = hitsMain.length > 0 && weakToMain.length * 2 <= members.length;
-    if (ready) return { kind: 'team', decision: `Your team is ready for ${b[1]}`, swapOut: null, swapIn: null,
-      reasons: [`${list(hitsMain.map(m => m.n))} ${hitsMain.length > 1 ? 'hit' : 'hits'} ${T[main]}-type Pokémon super-effectively.`,
-        weakToMain.length ? `Only ${list(weakToMain.map(m => m.n))} ${weakToMain.length > 1 ? 'take' : 'takes'} double damage from ${T[main]} moves.` : `Nobody on your team takes double damage from ${T[main]} moves.`] };
+    if (ready) return { kind: 'team', decision: `Đội đã sẵn sàng gặp ${b[1]}`, swapOut: null, swapIn: null,
+      reasons: [`${list(hitsMain.map(m => m.n))} đánh gấp đôi vào Pokémon ${vt(T[main])}.`,
+        weakToMain.length ? `Chỉ ${list(weakToMain.map(m => m.n))} bị chiêu ${vt(T[main])} đánh gấp đôi.` : `Không ai trong đội bị chiêu ${vt(T[main])} đánh gấp đôi.`] };
     const out = members.slice().sort((x, y) => matchup(data, x, foes) - matchup(data, y, foes))[0];
     const pool = m => !ids.includes(m.i) && !m.x;
     const rank = (x, y) => matchup(data, y, foes) - matchup(data, x, foes) || y.s.reduce((a, c) => a + c, 0) - x.s.reduce((a, c) => a + c, 0) || (y.cr || 0) - (x.cr || 0);
@@ -1586,15 +1748,15 @@ const Advise = (() => {
     const early = m => m.e && Math.min(...m.e.map(r => r[2])) <= top;
     const fromWild = data.mons.filter(m => pool(m) && early(m)).sort(rank)[0];
     const pick = fromCaught && matchup(data, fromCaught, foes) > matchup(data, out, foes) ? fromCaught : fromWild;
-    if (!pick) return { kind: 'team', decision: `No better choice for ${b[1]}`, reasons: [`Nothing caught or catchable here does better against ${b[1]}.`], swapOut: null, swapIn: null };
+    if (!pick) return { kind: 'team', decision: `Không có lựa chọn tốt hơn cho ${b[1]}`, reasons: [`Không con nào bạn đã bắt, hay bắt được tới lúc này, đấu tốt hơn trước ${b[1]}.`], swapOut: null, swapIn: null };
     const firstSeen = pick.e ? pick.e.slice().sort((x, y) => x[2] - y[2])[0] : null;
-    const where = pick === fromCaught ? `${pick.n} is already in your caught list` : `${pick.n} can be caught at ${data.locs[firstSeen[0]]}`;
+    const where = pick === fromCaught ? `${pick.n} đã có trong danh sách đã bắt` : `${pick.n} bắt được ở ${data.locs[firstSeen[0]]}`;
     const beaten = [...new Set(foes.filter(f => mult(data, pick.t, f.t) >= 2).map(f => f.n))];
     const pickHits = mult(data, pick.t, [main]) >= 2, pickSafe = mult(data, [main], pick.t) < 1;
-    return { kind: 'team', decision: `Swap ${out.n} for ${pick.n}`, swapOut: out.i, swapIn: pick.i, reasons: [
-      `${b[1]} uses ${T[main]}-type Pokémon (${list([...new Set(foes.map(f => f.n))])}), and ${hitsMain.length ? 'your team is mostly weak to them' : 'nobody on your team hits ' + T[main] + ' super-effectively'}.`,
-      `${out.n} fares worst against ${b[1]}'s team${mult(data, [main], out.t) >= 2 ? `: it takes double damage from ${T[main]} moves` : ''}.`,
-      `${pick.n} ${pickHits ? `hits ${T[main]}-type Pokémon super-effectively` : beaten.length ? `hits ${list(beaten)} super-effectively` : 'does well against that team'}${pickSafe ? ` and takes little from ${T[main]} moves` : ''}; ${where}.`] };
+    return { kind: 'team', decision: `Đổi ${out.n} lấy ${pick.n}`, swapOut: out.i, swapIn: pick.i, reasons: [
+      `${b[1]} dùng Pokémon ${vt(T[main])} (${list([...new Set(foes.map(f => f.n))])}), và ${hitsMain.length ? 'đội bạn phần lớn yếu trước chúng' : 'không ai trong đội đánh gấp đôi vào ' + vt(T[main])}.`,
+      `${out.n} đấu kém nhất trước đội của ${b[1]}${mult(data, [main], out.t) >= 2 ? `: bị chiêu ${vt(T[main])} đánh gấp đôi` : ''}.`,
+      `${pick.n} ${pickHits ? `đánh gấp đôi vào Pokémon ${vt(T[main])}` : beaten.length ? `đánh gấp đôi vào ${list(beaten)}` : 'đấu tốt với đội đó'}${pickSafe ? ` và ít bị chiêu ${vt(T[main])} gây sát thương` : ''}; ${where}.`] };
   }
 
   /* Which advisor a typed question is for, and which Pokémon it is about (a name in the text, or "it" = the last one
@@ -1630,7 +1792,7 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, moveFor, howLearns, catchMon, rareAt, evolve, matchup: typeMatchups, info, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, sourceNear, worth, finalForm, moveFor, moveset, howLearns, catchMon, rareAt, evolve, matchup: typeMatchups, info, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;
 
@@ -1755,13 +1917,16 @@ const Words = {
     team_fit: [['swap', 3], ['replace', 2], ['switch', 2], ['add', 2], ['put', 2], ['fit', 3], ['fits', 3], ['6th', 3], ['sixth', 3], ['slot', 2],
       ['team member', 2], ['in my team', 2], ['to my team', 2], ['thay', 2], ['them', 2], ['hop', 3], ['vao doi', 3], ['ghep', 2], ['should i add', 3], ['who should i add', 5], ['who to add', 5]],
     worth: [['worth', 3], ['any good', 3], ['viable', 3], ['should i train', 3], ['should i use', 3], ['keep', 1], ['vs', 3], ['or', 1],
-      ['better', 1], ['final evolution', 3], ['final form', 3], ['dang cuoi', 3], ['nuoi', 3], ['manh khong', 3], ['co manh', 3], ['tot khong', 3], ['good', 1]],
+      ['better', 1], ['final evolution', 3], ['final form', 3], ['dang cuoi', 3], ['nuoi', 3], ['manh khong', 3], ['co manh', 3], ['tot khong', 3], ['good', 3]],
     boss: [['beat', 3], ['defeat', 3], ['how to beat', 3], ['ready for', 3], ['ready', 1], ['use', 1], ['uses', 2], ['leader', 2], ['gym', 1],
       ['danh', 2], ['dap', 2], ['ha', 1], ['the nao', 1], ['dung con gi', 2]],
     level: [['what level', 2], ['level should', 3], ['level cap', 3], ['level caps', 3], ['underleveled', 3], ['level bao nhieu', 3], ['lv bao nhieu', 3],
       ['can level', 3], ['cap do', 2]],
-    move: [['learn', 2], ['teach', 3], ['forget', 3], ['delete', 3], ['move', 2], ['moves', 1], ['moveset', 3], ['skill', 3], ['lap skill', 3],
-      ['hoc', 2], ['chieu', 3], ['quen', 3], ['bo chieu', 3]],
+    move: [['learn', 2], ['teach', 3], ['forget', 3], ['delete', 3], ['move', 2], ['moves', 1], ['skill', 3], ['lap skill', 3],
+      ['hoc', 2], ['chieu', 3], ['quen', 3], ['chieu nao', 2], ['change', 2]],
+    /* a whole set of moves for a Pokémon, without a photo (understand.js adds weight when no move is named) */
+    moveset: [['best moves', 4], ['best move', 3], ['best moveset', 4], ['moveset', 4], ['all moves', 4], ['all move', 4], ['strongest moves', 4],
+      ['strongest move', 3], ['good moves', 3], ['chieu manh nhat', 4], ['bo chieu', 3], ['hoc chieu gi', 3], ['chieu gi', 2], ['skill gi', 3]],
     item: [['hold', 4], ['holding', 4], ['held', 4], ['item', 4], ['items', 4], ['cam', 3], ['vat pham', 4], ['give', 1]],
     catch: [['where', 3], ['find', 3], ['catch', 3], ['get a', 2], ['get', 1], ['location', 3], ['rare', 3], ['spawn', 3], ['encounter', 2],
       ['bat', 3], ['o dau', 3], ['tim', 2], ['gap', 2], ['hiem', 3], ['ti le', 3], ['xuat hien', 3], ['how early', 3]],
@@ -1913,7 +2078,7 @@ const Understand = (() => {
     };
   }
 
-  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'item', 'catch', 'evolve', 'matchup', 'info'];
+  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info'];
 
   /* The kind of question: word weights, then the names found shift them. `sure` needs a clear winner backed by
      enough evidence; otherwise `choices` are offered (or the model picks among them). */
@@ -1934,6 +2099,9 @@ const Understand = (() => {
     if (n.move >= 0 && /\b(what level|level may|lv may|at what)\b/.test(padded)) score.info += 5;
     if (n.move >= 0 && /\bcan \w+ learn\b/.test(padded)) score.info += 5;
     if (n.place >= 0) score.catch += 3;
+    // a set of moves asked for without naming one; "Fraxure moves" alone means the same
+    if (score.moveset && n.move < 0) score.moveset += 4;
+    if (n.mon != null && n.move < 0 && fold(text).split(' ').length <= 3 && /\b(moves?|chieu)\b/.test(padded)) score.moveset += 6;
     if (n.type >= 0 && n.mon == null) score.matchup += 3;
     if (n.boss >= 0 || n.nextBoss) { score.boss += 2; score.level += score.level ? 2 : 0; }
     if (n.myTeam) { score.team_rate += 1; score.team_fit += 1; }
@@ -2156,36 +2324,43 @@ const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss(), levels: ask.
 const lastOf = () => ask.lasts[DATA.key] || null;
 
 /* the kinds of question the app answers itself (understand.js picks one), with their labels on the card */
-const KIND_LABEL = { team_rate: 'Rate my team', team_fit: 'Team fit', worth: 'Worth training', boss: 'Boss', level: 'Level', move: 'Move',
-  item: 'Item', catch: 'Where to catch', evolve: 'Evolution', matchup: 'Matchups', info: 'Facts' };
-const NEEDS_MON = new Set(['worth', 'move', 'item', 'evolve', 'info']);
+const KIND_LABEL = { team_rate: 'Chấm đội', team_fit: 'Hợp đội', worth: 'Có đáng nuôi', boss: 'Đánh boss', level: 'Level cần có', move: 'Chiêu',
+  moveset: 'Bộ chiêu', item: 'Item', catch: 'Nơi bắt', evolve: 'Tiến hoá', matchup: 'Khắc hệ', info: 'Thông tin' };
+const CAN = 'Mình trả lời được câu hỏi về chiêu, item, đội hình, nơi bắt, tiến hoá, khắc hệ và boss.';
+const NEEDS_MON = new Set(['worth', 'move', 'moveset', 'item', 'evolve', 'info']);
 /* follow-up buttons under an answer: [kind to ask next, label] */
-const FOLLOW = { catch: [['worth', 'Is it worth training?'], ['team_fit', 'Does it fit my team?']], worth: [['team_fit', 'Does it fit my team?'], ['catch', 'Where to catch it?']],
-  team_rate: [['team_fit', 'Who should I add?']], team_fit: [['catch', 'Where to catch it?'], ['worth', 'Is it worth training?']],
-  evolve: [['worth', 'Is it worth training?']], boss: [['team_rate', 'Rate my team']], item: [['evolve', 'When does it evolve?']] };
+const FOLLOW = { catch: [['worth', 'Có đáng nuôi không?'], ['team_fit', 'Có hợp đội không?']], worth: [['team_fit', 'Có hợp đội không?'], ['catch', 'Bắt ở đâu?']],
+  team_rate: [['team_fit', 'Nên thêm con nào?']], team_fit: [['catch', 'Bắt ở đâu?'], ['worth', 'Có đáng nuôi không?']],
+  evolve: [['worth', 'Có đáng nuôi không?']], boss: [['team_rate', 'Chấm đội']], item: [['evolve', 'Khi nào tiến hoá?']],
+  moveset: [['item', 'Nên cầm item gì?'], ['evolve', 'Khi nào tiến hoá?']] };
 
 function answerHtml(e, k) {
   const a = e.answer;
   const chips = [];
   if (e.read) chips.push(...e.read.map(([id, nick]) => `<span class="chip ghost">${esc(id != null ? monName(id) : nick)}${id != null && nick ? ` (${esc(nick)})` : id == null ? ' (?)' : ''}</span>`));
   if (e.cands && e.cands.length) chips.push(...e.cands.slice(0, 6).map(id => `<button class="chip" data-mon="${id}" aria-pressed="${id === e.mon}">${esc(monName(id))}</button>`));
-  if (e.moves) chips.push(...[...e.moves, ...(e.newMove >= 0 ? [e.newMove] : [])].map(i => `<button class="chip ghost" data-move="${i}" title="Change">${esc(moveName(i))}${i === e.newMove ? ' · new' : ''}</button>`));
+  if (e.moves) chips.push(...[...e.moves, ...(e.newMove >= 0 ? [e.newMove] : [])].map(i => `<button class="chip ghost" data-move="${i}" title="Sửa">${esc(moveName(i))}${i === e.newMove ? ' · mới' : ''}</button>`));
   const boss = ['team', 'team_rate', 'team_fit'].includes(a.kind) && e.boss >= 0 ? `<div class="ask-row"><button class="chip" data-boss="${e.boss}" aria-expanded="${!!e.choosing}">vs ${esc(DATA.bosses[e.boss][1])} ▾</button></div>` +
-    (e.choosing ? `<select class="ask-boss" aria-label="Boss to prepare for">${DATA.bosses.map((b, i) => `<option value="${i}"${i === e.boss ? ' selected' : ''}>${esc(b[1])} · ${esc(b[2] || b[0])}</option>`).join('')}</select>` : '') : '';
+    (e.choosing ? `<select class="ask-boss" aria-label="Boss cần chuẩn bị">${DATA.bosses.map((b, i) => `<option value="${i}"${i === e.boss ? ' selected' : ''}>${esc(b[1])} · ${esc(b[2] || b[0])}</option>`).join('')}</select>` : '') : '';
   const follow = e.mon != null && a.kind === 'moves'
-    ? `<div class="ask-follow"><button class="btn flat" data-follow="items">What should it hold?</button><button class="btn flat" data-follow="team">Is my team ready?</button></div>`
+    ? `<div class="ask-follow"><button class="btn flat" data-follow="items">Nên cầm item gì?</button><button class="btn flat" data-follow="team">Đội đã sẵn sàng chưa?</button></div>`
     : e.akind && FOLLOW[e.akind] ? `<div class="ask-follow">${FOLLOW[e.akind].filter(() => e.mon != null || ['team_rate', 'boss'].includes(e.akind)).map(([kk, label]) => `<button class="btn flat" data-follow="${kk}">${esc(label)}</button>`).join('')}</div>` : '';
   // what the app understood, with a one-tap correction
-  const head = e.akind ? `<div class="ask-head"><span class="ask-understood">${esc(understoodText(e.akind, e.parse, e.mon))}</span><button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Not this?</button></div>`
+  const head = e.akind ? `<div class="ask-head"><span class="ask-understood">${esc(understoodText(e.akind, e.parse, e.mon))}</span><button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Không phải ý này?</button></div>`
     + (e.notThis ? kindButtons(Object.keys(KIND_LABEL).filter(kk => kk !== e.akind)) : '') : '';
   return `<section class="box ask-card" data-k="${k}">${head}
     ${chips.length ? `<div class="ask-chips">${chips.join('')}</div>` : ''}${boss}
     <div class="ask-decision">${esc(a.decision)}</div>
-    <ul class="ask-reasons">${a.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-    ${a.later && a.later.length ? `<p class="note">Learns later: ${esc(a.later.join(', '))}.</p>` : ''}${follow}</section>`;
+    <ul class="ask-reasons">${a.reasons.map(reasonHtml).join('')}</ul>
+    ${a.later && a.later.length ? `<p class="note">Sẽ học: ${esc(a.later.join(', '))}.</p>` : ''}${follow}</section>`;
+}
+/* "👍 Mạnh khi gặp: …" → the icon, then the label in bold */
+function reasonHtml(r) {
+  const m = /^(\S+) ([^:]{2,20}): (.+)$/.exec(r);
+  return m && !/[A-Za-z0-9]/.test(m[1]) ? `<li class="ask-line"><span aria-hidden="true">${esc(m[1])}</span> <b>${esc(m[2])}:</b> ${esc(m[3])}</li>` : `<li>${esc(r)}</li>`;
 }
 const kindButtons = kinds => `<div class="ask-chips">${kinds.map(kk => `<button class="chip" data-kind="${kk}">${esc(KIND_LABEL[kk])}</button>`).join('')}</div>`;
-/* "Team fit · Krookodile": the kind and the names it was answered for */
+/* "Hợp đội · Krookodile": the kind and the names it was answered for */
 function understoodText(kind, p, mon) {
   const parts = [];
   const m = mon ?? p.mon;
@@ -2201,23 +2376,23 @@ function pickHtml(e, k) {
   const mons = M.slice().sort((x, y) => (party.has(y.i) - party.has(x.i)) || x.n.localeCompare(y.n));
   const moves = MOVES.map((m, i) => [m[0], i]).sort((x, y) => x[0].localeCompare(y[0]));
   const sel = (name, chosen, label) => `<select name="${name}" aria-label="${label}"><option value="-1">—</option>${moves.map(([n, i]) => `<option value="${i}"${i === chosen ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text)}</p>${e.games ? '<div class="ask-row"><button class="btn flat" data-games>Change game</button></div>' : ''}<div class="ask-pick">
+  return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text)}</p>${e.games ? '<div class="ask-row"><button class="btn flat" data-games>Đổi game</button></div>' : ''}<div class="ask-pick">
     <select name="mon" aria-label="Pokémon">${mons.map(m => `<option value="${m.i}"${m.i === e.mon ? ' selected' : ''}>${esc(m.n)}</option>`).join('')}</select>
-    ${[0, 1, 2, 3].map(j => sel('m' + j, (e.moves || [])[j] ?? -1, 'Move ' + (j + 1))).join('')}
-    <label class="note">New move (if it wants to learn one)</label>${sel('new', e.newMove ?? -1, 'New move')}
-    <button class="btn" data-pick-go>Get advice</button></div></section>`;
+    ${[0, 1, 2, 3].map(j => sel('m' + j, (e.moves || [])[j] ?? -1, 'Chiêu ' + (j + 1))).join('')}
+    <label class="note">Chiêu mới (nếu nó muốn học)</label>${sel('new', e.newMove ?? -1, 'Chiêu mới')}
+    <button class="btn" data-pick-go>Xem lời khuyên</button></div></section>`;
 }
 function entryHtml(e, k) {
   if (e.kind === 'you') return `<div class="ask-you">${esc(e.text)}</div>`;
-  if (e.kind === 'photo') return `<div class="ask-you photo"><img src="${e.url}" alt="Your photo"></div>`;
+  if (e.kind === 'photo') return `<div class="ask-you photo"><img src="${e.url}" alt="Ảnh của bạn"></div>`;
   if (e.kind === 'wait') return `<div class="ask-wait note" role="status">${esc(e.text)}</div>`;
-  if (e.kind === 'bubble') return `<section class="box ask-card ask-bubble maybe"><p>${esc(e.text)}</p><p class="note">Assistant · May be wrong</p></section>`;
+  if (e.kind === 'bubble') return `<section class="box ask-card ask-bubble maybe"><p>${esc(e.text)}</p><p class="note">Trợ lý · Có thể sai</p></section>`;
   if (e.kind === 'pick') return pickHtml(e, k);
-  if (e.kind === 'which') return `<section class="box ask-card" data-k="${k}"><p class="note">Which Pokémon?</p><div class="ask-chips">${
+  if (e.kind === 'which') return `<section class="box ask-card" data-k="${k}"><p class="note">Con nào?</p><div class="ask-chips">${
     [...party].map(id => `<button class="chip" data-which="${id}">${esc(monName(id))}</button>`).join('') ||
-    '<span class="note">Name it in your question, e.g. “what should Axew hold?”</span>'}</div></section>`;
-  if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text || 'Did you mean…')}</p>${kindButtons(e.choices)}</section>`;
-  if (e.kind === 'info') return `<section class="box ask-card"><p>${esc(e.text)}</p>${e.games ? '<button class="btn flat" data-games>Change game</button>' : ''}</section>`;
+    '<span class="note">Ghi tên nó trong câu hỏi, ví dụ “Axew nên cầm item gì?”</span>'}</div></section>`;
+  if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text || 'Ý bạn là…')}</p>${kindButtons(e.choices)}</section>`;
+  if (e.kind === 'info') return `<section class="box ask-card"><p>${esc(e.text)}</p>${e.games ? '<button class="btn flat" data-games>Đổi game</button>' : ''}</section>`;
   return answerHtml(e, k);
 }
 function renderAsk() {
@@ -2225,7 +2400,7 @@ function renderAsk() {
   $('view-ask').innerHTML = t.map(entryHtml).join('');
   // the example in the input is the only hint the tab needs (the owner's call)
   const first = byId.get([...party][0]) || M.find(m => m.n === 'Pikachu') || M[0];
-  $('ask-text').placeholder = `What should ${first.n} hold?`;
+  $('ask-text').placeholder = `${first.n} nên cầm item gì?`;
   $('ask-send').disabled = ask.busy;
   requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
 }
@@ -2261,10 +2436,10 @@ async function askPhoto(file) {
   let thumb = null;
   try { thumb = await Photo.shrink(file, 480); } catch (e) {}
   if (thumb) askPush({ kind: 'photo', url: thumb });
-  const wait = askPush({ kind: 'wait', text: 'Reading the photo…' });
+  const wait = askPush({ kind: 'wait', text: 'Đang đọc ảnh…' });
   let lines = null, why = '';
-  if (Photo.broken) why = 'Photo reading stopped working on this phone. Pick the Pokémon and its moves instead:';
-  else try { lines = await Photo.read(file); } catch (err) { why = (err && err.message ? err.message + ' ' : '') + 'Pick the Pokémon and its moves instead:'; }
+  if (Photo.broken) why = 'Đọc ảnh đã ngừng chạy trên máy này. Hãy chọn Pokémon và chiêu của nó:';
+  else try { lines = await Photo.read(file); } catch (err) { why = 'Mình không đọc được ảnh này. Hãy chọn Pokémon và chiêu của nó:'; }
   askDrop(wait);
   ask.busy = false;
   if (!lines) return askPush({ kind: 'pick', text: why, mon: lastOf() ? lastOf().mon : [...party][0] });
@@ -2277,13 +2452,13 @@ async function askPhoto(file) {
   // names this game doesn't have, or a move screen where little matched: probably another game's photo
   if (r.foreign.length || (screen && all.length < 3))
     return askPush({ kind: 'pick', games: true, moves: r.moves, newMove: r.newMove, mon: (all.length ? Read.guessMons(DATA, all, { team: [...party], lines })[0] : null) ?? [...party][0],
-      text: `Some of these moves don't match ${DATA.name}${r.foreign.length ? ` (${r.foreign.slice(0, 3).join(', ')} ${r.foreign.length > 1 ? 'are' : 'is'} not in this game)` : ''}. Check the game, or fix the moves below:` });
+      text: `Vài chiêu không khớp với ${DATA.name}${r.foreign.length ? ` (${r.foreign.slice(0, 3).join(', ')} không có trong game này)` : ''}. Hãy kiểm tra game đang chọn, hoặc sửa chiêu bên dưới:` });
   // a menu, a blurry photo, or only the new move: too little to advise on
-  if (all.length < 3) return pickFrom(all.length ? 'I could only read part of this screen. Fill in the rest:' : 'I couldn’t read any moves in this photo. Pick the Pokémon and its moves instead:');
+  if (all.length < 3) return pickFrom(all.length ? 'Mình chỉ đọc được một phần màn hình. Hãy điền phần còn lại:' : 'Mình không đọc được chiêu nào trong ảnh. Hãy chọn Pokémon và chiêu của nó:');
   const cands = Read.guessMons(DATA, all, { team: [...party], lines });
-  if (!cands.length) return askPush({ kind: 'pick', text: 'No Pokémon in this game learns all of those moves. Check them below:', moves: r.moves, newMove: r.newMove });
+  if (!cands.length) return askPush({ kind: 'pick', text: 'Không có Pokémon nào trong game này học được hết các chiêu đó. Hãy kiểm tra bên dưới:', moves: r.moves, newMove: r.newMove });
   try { askPush(moveEntry(cands[0], r.moves, r.newMove, cands)); }
-  catch (err) { pickFrom('Something went wrong with these moves. Check them below:'); }
+  catch (err) { pickFrom('Có lỗi với các chiêu này. Hãy kiểm tra bên dưới:'); }
 }
 
 /* The answer for one kind of question and what was found in it (a parse from Understand.parse), as a thread entry. */
@@ -2291,7 +2466,7 @@ function askAnswer(kind, p) {
   const team = [...party], mon = p.mon;
   const known = mon != null && byId.has(mon);
   if (mon == null && p.notInGame && p.notInGame.length && (NEEDS_MON.has(kind) || kind === 'catch' || kind === 'team_fit'))
-    return { kind: 'info', text: `${p.notInGame[0]} isn't in ${DATA.name}.` };
+    return { kind: 'info', text: `${p.notInGame[0]} không có trong ${DATA.name}.` };
   if (NEEDS_MON.has(kind) && !known && !(kind === 'move' && p.move < 0 && lastOf())) return { kind: 'which', for: kind, parse: p };
   const L = lastOf();
   if (known) ask.lasts[DATA.key] = L && L.mon === mon ? L : { mon, moves: [], newMove: -1 };
@@ -2314,7 +2489,12 @@ function askAnswer(kind, p) {
       if (p.move >= 0 && L && L.mon === mon && L.moves.length) return L.moves.includes(p.move) ? moveEntry(mon, L.moves, -1, null) : moveEntry(mon, L.moves, p.move, null);
       if (p.move >= 0) return out(Advise.moveFor(DATA, { mon, move: p.move, boss }));
       if (L && L.mon === (known ? mon : L.mon) && L.moves.length) return moveEntry(L.mon, L.moves, L.newMove, null);
-      return { kind: 'info', text: `Add a photo of ${monName(known ? mon : L && L.mon)}'s moves with + and I'll tell you what to keep.` };
+      // no photo of its moves: suggest a whole set instead of asking for one
+      return askAnswer('moveset', { ...p, mon: known ? mon : L && L.mon });
+    case 'moveset':
+      // with its moves known from a photo, judge those four (and the new one); else a set for about its level
+      if (L && L.mon === mon && L.moves.length) return { ...moveEntry(mon, L.moves, L.newMove, null), akind: kind, parse: p };
+      return out(Advise.moveset(DATA, { mon, boss, level: Math.max(Advise.teamLevels(DATA, [mon])[0] || 0, boss >= 0 ? Math.max(...DATA.bosses[boss][5].map(x => x[1])) : 0) || 50 }));
     case 'item': return { ...itemsEntry(mon), akind: kind, parse: p };
     case 'catch':
       if (p.place >= 0 && (!known || /\b(rare|hiem|ti le)\b/.test(Understand.fold(p.text || '')))) return out(Advise.rareAt(DATA, { place: p.place }));
@@ -2324,7 +2504,7 @@ function askAnswer(kind, p) {
     case 'matchup': return out(Advise.matchup(DATA, { mon: known ? mon : null, type: p.type, other: p.mons.find(x => x !== mon) ?? null }));
     case 'info': return out(Advise.info(DATA, { mon, move: p.move }));
   }
-  return { kind: 'info', text: 'I can answer questions about moves, items or your team, where to catch, evolutions, matchups and bosses.' };
+  return { kind: 'info', text: CAN };
 }
 
 async function askText(text) {
@@ -2337,11 +2517,11 @@ async function askText(text) {
   if (L && L.moves.length && (p.mon == null || p.mon === L.mon)) p.choices = ['move', ...p.choices.filter(k => k !== 'move')].slice(0, 4);
   // nothing recognised at all ("help", "?"): offer the kinds of question
   const nothing = p.mon == null && p.boss < 0 && p.move < 0 && p.place < 0 && p.type < 0 && !p.notInGame.length;
-  if (p.kind === 'other' && nothing && !Model.ready()) return askPush({ kind: 'didyoumean', choices: p.choices, parse: p, text: 'I can answer these about your game:' });
+  if (p.kind === 'other' && nothing && !Model.ready()) return askPush({ kind: 'didyoumean', choices: p.choices, parse: p, text: 'Mình trả lời được những câu này:' });
   if (p.kind !== 'other' && Model.ready()) {
     // the app isn't sure: the model picks the kind from the app's short list (names stay the app's)
     ask.busy = true;
-    const wait = askPush({ kind: 'wait', text: 'Thinking…' });
+    const wait = askPush({ kind: 'wait', text: 'Đang nghĩ…' });
     const found = [p.mon != null && 'Pokémon: ' + monName(p.mon), p.boss >= 0 && 'boss: ' + DATA.bosses[p.boss][1], p.myTeam && 'my team'].filter(Boolean).join('; ');
     const pick = await Model.classify(text, found, p.choices);
     askDrop(wait);
@@ -2349,16 +2529,16 @@ async function askText(text) {
     if (pick) return askPush(askAnswer(pick, p));
   }
   if (p.kind !== 'other') return askPush({ kind: 'didyoumean', choices: p.choices, parse: p });
-  if (!Model.ready()) return askPush({ kind: 'info', text: 'I can answer questions about moves, items or your team, where to catch, evolutions, matchups and bosses. For anything else, download the assistant in Options → Assistant.' });
+  if (!Model.ready()) return askPush({ kind: 'info', text: CAN + ' Câu khác thì tải trợ lý ở Options → Assistant.' });
   ask.busy = true;
-  const wait = askPush({ kind: 'wait', text: 'Thinking…' });
+  const wait = askPush({ kind: 'wait', text: 'Đang nghĩ…' });
   const last = askThread().slice().reverse().find(e => e.kind === 'answer');
   let reply;
   try { reply = await Model.ask(Advise.facts(DATA, last ? last.answer : null, { mon: p.mon, team: [...party], boss: askBoss() }), text); }
   catch (err) { reply = null; }
   askDrop(wait);
   ask.busy = false;
-  askPush(reply ? { kind: 'bubble', text: reply } : { kind: 'info', text: 'The assistant could not answer just now. The app’s own answers still work.' });
+  askPush(reply ? { kind: 'bubble', text: reply } : { kind: 'info', text: 'Trợ lý chưa trả lời được lúc này. Các câu trả lời của app vẫn dùng được.' });
 }
 
 function askSend() { const t = $('ask-text').value; $('ask-text').value = ''; askText(t); }
@@ -2375,7 +2555,7 @@ $('view-ask').addEventListener('click', e => {
   if (b.dataset.which) {
     const id = +b.dataset.which, kind = entry && entry.for, L = lastOf();
     if (entry && entry.parse) return askPush(askAnswer(kind, { ...entry.parse, mon: id, mons: [id, ...entry.parse.mons.filter(x => x !== id)] }));
-    return askPush(kind === 'moves' && !(L && L.mon === id) ? { kind: 'info', text: `Add a photo of ${monName(id)}'s moves with + and I'll tell you what to keep.` } : kind === 'moves' ? moveEntry(id, L.moves, L.newMove, null) : itemsEntry(id));
+    return askPush(kind === 'moves' && !(L && L.mon === id) ? { kind: 'info', text: `Gửi ảnh chiêu của ${monName(id)} bằng nút + để mình nói nên giữ chiêu nào.` } : kind === 'moves' ? moveEntry(id, L.moves, L.newMove, null) : itemsEntry(id));
   }
   if (!entry) return;
   if (b.hasAttribute('data-not-this')) { entry.notThis = !entry.notThis; return askShow(); }
@@ -2385,7 +2565,7 @@ $('view-ask').addEventListener('click', e => {
     return askPush(askAnswer(b.dataset.follow, { ...base, mon: entry.mon, mons: entry.mon != null ? [entry.mon] : [], place: -1 }));
   }
   if (b.dataset.mon) { Object.assign(entry, moveEntry(+b.dataset.mon, entry.moves, entry.newMove, entry.cands)); return askShow(); }
-  if (b.dataset.move) { askPush({ kind: 'pick', text: 'Fix the Pokémon or moves, then ask again:', mon: entry.mon, moves: entry.moves, newMove: entry.newMove }); return; }
+  if (b.dataset.move) { askPush({ kind: 'pick', text: 'Sửa Pokémon hoặc chiêu rồi hỏi lại:', mon: entry.mon, moves: entry.moves, newMove: entry.newMove }); return; }
   if (b.dataset.follow === 'items') return askPush(itemsEntry(entry.mon));
   if (b.dataset.follow === 'team') return askPush(teamEntry());
   if (b.dataset.boss !== undefined) { entry.choosing = !entry.choosing; return askShow(); }
