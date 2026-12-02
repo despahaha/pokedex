@@ -32,6 +32,7 @@
   <main id="view-place" hidden></main>
   <main id="view-bosses" hidden></main>
   <main id="view-team" hidden></main>
+  <main id="view-ask" hidden></main>
   <main id="view-more" hidden></main>
   <main id="view-dock" hidden></main>
   <main id="view-games" hidden></main>
@@ -64,12 +65,18 @@
       <input id="q" type="search" placeholder="Search name, number, type, “lv 17”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search Pokémon by name, number, type, ability or evolution level">
       <button id="q-clear" aria-label="Clear search" hidden>✕</button>
     </div>
+    <div class="composer" id="composer">
+      <label class="plus" id="ask-plus" aria-label="Add a photo of the game screen">+<input type="file" accept="image/*" id="ask-file"></label>
+      <input id="ask-text" type="text" placeholder="Ask about a move, item or team…" autocomplete="off" enterkeyhint="send" aria-label="Ask a question">
+      <button id="ask-send" aria-label="Send">↑</button>
+    </div>
     <nav class="tabs" aria-label="Sections" role="tablist">
       <button id="tab-dex" role="tab" aria-selected="true">Dex</button>
       <button id="tab-types" role="tab" aria-selected="false">Types</button>
       <button id="tab-places" role="tab" aria-selected="false">Places</button>
       <button id="tab-bosses" role="tab" aria-selected="false">Bosses</button>
       <button id="tab-team" role="tab" aria-selected="false">Team<span class="n" id="team-n">0</span></button>
+      <button id="tab-ask" role="tab" aria-selected="false">Ask</button>
     </nav>
   </div>
 </div>
@@ -575,7 +582,9 @@ function migrate() {
   } catch (e) {}
 }
 
-const VIEWS = ['list', 'detail', 'types', 'places', 'place', 'bosses', 'team', 'more', 'dock', 'games'];
+/*ASSISTANT*/
+
+const VIEWS = ['list', 'detail', 'types', 'places', 'place', 'bosses', 'team', 'ask', 'more', 'dock', 'games'];
 const scrolls = {};
 let currentHash = '', currentView = 'list';
 function route() {
@@ -586,7 +595,8 @@ function route() {
   if (view !== 'detail' && view !== 'games') lastList = view === 'list' ? '' : h;
   VIEWS.forEach(v => { $('view-' + v).hidden = v !== view; });
   const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : lastList || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
-  ['dex', 'types', 'places', 'bosses', 'team'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
+  ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
+  document.body.classList.toggle('asking', view === 'ask');
   $('open-more').setAttribute('aria-pressed', view === 'more');
   document.body.classList.toggle('dock', view === 'dock');
   document.body.classList.toggle('picking', view === 'games');
@@ -595,7 +605,7 @@ function route() {
   const cameBack = currentView === 'detail' || (currentView === 'place' && view === 'places');
   if (view === 'detail') { state.allLocs = state.allTms = false; renderDetail(byId.get(+pm[1])); }
   else if (view === 'place') renderPlace(+lm[1]);
-  else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, more: renderMore, dock: renderDock, games: renderGames })[view]();
+  else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, ask: renderAsk, more: renderMore, dock: renderDock, games: renderGames })[view]();
   if (resultsEl && !resultsEl.hidden) { qEl.value = ''; renderResults(); }
   const y = cameBack && view !== 'detail' ? scrolls[h] || 0 : 0;
   window.scrollTo(0, y);
@@ -679,7 +689,7 @@ $('type-toggle').onclick = () => {
 };
 $('typebar').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.type = +b.dataset.t; showTypes(false); syncFilters(); window.scrollTo(0, 0); };
 $('tab-dex').onclick = () => go('');
-['types', 'places', 'bosses', 'team'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
+['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
 $('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
 $('game-btn').onclick = () => go(currentView === 'games' && DATA ? lastList : 'games');
 $('view-games').addEventListener('click', e => { const b = e.target.closest('[data-game]'); if (b) chooseGame(b.dataset.game); });

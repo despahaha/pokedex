@@ -376,13 +376,130 @@ test('every tab and the options page render at the largest text size without sid
   const { ctx, page } = await open(browser);
   await page.click('#open-more');
   await page.click('[data-zoom="1.3"]');
-  for (const tab of ['dex', 'types', 'places', 'bosses', 'team']) {
+  for (const tab of ['dex', 'types', 'places', 'bosses', 'team', 'ask']) {
     await page.click('#tab-' + tab);
     assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, tab + ' tab overflows');
   }
   await page.evaluate(() => { location.hash = 'p133'; });
   await page.waitForSelector('#view-detail .hero');
   assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'detail page overflows');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+
+/* ---- Ask tab. The photo reader and the chat model are stubbed (window.__pdxOcr / __pdxLlm); the advice is real. ---- */
+const A_LINES = ['Should a move be deleted and', 'replaced with Dragon Dance?', 'Scary Face Slash', 'UPP10/10 NORMALPP19/20', 'False Swipe Dragon Cla', 'MALPP40/40 DRAGONPP9/15', 'Dragon Dance'];
+const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const photo = async (page, lines) => {
+  await page.evaluate(l => { window.__pdxOcr = async () => l; }, lines);
+  const before = await page.locator('#view-ask .ask-card').count();
+  await page.setInputFiles('#ask-file', { name: 'a.png', mimeType: 'image/png', buffer: TINY_PNG });
+  await page.waitForFunction(n => document.querySelectorAll('#view-ask .ask-card').length > n, before);
+};
+const typed = async (page, text) => {
+  const before = await page.locator('#view-ask .ask-card').count();
+  await page.fill('#ask-text', text);
+  await page.click('#ask-send');
+  await page.waitForFunction(n => document.querySelectorAll('#view-ask .ask-card').length > n, before);
+};
+const lastCard = page => page.locator('#view-ask .ask-card').last();
+
+test('Ask: a move photo gives the app\'s decision and reasons', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await page.waitForSelector('body.asking #view-ask:not([hidden])');
+  assert.ok(await page.isVisible('#ask-plus') && await page.isVisible('#ask-text') && !(await page.isVisible('#q')), 'the composer replaces the search field');
+  await photo(page, A_LINES);
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Learn Dragon Dance · forget Scary Face');
+  assert.ok(await lastCard(page).locator('.ask-reasons li').count() >= 2);
+  assert.ok(await lastCard(page).locator('.ask-chips [data-mon]').count() >= 2, 'Axew and the other candidates');
+  assert.strictEqual(await lastCard(page).locator('.ask-chips [data-mon][aria-pressed="true"]').textContent(), 'Axew');
+  await page.click('#tab-dex');
+  await page.waitForSelector('body:not(.asking) #view-list:not([hidden])');
+  assert.ok(await page.isVisible('#q'), 'the search field is back outside Ask');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask: follow-up chips give items and team advice for the same Pokémon', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', 'party:white': '[520,502]' } });
+  await page.click('#tab-ask');
+  await photo(page, A_LINES);
+  let n = await page.locator('#view-ask .ask-card').count();
+  await lastCard(page).locator('[data-follow="items"]').click();
+  await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
+  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Hold '));
+  n = await page.locator('#view-ask .ask-card').count();
+  await page.locator('#view-ask [data-follow="team"]').first().click();
+  await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
+  assert.ok(/^(Swap|Your team is ready)/.test(await lastCard(page).locator('.ask-decision').textContent()));
+  assert.strictEqual(await lastCard(page).locator('[data-boss]').count(), 1);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask: choosing another candidate redoes the answer', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await photo(page, A_LINES);
+  await lastCard(page).locator('.ask-chips [data-mon="612"]').click();
+  await page.waitForSelector('#view-ask .ask-card [data-mon="612"][aria-pressed="true"]');
+  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).length > 0);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask: an unreadable photo offers pickers', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await photo(page, ['qwzx']);
+  const pick = lastCard(page).locator('.ask-pick');
+  assert.ok(await pick.isVisible());
+  await pick.locator('select[name="mon"]').selectOption('610');
+  for (const [i, m] of ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw'].entries()) await pick.locator(`select[name="m${i}"]`).selectOption({ label: m });
+  await pick.locator('select[name="new"]').selectOption({ label: 'Dragon Dance' });
+  const n = await page.locator('#view-ask .ask-card').count();
+  await pick.locator('[data-pick-go]').click();
+  await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Learn Dragon Dance · forget Scary Face');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask: a move screen from another game says the moves don\'t match', async browser => {
+  const { ctx, page } = await open(browser);
+  await pick(page, 'red');
+  await page.click('#tab-ask');
+  await photo(page, ['Dragon Claw X-Scissor', 'DRAGON PP 9/15', 'Night Slash Shadow Claw', 'DARK PP 10/15']);
+  assert.ok((await lastCard(page).textContent()).includes("don't match Red"));
+  await lastCard(page).locator('[data-games]').click();
+  await page.waitForSelector('#view-games:not([hidden])');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask: a typed question without a Pokémon asks which one', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', 'party:white': '[610]' } });
+  await page.click('#tab-ask');
+  await typed(page, 'what item for it?');
+  const n = await page.locator('#view-ask .ask-card').count();
+  await lastCard(page).locator('[data-which="610"]').click();
+  await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
+  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Hold '));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask: a free question without the model says what the app can answer', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await typed(page, 'is Axew cute?');
+  assert.ok((await lastCard(page).textContent()).includes('moves, items or your team'));
+  assert.strictEqual(await page.locator('.ask-bubble').count(), 0);
+  await ctx.close();
+});
+test('Ask: with a model, a free question gets a reply marked May be wrong', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.evaluate(() => { window.__pdxLlm = { ready: true, ask: async () => 'Yes!' }; });
+  await page.click('#tab-ask');
+  await typed(page, 'is Axew cute?');
+  await page.waitForSelector('.ask-bubble.maybe');
+  const t = await page.textContent('.ask-bubble.maybe');
+  assert.ok(t.includes('Yes!') && t.includes('May be wrong'));
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
