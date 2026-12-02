@@ -34,9 +34,10 @@ function answerHtml(e, k) {
     ? `<div class="ask-follow"><button class="btn flat" data-follow="items">Nên cầm item gì?</button><button class="btn flat" data-follow="team">Đội đã sẵn sàng chưa?</button></div>`
     : e.akind && FOLLOW[e.akind] ? `<div class="ask-follow">${FOLLOW[e.akind].filter(() => e.mon != null || ['team_rate', 'boss'].includes(e.akind)).map(([kk, label]) => `<button class="btn flat" data-follow="${kk}">${esc(label)}</button>`).join('')}</div>` : '';
   // what the app understood, with a one-tap correction
-  const head = a.kind === 'moves' && e.mon != null
-    ? `<div class="ask-head"><span class="ask-understood">${esc(KIND_LABEL.move + ' · ' + monName(e.mon))}</span><button class="linkbtn" data-edit aria-expanded="${!!e.editing}">Sửa</button></div>`
-    : e.akind ? `<div class="ask-head"><span class="ask-understood">${esc(understoodText(e.akind, e.parse, e.mon))}</span><button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Không phải ý này?</button></div>`
+  const edit = a.kind === 'moves' && e.mon != null ? `<button class="linkbtn" data-edit aria-expanded="${!!e.editing}">Sửa</button>` : '';
+  const notThis = e.akind ? `<button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Không phải ý này?</button>` : '';
+  const label = e.akind ? understoodText(e.akind, e.parse, e.mon) : edit ? KIND_LABEL.move + ' · ' + monName(e.mon) : '';
+  const head = label ? `<div class="ask-head"><span class="ask-understood">${esc(label)}</span><span class="ask-links">${edit}${notThis}</span></div>`
     + (e.notThis ? otherKinds(e) : '') : '';
   return `<section class="box ask-card" data-k="${k}">${head}
     ${chips.length ? `<div class="ask-chips">${chips.join('')}</div>` : ''}

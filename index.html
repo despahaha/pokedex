@@ -368,6 +368,7 @@ body.asking .composer { display: flex; }
 .ask-bubble p:first-child { margin: 0 0 6px; }
 .ask-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .ask-understood { font-size: 13px; color: var(--mute); font-weight: 600; }
+.ask-links { display: flex; gap: 14px; }
 .linkbtn { border: 0; background: none; color: var(--blue); font-size: 13px; font-weight: 600; padding: 4px 0; }
 
 </style>
@@ -1431,7 +1432,7 @@ const Advise = (() => {
       const ts = [...new Set(p.scary.flatMap(fearTypes))];
       return (p.scary.length * 2 >= p.all ? p.name : `${list(p.scary.map(f => f.n))} của ${p.name}`) + ` (${V.types(ts.length ? ts : p.scary[0].t.map(t => T[t]))})`;
     });
-    const fear = [...(threats.length ? [`${list(threats)} đánh ${x.n} gấp đôi`] : []), ...mirrors.map(p => `${p.name}: ${mirrorText(p.mirror[0])}`)];
+    const fear = [...(threats.length ? [`${list(threats)} đánh ${x.n} gấp đôi`] : []), ...mirrors.map(p => `${p.name} (đánh gấp đôi ${p.hit} con): ${mirrorText(p.mirror[0])}`)];
     const named = out != null && members.find(p => p.i === out);
     const worst = members.slice().sort((p, q) => score(p) - score(q))[0];
     const vsWho = named || (members.length >= 6 ? worst : null);
@@ -1449,7 +1450,7 @@ const Advise = (() => {
     if (named) return swap ? { kind: 'team_fit', decision: `Nên đổi ${named.n} lấy ${x.n}`, reasons: r, swapOut: named.i, swapIn: x.i }
       : { kind: 'team_fit', decision: `Giữ ${named.n}: ${x.n} không tốt hơn trước ${names}`, reasons: r, swapOut: null, swapIn: null };
     if (members.length < 6) {
-      const adds = strong.length > 0 && score(x) >= (worst ? score(worst) : -Infinity);
+      const adds = per.some(p => p.hit) && score(x) >= (worst ? score(worst) : -Infinity);
       return { kind: 'team_fit', decision: adds || !members.length ? `${x.n} hợp làm thành viên thứ ${members.length + 1}` : `Giữ đội: ${x.n} không tốt hơn con nào`, reasons: r, swapOut: null, swapIn: adds ? x.i : null };
     }
     if (swap) return { kind: 'team_fit', decision: `Nên đổi ${worst.n} lấy ${x.n}`, reasons: r, swapOut: worst.i, swapIn: x.i };
@@ -2376,9 +2377,10 @@ function answerHtml(e, k) {
     ? `<div class="ask-follow"><button class="btn flat" data-follow="items">Nên cầm item gì?</button><button class="btn flat" data-follow="team">Đội đã sẵn sàng chưa?</button></div>`
     : e.akind && FOLLOW[e.akind] ? `<div class="ask-follow">${FOLLOW[e.akind].filter(() => e.mon != null || ['team_rate', 'boss'].includes(e.akind)).map(([kk, label]) => `<button class="btn flat" data-follow="${kk}">${esc(label)}</button>`).join('')}</div>` : '';
   // what the app understood, with a one-tap correction
-  const head = a.kind === 'moves' && e.mon != null
-    ? `<div class="ask-head"><span class="ask-understood">${esc(KIND_LABEL.move + ' · ' + monName(e.mon))}</span><button class="linkbtn" data-edit aria-expanded="${!!e.editing}">Sửa</button></div>`
-    : e.akind ? `<div class="ask-head"><span class="ask-understood">${esc(understoodText(e.akind, e.parse, e.mon))}</span><button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Không phải ý này?</button></div>`
+  const edit = a.kind === 'moves' && e.mon != null ? `<button class="linkbtn" data-edit aria-expanded="${!!e.editing}">Sửa</button>` : '';
+  const notThis = e.akind ? `<button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Không phải ý này?</button>` : '';
+  const label = e.akind ? understoodText(e.akind, e.parse, e.mon) : edit ? KIND_LABEL.move + ' · ' + monName(e.mon) : '';
+  const head = label ? `<div class="ask-head"><span class="ask-understood">${esc(label)}</span><span class="ask-links">${edit}${notThis}</span></div>`
     + (e.notThis ? otherKinds(e) : '') : '';
   return `<section class="box ask-card" data-k="${k}">${head}
     ${chips.length ? `<div class="ask-chips">${chips.join('')}</div>` : ''}

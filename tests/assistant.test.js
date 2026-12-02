@@ -414,6 +414,12 @@ test('vi: Krookodile for the owner\'s team, per boss, where to get it now', () =
   assert.strictEqual(src.form.n, 'Krokorok');
   assert.strictEqual(W.locs[src.row[0]], 'Relic Castle');
 });
+test('tidy review: a Dragon-vs-Dragon strength still counts for the decision and keeps its count', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const a = Advise.teamFit(W, { team: [35, 344], boss: 8, mon: id('Axew') });   // a team where Iris (Dragon) is Axew's only strength
+  assert.strictEqual(a.decision, 'Axew hợp làm thành viên thứ 3', a.decision + '\n' + a.reasons.join('\n'));
+  assert.ok(a.reasons.some(r => r.startsWith('⚠️') && /Iris \(đánh gấp đôi 3 con\): Rồng đấu Rồng/.test(r)), a.reasons.join('\n'));
+});
 test('team fit: a Pokémon already on the team', () => {
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
   assert.strictEqual(Advise.teamFit(W, { team: [561, 534], boss: 8, mon: id('Sigilyph') }).decision, 'Sigilyph đã có trong đội');

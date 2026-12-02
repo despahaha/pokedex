@@ -341,4 +341,5 @@ body.asking .composer { display: flex; }
 .ask-bubble p:first-child { margin: 0 0 6px; }
 .ask-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .ask-understood { font-size: 13px; color: var(--mute); font-weight: 600; }
+.ask-links { display: flex; gap: 14px; }
 .linkbtn { border: 0; background: none; color: var(--blue); font-size: 13px; font-weight: 600; padding: 4px 0; }

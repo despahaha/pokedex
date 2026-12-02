@@ -304,7 +304,7 @@ const Advise = (() => {
       const ts = [...new Set(p.scary.flatMap(fearTypes))];
       return (p.scary.length * 2 >= p.all ? p.name : `${list(p.scary.map(f => f.n))} của ${p.name}`) + ` (${V.types(ts.length ? ts : p.scary[0].t.map(t => T[t]))})`;
     });
-    const fear = [...(threats.length ? [`${list(threats)} đánh ${x.n} gấp đôi`] : []), ...mirrors.map(p => `${p.name}: ${mirrorText(p.mirror[0])}`)];
+    const fear = [...(threats.length ? [`${list(threats)} đánh ${x.n} gấp đôi`] : []), ...mirrors.map(p => `${p.name} (đánh gấp đôi ${p.hit} con): ${mirrorText(p.mirror[0])}`)];
     const named = out != null && members.find(p => p.i === out);
     const worst = members.slice().sort((p, q) => score(p) - score(q))[0];
     const vsWho = named || (members.length >= 6 ? worst : null);
@@ -322,7 +322,7 @@ const Advise = (() => {
     if (named) return swap ? { kind: 'team_fit', decision: `Nên đổi ${named.n} lấy ${x.n}`, reasons: r, swapOut: named.i, swapIn: x.i }
       : { kind: 'team_fit', decision: `Giữ ${named.n}: ${x.n} không tốt hơn trước ${names}`, reasons: r, swapOut: null, swapIn: null };
     if (members.length < 6) {
-      const adds = strong.length > 0 && score(x) >= (worst ? score(worst) : -Infinity);
+      const adds = per.some(p => p.hit) && score(x) >= (worst ? score(worst) : -Infinity);
       return { kind: 'team_fit', decision: adds || !members.length ? `${x.n} hợp làm thành viên thứ ${members.length + 1}` : `Giữ đội: ${x.n} không tốt hơn con nào`, reasons: r, swapOut: null, swapIn: adds ? x.i : null };
     }
     if (swap) return { kind: 'team_fit', decision: `Nên đổi ${worst.n} lấy ${x.n}`, reasons: r, swapOut: worst.i, swapIn: x.i };

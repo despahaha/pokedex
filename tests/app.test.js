@@ -841,6 +841,9 @@ test('vi: best moves without a photo give a moveset; with a photo, the photo is 
   await photo(two.page, A_LINES);
   await typed(two.page, 'axew best moves');
   assert.strictEqual(await lastCard(two.page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
+  assert.strictEqual(await lastCard(two.page).locator('.ask-understood').textContent(), 'Bộ chiêu · Axew');
+  assert.strictEqual(await lastCard(two.page).locator('[data-not-this]').count(), 1);
+  assert.strictEqual(await lastCard(two.page).locator('[data-edit]').count(), 1);
   assert.deepStrictEqual(two.page.errors, []);
   await two.ctx.close();
 });
