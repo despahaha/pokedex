@@ -209,6 +209,23 @@ test('an empty team asks for one', () => {
   assert.ok(/team/i.test(a.decision));
 });
 
+test('typed questions go to the right advisor', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  assert.deepStrictEqual(Advise.route(W, 'what should Axew hold?', {}), { kind: 'items', mon: id('Axew') });
+  assert.deepStrictEqual(Advise.route(W, 'should it forget slash', { lastMon: id('Axew') }), { kind: 'moves', mon: id('Axew') });
+  assert.strictEqual(Advise.route(W, 'who should I swap in for Elesa?', {}).kind, 'team');
+  assert.deepStrictEqual(Advise.route(W, 'what item for it?', {}), { kind: 'which', mon: null });
+  assert.strictEqual(Advise.route(W, 'is Axew cute?', {}).kind, 'free');
+  assert.strictEqual(Advise.route(W, 'WHAT SHOULD HAXORUS HOLD', {}).mon, id('Haxorus'));
+});
+test('the model\'s facts carry the app\'s decision', () => {
+  const W = load('white'), ids = ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw', 'Dragon Dance'].map(n => mv(W, n));
+  const a = Advise.moves(W, { mon: axew(W), moves: ids.slice(0, 4), newMove: ids[4] });
+  const f = Advise.facts(W, a, { mon: axew(W).i, boss: 5 });
+  assert.ok(f.includes('Pokémon White') && f.includes(a.decision) && f.includes(a.reasons[0]));
+  assert.ok(f.includes('Axew') && f.includes('Elesa'));
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try { fn(); console.log('ok   ', name); }

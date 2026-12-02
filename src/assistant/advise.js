@@ -183,6 +183,35 @@ const Advise = (() => {
       `${pick.n} ${pickHits ? `hits ${T[main]}-type Pokémon super-effectively` : beaten.length ? `hits ${list(beaten)} super-effectively` : 'does well against that team'}${pickSafe ? ` and takes little from ${T[main]} moves` : ''}; ${where}.`] };
   }
 
-  return { moves, items, nextBoss, team, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  /* Which advisor a typed question is for, and which Pokémon it is about (a name in the text, or "it" = the last one
+     asked about). 'which' = it needs a Pokémon and none is known; 'free' = only the optional model can try it. */
+  function route(data, text, { lastMon = null } = {}) {
+    const t = ' ' + text.toLowerCase().replace(/[^a-z0-9é♀♂.'\- ]/g, ' ') + ' ';
+    const named = data.mons.filter(m => t.includes(' ' + m.n.toLowerCase() + ' ')).sort((a, b) => b.n.length - a.n.length)[0];
+    const mon = named ? named.i : null;
+    const has = re => re.test(t);
+    let kind = 'free';
+    if (has(/\b(hold|holds|holding|held|item|items)\b/)) kind = 'items';
+    else if (has(/\b(team|swap|switch|who|boss|gym|leader|party)\b/)) kind = 'team';
+    else if (has(/\b(learn|learns|forget|move|moves|replace|delete|attack|attacks)\b/)) kind = 'moves';
+    if (kind === 'team' || kind === 'free') return { kind, mon: mon ?? lastMon };
+    const who = mon ?? lastMon;
+    return who == null ? { kind: 'which', mon: null } : { kind, mon: who };
+  }
+
+  /* The plain-text context the optional chat model answers from: the game, the Pokémon, the app's own answer. */
+  function facts(data, answer, { mon = null, team = [], boss = -1 } = {}) {
+    const m = mon != null ? byId(data, mon) : null, b = data.bosses[boss];
+    return [
+      `Game: Pokémon ${data.name} (Generation ${data.gen}).`,
+      m ? `Pokémon: ${m.n}, ${m.t.map(t => data.types[t]).join('/')} type; base stats ${data.stats.map((s, i) => `${s} ${m.s[i]}`).join(', ')}.` : '',
+      answer ? `The app's answer: ${answer.decision}.` : '',
+      answer ? 'Why:\n' + answer.reasons.map(r => '- ' + r).join('\n') : '',
+      team.length ? `Team: ${team.map(id => (byId(data, id) || {}).n).filter(Boolean).join(', ')}.` : '',
+      b ? `Next boss: ${b[1]} (${b[2]})${b[4] >= 0 ? `, ${data.types[b[4]]} type` : ''}.` : '',
+    ].filter(Boolean).join('\n');
+  }
+
+  return { moves, items, nextBoss, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;
