@@ -149,5 +149,359 @@
   "q": "Seismitoad yếu hệ gì",
   "kind": "matchup",
   "mon": "Seismitoad"
+ },
+ {
+  "q": "rate my team plz",
+  "kind": "team_rate"
+ },
+ {
+  "q": "how would you rate my team",
+  "kind": "team_rate"
+ },
+ {
+  "q": "is my team good",
+  "kind": "team_rate"
+ },
+ {
+  "q": "what should my 6th team member be",
+  "kind": "team_fit"
+ },
+ {
+  "q": "who should i add to my team",
+  "kind": "team_fit"
+ },
+ {
+  "q": "does krookodile fit my team",
+  "kind": "team_fit",
+  "mon": "Krookodile"
+ },
+ {
+  "q": "should i put zebstrika in my team",
+  "kind": "team_fit",
+  "mon": "Zebstrika"
+ },
+ {
+  "q": "should i swap sigilyph for krookodile",
+  "kind": "team_fit",
+  "mon": "Krookodile"
+ },
+ {
+  "q": "does zebstrika fit my team",
+  "kind": "team_fit",
+  "mon": "Zebstrika"
+ },
+ {
+  "q": "should i train sawk to put in my team",
+  "kind": "team_fit",
+  "mon": "Sawk"
+ },
+ {
+  "q": "how do i beat elesa",
+  "kind": "boss",
+  "boss": "Elesa"
+ },
+ {
+  "q": "how to beat clay",
+  "kind": "boss",
+  "boss": "Clay"
+ },
+ {
+  "q": "what does ghetsis use",
+  "kind": "boss",
+  "boss": "Ghetsis"
+ },
+ {
+  "q": "am i ready for the e4",
+  "kind": "boss",
+  "boss": "Shauntal"
+ },
+ {
+  "q": "who is the next gym leader",
+  "kind": "boss"
+ },
+ {
+  "q": "what level should my team be for the elite four",
+  "kind": "level",
+  "boss": "Shauntal"
+ },
+ {
+  "q": "what level for elesa",
+  "kind": "level",
+  "boss": "Elesa"
+ },
+ {
+  "q": "is throh worth using",
+  "kind": "worth",
+  "mon": "Throh"
+ },
+ {
+  "q": "is snivy worth keeping",
+  "kind": "worth",
+  "mon": "Snivy"
+ },
+ {
+  "q": "swanna vs swoobat",
+  "kind": "worth",
+  "mon": "Swanna"
+ },
+ {
+  "q": "chandelure or darmanitan",
+  "kind": "worth",
+  "mon": "Chandelure"
+ },
+ {
+  "q": "should i train drilbur",
+  "kind": "worth",
+  "mon": "Drilbur"
+ },
+ {
+  "q": "should i level lampent to its final evolution",
+  "kind": "worth",
+  "mon": "Lampent"
+ },
+ {
+  "q": "should i teach emboar brick break",
+  "kind": "move",
+  "mon": "Emboar",
+  "move": "Brick Break"
+ },
+ {
+  "q": "which move should haxorus delete",
+  "kind": "move",
+  "mon": "Haxorus"
+ },
+ {
+  "q": "should drilbur learn earthquake",
+  "kind": "move",
+  "mon": "Drilbur",
+  "move": "Earthquake"
+ },
+ {
+  "q": "should fraxure learn dragon dance",
+  "kind": "move",
+  "mon": "Fraxure",
+  "move": "Dragon Dance"
+ },
+ {
+  "q": "where can i find emolga",
+  "kind": "catch",
+  "mon": "Emolga"
+ },
+ {
+  "q": "where to find zorua in pokemon white",
+  "kind": "catch",
+  "mon": "Zorua"
+ },
+ {
+  "q": "how early can i get a darumaka",
+  "kind": "catch",
+  "mon": "Darumaka"
+ },
+ {
+  "q": "what rare pokemon are on route 6",
+  "kind": "catch",
+  "place": "Route 6"
+ },
+ {
+  "q": "what is rare in pinwheel forest",
+  "kind": "catch",
+  "place": "Pinwheel Forest"
+ },
+ {
+  "q": "what is rare on this route",
+  "kind": "catch"
+ },
+ {
+  "q": "what level does sandile evolve",
+  "kind": "evolve",
+  "mon": "Sandile"
+ },
+ {
+  "q": "when should i evolve petilil",
+  "kind": "evolve",
+  "mon": "Petilil"
+ },
+ {
+  "q": "how do i evolve karrablast",
+  "kind": "evolve",
+  "mon": "Karrablast"
+ },
+ {
+  "q": "should i evolve fraxure to haxorus now",
+  "kind": "evolve",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "best held item for darmanitan",
+  "kind": "item",
+  "mon": "Darmanitan"
+ },
+ {
+  "q": "what item should i give haxorus",
+  "kind": "item",
+  "mon": "Haxorus"
+ },
+ {
+  "q": "what is weak to psychic",
+  "kind": "matchup",
+  "type": "Psychic"
+ },
+ {
+  "q": "what is ghost weak against",
+  "kind": "matchup",
+  "type": "Ghost"
+ },
+ {
+  "q": "what beats electric types",
+  "kind": "matchup",
+  "type": "Electric"
+ },
+ {
+  "q": "what type is zoroark",
+  "kind": "info",
+  "mon": "Zoroark"
+ },
+ {
+  "q": "what are excadrill base stats",
+  "kind": "info",
+  "mon": "Excadrill"
+ },
+ {
+  "q": "can zorua learn flamethrower",
+  "kind": "info",
+  "mon": "Zorua",
+  "move": "Flamethrower"
+ },
+ {
+  "q": "con này bắt ở đâu",
+  "kind": "catch",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "bat zorua o dau",
+  "kind": "catch",
+  "mon": "Zorua"
+ },
+ {
+  "q": "Riolu tiến hóa ở level bao nhiêu",
+  "kind": "evolve",
+  "mon": "Riolu"
+ },
+ {
+  "q": "cá chép lv mấy tiến hóa",
+  "kind": "evolve",
+  "mon": "Magikarp"
+ },
+ {
+  "q": "ca chep lv may tien hoa",
+  "kind": "evolve",
+  "mon": "Magikarp"
+ },
+ {
+  "q": "nên tiến hóa drilbur luôn không",
+  "kind": "evolve",
+  "mon": "Drilbur"
+ },
+ {
+  "q": "co nen nuoi throh khong",
+  "kind": "worth",
+  "mon": "Throh"
+ },
+ {
+  "q": "throh có mạnh không",
+  "kind": "worth",
+  "mon": "Throh"
+ },
+ {
+  "q": "thêm con gì vào đội để đánh tứ thiên vương",
+  "kind": "team_fit",
+  "boss": "Shauntal"
+ },
+ {
+  "q": "them con gi vao doi",
+  "kind": "team_fit"
+ },
+ {
+  "q": "đánh giá đội hình của tôi",
+  "kind": "team_rate"
+ },
+ {
+  "q": "danh gia doi hinh",
+  "kind": "team_rate"
+ },
+ {
+  "q": "excadrill nên lắp skill gì",
+  "kind": "move",
+  "mon": "Excadrill"
+ },
+ {
+  "q": "haxorus nen hoc chieu gi",
+  "kind": "move",
+  "mon": "Haxorus"
+ },
+ {
+  "q": "eelektross cầm item gì",
+  "kind": "item",
+  "mon": "Eelektross"
+ },
+ {
+  "q": "khắc hệ rồng là hệ gì",
+  "kind": "matchup",
+  "type": "Dragon"
+ },
+ {
+  "q": "khac he rong",
+  "kind": "matchup",
+  "type": "Dragon"
+ },
+ {
+  "q": "hệ ma yếu hệ gì",
+  "kind": "matchup",
+  "type": "Ghost"
+ },
+ {
+  "q": "đánh Elesa thế nào",
+  "kind": "boss",
+  "boss": "Elesa"
+ },
+ {
+  "q": "danh elesa the nao",
+  "kind": "boss",
+  "boss": "Elesa"
+ },
+ {
+  "q": "cần level bao nhiêu để đánh Iris",
+  "kind": "level",
+  "boss": "Iris"
+ },
+ {
+  "q": "route 6 có con gì hiếm",
+  "kind": "catch",
+  "place": "Route 6"
+ },
+ {
+  "q": "con hiếm ở route 6",
+  "kind": "catch",
+  "place": "Route 6"
+ },
+ {
+  "q": "sigilyph có hợp đội không",
+  "kind": "team_fit",
+  "mon": "Sigilyph"
+ },
+ {
+  "q": "krookodile có hợp với đội của tôi không",
+  "kind": "team_fit",
+  "mon": "Krookodile"
+ },
+ {
+  "q": "chỉ số của haxorus",
+  "kind": "info",
+  "mon": "Haxorus"
+ },
+ {
+  "q": "đặc tính của eelektross",
+  "kind": "info",
+  "mon": "Eelektross"
  }
 ]

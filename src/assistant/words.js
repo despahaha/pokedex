@@ -1,8 +1,30 @@
 /* Words players use, for the Ask tab's question reader (from docs/superpowers/research/2026-12-02-player-questions.md).
    Vietnamese is stored without diacritics, as Understand.fold() leaves it. */
 const Words = {
-  /* filled per kind of question: English and Vietnamese words that point to it (see understand.js) */
-  kinds: {},
+  /* words that point to each kind of question, with a weight (English and Vietnamese, accents removed). The kind with
+     the highest total wins; understand.js adds weight for the names it found. */
+  kinds: {
+    team_rate: [['rate', 2], ['rating', 2], ['review', 2], ['danh gia', 3], ['cham', 2], ['how good is my team', 3], ['is my team good', 3],
+      ['look through my team', 2], ['look thourgh my team', 2], ['my team', 1], ['doi hinh', 1]],
+    team_fit: [['swap', 3], ['replace', 2], ['switch', 2], ['add', 2], ['put', 2], ['fit', 3], ['fits', 3], ['6th', 3], ['sixth', 3], ['slot', 2],
+      ['team member', 2], ['in my team', 2], ['to my team', 2], ['thay', 2], ['them', 2], ['hop', 3], ['vao doi', 3], ['ghep', 2], ['should i add', 3], ['who should i add', 5], ['who to add', 5]],
+    worth: [['worth', 3], ['any good', 3], ['viable', 3], ['should i train', 3], ['should i use', 3], ['keep', 1], ['vs', 3], ['or', 1],
+      ['better', 1], ['final evolution', 3], ['final form', 3], ['dang cuoi', 3], ['nuoi', 3], ['manh khong', 3], ['co manh', 3], ['tot khong', 3], ['good', 1]],
+    boss: [['beat', 3], ['defeat', 3], ['how to beat', 3], ['ready for', 3], ['ready', 1], ['use', 1], ['uses', 2], ['leader', 2], ['gym', 1],
+      ['danh', 2], ['dap', 2], ['ha', 1], ['the nao', 1], ['dung con gi', 2]],
+    level: [['what level', 2], ['level should', 3], ['level cap', 3], ['level caps', 3], ['underleveled', 3], ['level bao nhieu', 3], ['lv bao nhieu', 3],
+      ['can level', 3], ['cap do', 2]],
+    move: [['learn', 2], ['teach', 3], ['forget', 3], ['delete', 3], ['move', 2], ['moves', 1], ['moveset', 3], ['skill', 3], ['lap skill', 3],
+      ['hoc', 2], ['chieu', 3], ['quen', 3], ['bo chieu', 3]],
+    item: [['hold', 4], ['holding', 4], ['held', 4], ['item', 4], ['items', 4], ['cam', 3], ['vat pham', 4], ['give', 1]],
+    catch: [['where', 3], ['find', 3], ['catch', 3], ['get a', 2], ['get', 1], ['location', 3], ['rare', 3], ['spawn', 3], ['encounter', 2],
+      ['bat', 3], ['o dau', 3], ['tim', 2], ['gap', 2], ['hiem', 3], ['ti le', 3], ['xuat hien', 3], ['how early', 3]],
+    evolve: [['evolve', 4], ['evolves', 4], ['evolution', 3], ['evo', 3], ['tien hoa', 4]],
+    matchup: [['weak', 3], ['weakness', 3], ['weak to', 4], ['strong against', 4], ['good against', 4], ['effective', 3], ['resist', 3],
+      ['counter', 2], ['beats', 2], ['khac', 4], ['khac he', 4], ['yeu', 3], ['yeu he', 4], ['manh voi', 3]],
+    info: [['stats', 4], ['stat', 3], ['base stats', 4], ['ability', 4], ['abilities', 4], ['what type is', 4], ['chi so', 4], ['dac tinh', 4],
+      ['what moves will', 4], ['learn later', 3], ['can learn', 2]],
+  },
   /* Vietnamese type names; only read after "he" (hệ), since most are also everyday words once the accents are gone */
   types: {
     thuong: 'Normal', lua: 'Fire', nuoc: 'Water', co: 'Grass', dien: 'Electric', bang: 'Ice', 'giac dau': 'Fighting',

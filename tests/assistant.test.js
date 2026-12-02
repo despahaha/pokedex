@@ -318,6 +318,23 @@ test('names: typos, aliases, pronouns, other games', () => {
   assert.strictEqual(Understand.fold('Bắt Krookodile ở đâu?'), 'bat krookodile o dau');
 });
 
+test('question set: every question gets the right kind and names', () => {
+  const W = load('white'), id = n => { const m = W.mons.find(x => x.n === n); if (!m) throw new Error(n + ' not in White'); return m.i; };
+  const qs = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
+  const wrong = qs.filter(c => {
+    const p = Understand.parse(W, c.q, { lastMon: id('Fraxure'), team: [561, 534, 537, 500, 604, 611] });
+    return p.kind !== c.kind || (c.mon && p.mon !== id(c.mon)) || (c.boss && (W.bosses[p.boss] || [])[1] !== c.boss)
+      || (c.move && (W.moves[p.move] || [])[0] !== c.move) || (c.type && W.types[p.type] !== c.type) || (c.place && W.locs[p.place] !== c.place);
+  });
+  assert.ok(qs.length >= 80, qs.length + ' questions');
+  assert.deepStrictEqual(wrong.map(c => `${c.q} → ${JSON.stringify((({ kind, mon, boss, move, type, place }) => ({ kind, mon, boss, move, type, place }))(Understand.parse(W, c.q, { lastMon: id('Fraxure'), team: [561, 534, 537, 500, 604, 611] })))}`), []);
+});
+test('vague questions are not sure', () => {
+  const W = load('white');
+  for (const q of ['help', '?', 'rate', 'pokemon']) assert.strictEqual(Understand.parse(W, q, {}).sure, false, q);
+  assert.ok(Understand.parse(W, 'rate', {}).choices.includes('team_rate'));
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');

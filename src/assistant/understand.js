@@ -38,9 +38,11 @@ const Understand = (() => {
     }
     return hits;
   }
-  /* one reading per stretch of words: the closest, then the one covering more words, then the longer name */
+  /* one reading per stretch of words: the closest, then the one covering more words, then the longer name; on a full
+     tie a move beats a type of the same name ("Psychic"), and the type is still noted from the move */
+  const RANK = { move: 0, type: 1 };
   function settle(hits) {
-    hits.sort((a, b) => a.dist - b.dist || (b.to - b.from) - (a.to - a.from) || b.len - a.len);
+    hits.sort((a, b) => a.dist - b.dist || (b.to - b.from) - (a.to - a.from) || b.len - a.len || (RANK[a.tag] ?? 2) - (RANK[b.tag] ?? 2));
     const kept = [];
     for (const h of hits) if (!kept.some(k => h.from < k.to && k.from < h.to)) kept.push(h);
     return kept.sort((a, b) => a.from - b.from);
@@ -59,6 +61,8 @@ const Understand = (() => {
       ...find(tokens, monNames, 'mon'), ...find(tokens, others, 'other'),
       ...find(tokens, data.moves.map(m => m[0]), 'move'), ...find(tokens, data.otherMoves || [], 'othermove'),
       ...find(tokens, data.bosses.map(b => b[1]), 'boss'), ...find(tokens, places, 'place'),
+      // type names exactly, so "electric" is the type and not a one-letter-off Electrike
+      ...find(tokens, data.types, 'type').filter(h => h.dist === 0),
     ]);
     const of = tag => hits.filter(h => h.tag === tag);
     const mons = of('mon').map(h => data.mons[h.idx].i);
@@ -69,10 +73,11 @@ const Understand = (() => {
     if (!mons.length && lastMon != null && has(padded, W.pronouns)) mons.push(lastMon);
     const notInGame = of('other').map(h => others[h.idx]);
 
-    // types: an English type name as its own word (not part of a move or name read above), or a Vietnamese one after "he"
-    const covered = new Set(hits.flatMap(h => Array.from({ length: h.to - h.from }, (_, k) => h.from + k)));
-    let type = -1;
-    tokens.forEach((t, i) => { if (type < 0 && !covered.has(i)) { const k = data.types.findIndex(n => n.toLowerCase() === t); if (k >= 0) type = k; } });
+    // types: an English type name read above (or a move that shares its name), else a Vietnamese one after "he"
+    let type = of('type').length ? of('type')[0].idx : -1;
+    const moveHit = of('move')[0];
+    const typeLike = !!moveHit && data.types.includes(data.moves[moveHit.idx][0]);
+    if (type < 0 && typeLike) type = data.types.indexOf(data.moves[moveHit.idx][0]);
     if (type < 0) {
       const vi = Object.entries(W.types).map(([v, en]) => [padded.indexOf(' he ' + v + ' '), en])
         .filter(([at, en]) => at >= 0 && data.types.includes(en)).sort((x, y) => x[0] - y[0])[0];
@@ -92,11 +97,50 @@ const Understand = (() => {
     return {
       mons, mon: mons.length ? mons[0] : null, boss,
       move: of('move').length ? of('move')[0].idx : -1,
-      type, place: of('place').length ? of('place')[0].idx : -1, notInGame,
+      type, typeLike, place: of('place').length ? of('place')[0].idx : -1, notInGame,
       myTeam: has(padded, W.team), nextBoss: has(padded, W.groups.next),
     };
   }
 
-  return { fold, names, _editDist: editDist };
+  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'item', 'catch', 'evolve', 'matchup', 'info'];
+
+  /* The kind of question: word weights, then the names found shift them. `sure` needs a clear winner backed by
+     enough evidence; otherwise `choices` are offered (or the model picks among them). */
+  function parse(data, text, ctx = {}) {
+    const n = names(data, text, ctx);
+    const padded = ' ' + fold(text) + ' ';
+    const score = Object.fromEntries(KINDS.map(k => [k, 0]));
+    for (const k of KINDS) for (const [w, v] of W.kinds[k] || []) if (padded.includes(' ' + w + ' ')) score[k] += v;
+    const team = ctx.team || [];
+    const stranger = n.mons.find(id => !team.includes(id));
+    const two = n.mons.length >= 2;
+    // what the names say
+    if (n.move >= 0 && !(n.typeLike && score.move === 0)) score.move += 2;
+    if (n.move >= 0 && /\b(what level|level may|lv may|at what)\b/.test(padded)) score.info += 5;
+    if (n.move >= 0 && /\bcan \w+ learn\b/.test(padded)) score.info += 5;
+    if (n.place >= 0) score.catch += 3;
+    if (n.type >= 0 && n.mon == null) score.matchup += 3;
+    if (n.boss >= 0 || n.nextBoss) { score.boss += 2; score.level += score.level ? 2 : 0; }
+    if (n.myTeam) { score.team_rate += 1; score.team_fit += 1; }
+    if (n.myTeam && (score.team_fit >= 3 || stranger != null && score.team_fit >= 2)) score.team_fit += 3;
+    if (two && n.mons.some(id => team.includes(id)) && stranger != null) score.team_fit += 3;
+    if (two && !n.mons.some(id => team.includes(id))) score.worth += 2;
+    if (/\bfinal\b|dang cuoi/.test(padded)) score.worth += 3;
+    if (score.evolve && /\b(what level|level|lv|when|khi nao|bao nhieu|may)\b/.test(padded)) score.evolve += 2;
+    if (score.level && score.evolve) score.level -= 3;           // "what level does X evolve" is about evolving
+    if (score.level && score.info >= 4) score.level -= 3;        // "what level does X learn Y" is a fact
+    if (score.team_rate && score.team_fit >= 5) score.team_rate -= 2;
+    const ranked = KINDS.slice().sort((a, b) => score[b] - score[a]);
+    const top = ranked[0], best = score[top], second = score[ranked[1]];
+    const kind = best > 0 ? top : 'other';
+    const sure = best >= 3 && best - second >= 1;
+    const choices = ranked.filter(k => score[k] > 0).slice(0, 4);
+    if (kind !== 'other' && !choices.includes(kind)) choices.unshift(kind);
+    // for a team question the Pokémon asked about is the one not on the team
+    const mon = kind === 'team_fit' && stranger != null ? stranger : n.mon;
+    return { ...n, mon, kind, sure, choices: choices.length ? choices : ['team_rate', 'catch', 'item', 'evolve'], score };
+  }
+
+  return { fold, names, parse, KINDS, _editDist: editDist };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Understand;
