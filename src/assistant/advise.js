@@ -164,6 +164,49 @@ const Advise = (() => {
   /* how one Pokémon fares against a boss's team: its types hitting them, minus their types hitting it */
   const matchup = (data, mon, foes) => foes.reduce((s, f) => s + lg(mult(data, mon.t, f.t)) - lg(mult(data, f.t, mon.t)), 0);
 
+  /* The boss and the ones after it, in story order; a boss at the same place as the one before is a
+     starter-dependent alternative (Cilan / Chili / Cress) and is skipped. */
+  function nextBosses(data, from, n = 3) {
+    const out = [];
+    for (let i = Math.max(0, from); i < data.bosses.length && out.length < n; i++)
+      if (!out.length || data.bosses[i][2] !== data.bosses[out[out.length - 1]][2]) out.push(i);
+    return out;
+  }
+  /* the boss's main type, who on the team hits it hard, who takes double from it, and whether that is enough */
+  function readyFor(data, members, boss) {
+    const b = data.bosses[boss], foes = b[5].map(([id]) => byId(data, id)).filter(Boolean);
+    const main = b[4] >= 0 ? b[4] : (bossAce(data, boss) || foes[0]).t[0];
+    const hits = members.filter(m => mult(data, m.t, [main]) >= 2), weak = members.filter(m => mult(data, [main], m.t) >= 2);
+    return { b, foes, main, hits, weak, ready: hits.length > 0 && weak.length * 2 <= members.length };
+  }
+
+  /* Rate my team: the next three bosses, ready or risky, and what the team shares or lacks. */
+  function rateTeam(data, { team: ids = [], caught = [], boss = 0 }) {
+    const members = ids.map(id => byId(data, id)).filter(Boolean);
+    if (!members.length) return { kind: 'team_rate', decision: 'Add your team first', perBoss: [], reasons: ['Mark your team with ☆ Team on each Pokémon’s page, or send a photo of your party with +.'] };
+    const T = data.types, bosses = nextBosses(data, Math.max(0, boss));
+    const checks = bosses.map(i => ({ boss: i, ...readyFor(data, members, i) }));
+    const reasons = [];
+    for (const c of checks.filter(c => !c.ready))
+      reasons.push(c.hits.length ? `${c.b[1]} (${T[c.main]}): ${list(c.weak.map(m => m.n))} take double damage, and only ${list(c.hits.map(m => m.n))} ${c.hits.length > 1 ? 'hit' : 'hits'} back hard.`
+        : `${c.b[1]} (${T[c.main]}): nobody on your team hits ${T[c.main]}-type Pokémon super-effectively.`);
+    // the attacking type the most members take double from; on a tie, a coming boss's own type, then any type its team has
+    const near = t => checks.some(c => c.main === t) ? 2 : checks.some(c => c.foes.some(f => f.t.includes(t))) ? 1 : 0;
+    const shared = T.map((_, t) => [t, members.filter(m => mult(data, [t], m.t) >= 2)])
+      .sort((x, y) => y[1].length - x[1].length || near(y[0]) - near(x[0]))[0];
+    if (shared && shared[1].length >= 2) {
+      const who = checks.filter(c => c.main === shared[0]).map(c => c.b[1]);
+      reasons.push(`Shared weakness: ${list(shared[1].map(m => m.n))} ${shared[1].length > 2 ? 'all' : 'both'} take double damage from ${T[shared[0]]} moves${who.length ? ` — ${list(who)} ${who.length > 1 ? 'use' : 'uses'} ${T[shared[0]]} types` : ''}.`);
+    }
+    const same = members.flatMap((a, i) => members.slice(i + 1).filter(b => a.t.join() === b.t.join()).map(b => [a, b]))[0];
+    if (same) reasons.push(`${same[0].n} and ${same[1].n} have the same types, so they cover the same ground.`);
+    const allFoes = checks.flatMap(c => c.foes);
+    const weakest = members.slice().sort((x, y) => matchup(data, x, allFoes) - matchup(data, y, allFoes))[0];
+    if (members.length > 1) reasons.push(`${weakest.n} helps least against ${list(checks.map(c => c.b[1]))}.`);
+    if (reasons.length < 2) reasons.unshift(`Every one of the next ${checks.length} bosses has someone on your team who hits it hard.`);
+    return { kind: 'team_rate', decision: checks.map(c => `${c.b[1]} ${c.ready ? '✓' : '⚠'}`).join(' · '), perBoss: checks.map(c => ({ boss: c.boss, ready: c.ready })), reasons: reasons.slice(0, 6) };
+  }
+
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
@@ -231,6 +274,6 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;

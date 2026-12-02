@@ -335,6 +335,21 @@ test('vague questions are not sure', () => {
   assert.ok(Understand.parse(W, 'rate', {}).choices.includes('team_rate'));
 });
 
+test('next bosses skip the other starter gyms', () => {
+  const W = load('white');
+  assert.deepStrictEqual(Advise.nextBosses(W, 0).map(i => W.bosses[i][1]), ['Cilan', 'Lenora', 'Burgh']);
+  assert.deepStrictEqual(Advise.nextBosses(W, 8).map(i => W.bosses[i][1]), ['Brycen', 'Iris', 'Shauntal']);
+});
+test('rate my team: the owner\'s team over the next three bosses', () => {
+  const W = load('white'), team = [561, 534, 537, 500, 604, 611];
+  const a = Advise.rateTeam(W, { team, boss: 8 });
+  assert.strictEqual(a.kind, 'team_rate');
+  assert.deepStrictEqual(a.perBoss.map(p => W.bosses[p.boss][1]), ['Brycen', 'Iris', 'Shauntal']);
+  assert.strictEqual(a.decision, a.perBoss.map(p => `${W.bosses[p.boss][1]} ${p.ready ? '✓' : '⚠'}`).join(' · '));
+  assert.ok(a.reasons.some(r => /Ice/.test(r)), 'Sigilyph, Fraxure and Seismitoad… take double from Ice');
+  assert.ok(a.reasons.length >= 2 && a.reasons.length <= 6);
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
