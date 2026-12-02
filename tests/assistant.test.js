@@ -166,6 +166,49 @@ test('a friendship evolution suggests Soothe Bell', () => {
   assert.ok(a.items.includes('Soothe Bell'));
 });
 
+test('next boss from team levels, or the owner\'s choice', () => {
+  const W = load('white');
+  const lenora = W.bosses.findIndex(b => b[1] === 'Lenora');
+  assert.strictEqual(Advise.nextBoss(W, { levels: [16, 17, 15] }), lenora);
+  assert.strictEqual(Advise.nextBoss(W, { levels: [16], chosen: 5 }), 5);
+  assert.strictEqual(Advise.nextBoss(W, {}), 0);
+  assert.strictEqual(Advise.nextBoss({ ...W, bosses: [] }, {}), -1);
+});
+test('a team weak to the boss gets a caught Pokémon that beats it', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const elesa = W.bosses.findIndex(b => b[1] === 'Elesa');
+  const a = Advise.team(W, { team: [id('Tranquill'), id('Dewott'), id('Pidove')], caught: [id('Drilbur'), id('Roggenrola')], boss: elesa });
+  assert.strictEqual(a.kind, 'team');
+  assert.ok([id('Drilbur'), id('Roggenrola')].includes(a.swapIn));
+  assert.ok([id('Tranquill'), id('Dewott'), id('Pidove')].includes(a.swapOut));
+  assert.strictEqual(a.decision, `Swap ${W.mons.find(m => m.i === a.swapOut).n} for ${W.mons.find(m => m.i === a.swapIn).n}`);
+  assert.ok(a.reasons.join(' ').includes('Electric'));
+});
+test('with nothing useful caught, a catchable Pokémon is suggested', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const elesa = W.bosses.findIndex(b => b[1] === 'Elesa');
+  const a = Advise.team(W, { team: [id('Tranquill'), id('Dewott'), id('Pidove')], caught: [], boss: elesa });
+  const pick = W.mons.find(m => m.i === a.swapIn);
+  assert.ok(pick && pick.e && !pick.x, 'a catchable, non-legendary Pokémon');
+  const top = Math.max(...W.bosses[elesa][5].map(x => x[1]));
+  assert.ok(Math.min(...pick.e.map(r => r[2])) <= top, `${pick.n} should be catchable by the time of Elesa`);
+  const place = W.locs[pick.e[0][0]];
+  assert.ok(a.reasons.join(' ').includes(place), 'names where to catch it');
+});
+test('a team that already beats the boss is left alone', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const elesa = W.bosses.findIndex(b => b[1] === 'Elesa');
+  const a = Advise.team(W, { team: [id('Excadrill'), id('Krokorok'), id('Palpitoad')], caught: [], boss: elesa });
+  assert.strictEqual(a.decision, 'Your team is ready for Elesa');
+  assert.strictEqual(a.swapIn, null);
+  assert.strictEqual(a.swapOut, null);
+});
+test('an empty team asks for one', () => {
+  const W = load('white'), a = Advise.team(W, { team: [], caught: [], boss: 0 });
+  assert.strictEqual(a.swapIn, null);
+  assert.ok(/team/i.test(a.decision));
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try { fn(); console.log('ok   ', name); }

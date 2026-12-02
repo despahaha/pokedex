@@ -132,6 +132,57 @@ const Advise = (() => {
     return { kind: 'items', decision: `Hold ${top[0][0][0]}`, items: top.map(p => p[0][0]), reasons: top.map(p => p[1]) };
   }
 
-  return { moves, items, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  /* The boss to prepare for: the owner's choice, else the first boss (story order) whose strongest Pokémon is above the
+     team's highest level, else the first boss. -1 when the game has no bosses. */
+  function nextBoss(data, { levels = [], chosen = -1 } = {}) {
+    if (!data.bosses.length) return -1;
+    if (chosen >= 0 && chosen < data.bosses.length) return chosen;
+    if (!levels.length) return 0;
+    const top = Math.max(...levels);
+    const i = data.bosses.findIndex(b => Math.max(...b[5].map(x => x[1])) > top);
+    return i < 0 ? data.bosses.length - 1 : i;
+  }
+
+  const byId = (data, id) => data.mons.find(m => m.i === id);
+  const mult = (data, atkTypes, defTypes) => Math.max(...atkTypes.map(a => defTypes.reduce((p, d) => p * data.chart[a][d] / 100, 1)));
+  const lg = x => Math.log2(Math.max(x, 0.25));
+  /* how one Pokémon fares against a boss's team: its types hitting them, minus their types hitting it */
+  const matchup = (data, mon, foes) => foes.reduce((s, f) => s + lg(mult(data, mon.t, f.t)) - lg(mult(data, f.t, mon.t)), 0);
+
+  /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
+  function team(data, { team: ids = [], caught = [], boss = -1 }) {
+    const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
+    if (!b) return { kind: 'team', decision: 'No boss to prepare for', reasons: [`${data.name} has no boss list in this app.`], swapOut: null, swapIn: null };
+    if (!members.length) return { kind: 'team', decision: 'Add your team first', reasons: ['Mark your team with ☆ Team on each Pokémon’s page, then ask again.'], swapOut: null, swapIn: null };
+    const foes = b[5].map(([id]) => byId(data, id)).filter(Boolean);
+    const main = b[4] >= 0 ? b[4] : (bossAce(data, boss) || foes[0]).t[0];
+    const T = data.types;
+    const hitsMain = members.filter(m => mult(data, m.t, [main]) >= 2);
+    const weakToMain = members.filter(m => mult(data, [main], m.t) >= 2);
+    const ready = hitsMain.length > 0 && weakToMain.length * 2 <= members.length;
+    if (ready) return { kind: 'team', decision: `Your team is ready for ${b[1]}`, swapOut: null, swapIn: null,
+      reasons: [`${list(hitsMain.map(m => m.n))} ${hitsMain.length > 1 ? 'hit' : 'hits'} ${T[main]}-type Pokémon super-effectively.`,
+        weakToMain.length ? `Only ${list(weakToMain.map(m => m.n))} ${weakToMain.length > 1 ? 'take' : 'takes'} double damage from ${T[main]} moves.` : `Nobody on your team takes double damage from ${T[main]} moves.`] };
+    const out = members.slice().sort((x, y) => matchup(data, x, foes) - matchup(data, y, foes))[0];
+    const pool = m => !ids.includes(m.i) && !m.x;
+    const rank = (x, y) => matchup(data, y, foes) - matchup(data, x, foes) || y.s.reduce((a, c) => a + c, 0) - x.s.reduce((a, c) => a + c, 0) || (y.cr || 0) - (x.cr || 0);
+    const fromCaught = caught.map(id => byId(data, id)).filter(m => m && pool(m)).sort(rank)[0];
+    // wild ones only if they turn up by this boss's level, so the advice does not point at a late-game area
+    const top = Math.max(...b[5].map(x => x[1]));
+    const early = m => m.e && Math.min(...m.e.map(r => r[2])) <= top;
+    const fromWild = data.mons.filter(m => pool(m) && early(m)).sort(rank)[0];
+    const pick = fromCaught && matchup(data, fromCaught, foes) > matchup(data, out, foes) ? fromCaught : fromWild;
+    if (!pick) return { kind: 'team', decision: `No better choice for ${b[1]}`, reasons: [`Nothing caught or catchable here does better against ${b[1]}.`], swapOut: null, swapIn: null };
+    const firstSeen = pick.e ? pick.e.slice().sort((x, y) => x[2] - y[2])[0] : null;
+    const where = pick === fromCaught ? `${pick.n} is already in your caught list` : `${pick.n} can be caught at ${data.locs[firstSeen[0]]}`;
+    const beaten = [...new Set(foes.filter(f => mult(data, pick.t, f.t) >= 2).map(f => f.n))];
+    const pickHits = mult(data, pick.t, [main]) >= 2, pickSafe = mult(data, [main], pick.t) < 1;
+    return { kind: 'team', decision: `Swap ${out.n} for ${pick.n}`, swapOut: out.i, swapIn: pick.i, reasons: [
+      `${b[1]} uses ${T[main]}-type Pokémon (${list([...new Set(foes.map(f => f.n))])}), and ${hitsMain.length ? 'your team is mostly weak to them' : 'nobody on your team hits ' + T[main] + ' super-effectively'}.`,
+      `${out.n} fares worst against ${b[1]}'s team${mult(data, [main], out.t) >= 2 ? `: it takes double damage from ${T[main]} moves` : ''}.`,
+      `${pick.n} ${pickHits ? `hits ${T[main]}-type Pokémon super-effectively` : beaten.length ? `hits ${list(beaten)} super-effectively` : 'does well against that team'}${pickSafe ? ` and takes little from ${T[main]} moves` : ''}; ${where}.`] };
+  }
+
+  return { moves, items, nextBoss, team, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;
