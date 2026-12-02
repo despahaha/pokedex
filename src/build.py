@@ -82,6 +82,9 @@ ABIL_PAST = rd('pokemon_abilities_past')
 MOVES_ROWS = defaultdict(list)                   # version group id -> pokemon_moves rows
 for r in rd('pokemon_moves'): MOVES_ROWS[r['version_group_id']].append(r)
 MV = {r['id']: r for r in rd('moves')}
+META = {r['move_id']: r for r in rd('move_meta')}
+STAT_CHANGES = defaultdict(list)                 # move id -> [(PokeAPI stat id, change)]
+for r in rd('move_meta_stat_changes'): STAT_CHANGES[r['move_id']].append((int(r['stat_id']), int(r['change'])))
 CHANGELOG = defaultdict(list)
 for r in rd('move_changelog'): CHANGELOG[r['move_id']].append(r)
 MACHINES = defaultdict(list)
@@ -195,6 +198,28 @@ def build_game(g):
             if r[field]: return r[field]
         return MV[mid][field]
     PHYSICAL = {'1', '2', '3', '4', '5', '6', '7', '8', '9'}   # before Gen IV a move's type decided physical or special
+    # What a status move does, for the assistant: s = stat changes [[index into the game's stats, change]], u = they
+    # target the user, a = ailment (1 paralysis, 2 sleep, 3 freeze, 4 burn, 5 poison, 6 confusion), h = heals that %,
+    # k = always leaves the foe at least 1 HP. Attacks only keep k: their side effects are chances, not the point.
+    def stat_index(stat_id):
+        if stat_id > 6: return None                      # accuracy, evasion
+        if gen == 1: return {1: 0, 2: 1, 3: 2, 4: 3, 5: 3, 6: 4}[stat_id]
+        return stat_id - 1
+    def effects(mid, cls):
+        fx = {}
+        if MV[mid]['effect_id'] == '102': fx['k'] = 1
+        if cls != 1: return fx
+        meta = META.get(mid, {})
+        changes = []
+        for sid, ch in STAT_CHANGES.get(mid, []):
+            i = stat_index(sid)
+            if i is not None and not any(c[0] == i for c in changes): changes.append([i, ch])
+        if changes:
+            fx['s'] = changes
+            if MV[mid]['target_id'] == '7': fx['u'] = 1
+        if meta.get('meta_ailment_id', '0') not in ('0', '-1', ''): fx['a'] = int(meta['meta_ailment_id'])
+        if int(meta.get('healing') or 0) > 0: fx['h'] = int(meta['healing'])
+        return fx
     MOVES, MIDX = [], {}
     def move_idx(mid):
         if mid not in MIDX:
@@ -203,7 +228,10 @@ def build_game(g):
             if gen < 4 and cls != 1: cls = 2 if ty in PHYSICAL else 3
             num = lambda f: int(move_then(mid, f) or 0)
             MIDX[mid] = len(MOVES)
-            MOVES.append([MOVE_NAME[mid], TI.get(ty, -1), cls, num('power'), num('accuracy'), num('pp')])
+            row = [MOVE_NAME[mid], TI.get(ty, -1), cls, num('power'), num('accuracy'), num('pp')]
+            fx = effects(mid, cls)
+            if fx: row.append(fx)
+            MOVES.append(row)
         return MIDX[mid]
     machines = sorted(MACHINES[vgid])
     def tm_label(n):
