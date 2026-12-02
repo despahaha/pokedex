@@ -366,7 +366,8 @@ test('rate my team: the owner\'s team over the next three bosses', () => {
   assert.strictEqual(a.kind, 'team_rate');
   assert.deepStrictEqual(a.perBoss.map(p => W.bosses[p.boss][1]), ['Brycen', 'Iris', 'Shauntal']);
   assert.strictEqual(a.decision, a.perBoss.map(p => `${W.bosses[p.boss][1]} ${p.ready ? '✓' : '⚠'}`).join(' · '));
-  assert.ok(a.reasons.some(r => /Ice/.test(r)), 'Sigilyph, Fraxure and Seismitoad… take double from Ice');
+  assert.ok(a.reasons.some(r => /hệ Băng/.test(r)), 'Sigilyph, Fraxure and Seismitoad… take double from Ice');
+  assert.ok(a.reasons.filter(r => /^(👍|⚠️|📍|💡) /.test(r)).length <= 4);
   assert.ok(a.reasons.length >= 2 && a.reasons.length <= 6);
 });
 
@@ -374,26 +375,40 @@ test('how to beat Iris with the owner\'s team', () => {
   const W = load('white'), iris = W.bosses.findIndex(b => b[1] === 'Iris');
   const a = Advise.beatBoss(W, { boss: iris, team: [561, 534, 537, 500, 604, 611] });
   assert.strictEqual(a.kind, 'boss');
-  assert.ok(a.decision.startsWith('Iris uses Dragon') && a.decision.endsWith('up to Lv 43'), a.decision);
+  assert.ok(a.decision.startsWith('Iris dùng hệ Rồng') && a.decision.endsWith('mạnh nhất Lv 43'), a.decision);
   assert.ok(a.reasons.some(r => /Fraxure/.test(r)), 'Fraxure hits Dragons hard');
 });
 test('what level for the Elite Four', () => {
   const W = load('white');
   const a = Advise.levelFor(W, { boss: 10, levels: [43, 38] });
   assert.strictEqual(a.kind, 'level');
-  assert.strictEqual(a.decision, 'Aim for about Lv 50 for Shauntal');
+  assert.strictEqual(a.decision, 'Nên đạt khoảng Lv 50 để gặp Shauntal');
 });
 
 test('team fit: Krookodile for the owner\'s team', () => {
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i, team = [561, 534, 537, 500, 604, 611];
   const a = Advise.teamFit(W, { team, boss: 8, mon: id('Krookodile') });
   assert.strictEqual(a.kind, 'team_fit');
-  assert.ok(/^(Swap \w+ for Krookodile|Keep your team: Krookodile isn't better than anyone)$/.test(a.decision), a.decision);
+  assert.ok(/^(Nên đổi \w+ lấy Krookodile|Giữ đội: Krookodile không tốt hơn con nào)$/.test(a.decision), a.decision);
   assert.ok(a.reasons.some(r => /Krokorok/.test(r) && /Lv 40/.test(r)), 'not wild: evolves from Krokorok at Lv 40');
+});
+test('vi: Krookodile for the owner\'s team, per boss, where to get it now', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i, team = [561, 534, 537, 500, 604, 611];
+  const a = Advise.teamFit(W, { team, boss: 8, mon: id('Krookodile') });
+  assert.strictEqual(a.decision, 'Nên đổi Sigilyph lấy Krookodile');
+  assert.ok(a.reasons.some(r => r.startsWith('👍 Mạnh khi gặp: Shauntal')), JSON.stringify(a.reasons));
+  assert.ok(a.reasons.some(r => r.startsWith('⚠️ Cẩn thận: Brycen')), JSON.stringify(a.reasons));
+  assert.ok(a.reasons.some(r => r.startsWith('📍 Bắt ở:') && /Krokorok/.test(r) && /Relic Castle/.test(r) && /Lv 40/.test(r)), JSON.stringify(a.reasons));
+  assert.ok(a.reasons.some(r => r.startsWith('💡 Mẹo:') && /Seismitoad/.test(r) && /Đất/.test(r)), JSON.stringify(a.reasons));
+  assert.ok(!a.reasons.some(r => /^(It|Nó) /.test(r)));
+  assert.ok(a.reasons.length <= 4);
+  const src = Advise.sourceNear(W, id('Krookodile'), 8);
+  assert.strictEqual(src.form.n, 'Krokorok');
+  assert.strictEqual(W.locs[src.row[0]], 'Relic Castle');
 });
 test('team fit: a Pokémon already on the team', () => {
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
-  assert.strictEqual(Advise.teamFit(W, { team: [561, 534], boss: 8, mon: id('Sigilyph') }).decision, 'Sigilyph is already on your team');
+  assert.strictEqual(Advise.teamFit(W, { team: [561, 534], boss: 8, mon: id('Sigilyph') }).decision, 'Sigilyph đã có trong đội');
 });
 test('team fit without a name suggests a Pokémon, as before', () => {
   const W = load('white'), a = Advise.teamFit(W, { team: [520, 502, 519], caught: [529, 524], boss: 5 });
@@ -491,7 +506,7 @@ test('review: a boss whose name is an English word (Will) only when meant', () =
 test('review: team fit against the member the player names', () => {
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i, team = [561, 534, 537, 500, 604, 611];
   const a = Advise.teamFit(W, { team, boss: 8, mon: id('Haxorus'), out: id('Fraxure') });
-  assert.ok(/^(Swap Fraxure for Haxorus|Keep Fraxure: Haxorus isn't better against .+)$/.test(a.decision), a.decision);
+  assert.ok(/^(Nên đổi Fraxure lấy Haxorus|Giữ Fraxure: Haxorus không tốt hơn trước .+)$/.test(a.decision), a.decision);
 });
 test('review: in-game trades are not where you catch a Pokémon', () => {
   const H = load('heartgold'), C = load('crystal');
