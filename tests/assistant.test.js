@@ -350,6 +350,20 @@ test('rate my team: the owner\'s team over the next three bosses', () => {
   assert.ok(a.reasons.length >= 2 && a.reasons.length <= 6);
 });
 
+test('how to beat Iris with the owner\'s team', () => {
+  const W = load('white'), iris = W.bosses.findIndex(b => b[1] === 'Iris');
+  const a = Advise.beatBoss(W, { boss: iris, team: [561, 534, 537, 500, 604, 611] });
+  assert.strictEqual(a.kind, 'boss');
+  assert.ok(a.decision.startsWith('Iris uses Dragon') && a.decision.endsWith('up to Lv 43'), a.decision);
+  assert.ok(a.reasons.some(r => /Fraxure/.test(r)), 'Fraxure hits Dragons hard');
+});
+test('what level for the Elite Four', () => {
+  const W = load('white');
+  const a = Advise.levelFor(W, { boss: 10, levels: [43, 38] });
+  assert.strictEqual(a.kind, 'level');
+  assert.strictEqual(a.decision, 'Aim for about Lv 50 for Shauntal');
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');

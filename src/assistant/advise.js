@@ -207,6 +207,38 @@ const Advise = (() => {
     return { kind: 'team_rate', decision: checks.map(c => `${c.b[1]} ${c.ready ? '✓' : '⚠'}`).join(' · '), perBoss: checks.map(c => ({ boss: c.boss, ready: c.ready })), reasons: reasons.slice(0, 6) };
   }
 
+  const aceLevel = b => Math.max(...b[5].map(x => x[1]));
+  /* How to beat a boss: its team and types, who on my team (then in my caught list) hits them hard, who is at risk. */
+  function beatBoss(data, { boss, team: ids = [], caught = [] }) {
+    const b = data.bosses[boss];
+    if (!b) return { kind: 'boss', boss, decision: 'No boss found', reasons: [`Pick a boss from the Bosses tab of ${data.name}.`] };
+    const T = data.types, foes = b[5].map(([id, lv]) => [byId(data, id), lv]).filter(([m]) => m);
+    const types = [...new Set(foes.flatMap(([m]) => m.t))].slice(0, 3).map(t => T[t]);
+    const members = ids.map(id => byId(data, id)).filter(Boolean);
+    const reasons = [`${b[1]}'s team: ${foes.map(([m, lv]) => `${m.n} Lv ${lv}`).join(', ')}.`];
+    const beats = m => foes.filter(([f]) => mult(data, m.t, f.t) >= 2).map(([f]) => f.n);
+    const risk = m => foes.filter(([f]) => mult(data, f.t, m.t) >= 2).map(([f]) => f.n);
+    const good = members.filter(m => beats(m).length).sort((x, y) => beats(y).length - beats(x).length);
+    if (good.length) reasons.push(...good.slice(0, 3).map(m => `${m.n} hits ${list([...new Set(beats(m))])} super-effectively.`));
+    else {
+      const spare = caught.map(id => byId(data, id)).filter(m => m && !ids.includes(m.i) && beats(m).length).sort((x, y) => beats(y).length - beats(x).length)[0];
+      reasons.push(`Nobody on your team hits ${b[1]}'s Pokémon super-effectively` + (spare ? `; ${spare.n} from your caught list does (${list([...new Set(beats(spare))])}).` : '.'));
+    }
+    const atRisk = members.filter(m => risk(m).length);
+    if (atRisk.length) reasons.push(`At risk: ${list(atRisk.slice(0, 3).map(m => m.n))} ${atRisk.length > 1 ? 'take' : 'takes'} double damage from ${list([...new Set(atRisk.slice(0, 3).flatMap(risk))])}.`);
+    reasons.push(`Aim for about Lv ${aceLevel(b)}.`);
+    return { kind: 'boss', boss, decision: `${b[1]} uses ${types.join(' / ')}, up to Lv ${aceLevel(b)}`, reasons };
+  }
+  /* What level to aim for: the boss's strongest Pokémon. */
+  function levelFor(data, { boss, levels = [] }) {
+    const b = data.bosses[boss];
+    if (!b) return { kind: 'level', decision: 'No boss found', reasons: [] };
+    const lv = b[5].map(x => x[1]), top = Math.max(...levels);
+    return { kind: 'level', decision: `Aim for about Lv ${aceLevel(b)} for ${b[1]}`, reasons: [
+      `${b[1]}'s Pokémon are Lv ${Math.min(...lv)}${Math.min(...lv) === aceLevel(b) ? '' : `–${aceLevel(b)}`}.`,
+      levels.length ? (top >= aceLevel(b) ? `Your strongest is about Lv ${top}: you are there.` : `Your strongest is about Lv ${top}: about ${aceLevel(b) - top} levels to go.`) : 'Send a photo of your party with + so I can see your levels.'] };
+  }
+
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
@@ -274,6 +306,6 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, nextBosses, rateTeam, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;
