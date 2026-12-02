@@ -752,6 +752,41 @@ test('Ask brain: a Pokémon from another game', async browser => {
   await ctx.close();
 });
 
+test('review: the team member the player names is the one weighed', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'should i replace fraxure with haxorus');
+  assert.ok(/Fraxure/.test(await lastCard(page).locator('.ask-decision').textContent()), 'about Fraxure, not another member');
+  await typed(page, 'is sigilyph better than krookodile for my team');
+  if (await lastCard(page).locator('.ask-decision').count() === 0) {
+    const n = await page.locator('#view-ask .ask-card').count();
+    await lastCard(page).locator('[data-kind="team_fit"]').click();
+    await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
+  }
+  assert.ok(!/already on your team/.test(await lastCard(page).locator('.ask-decision').textContent()));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('review: rate my team for a named boss', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'rate my team for iris');
+  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Iris'));
+  await ctx.close();
+});
+test('review: a typed move after a photo of the moves uses those moves', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await photo(page, A_LINES);
+  await typed(page, 'should it learn dragon dance');
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Learn Dragon Dance · forget Scary Face');
+  await ctx.close();
+});
+test('review: "help" offers the kinds of question', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'help');
+  assert.ok(await lastCard(page).locator('[data-kind]').count() >= 2);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

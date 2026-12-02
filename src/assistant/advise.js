@@ -242,14 +242,15 @@ const Advise = (() => {
   /* Where a Pokémon comes from in this game, as a phrase that follows its name: the earliest wild place, the form it
      evolves from, or the other version. */
   function whereFrom(data, m) {
-    if (m.e && m.e.length) { const e = m.e.slice().sort((x, y) => x[2] - y[2])[0]; return `is found at ${data.locs[e[0]]} (Lv ${e[2]}${e[3] > e[2] ? '–' + e[3] : ''})`; }
+    if (wild(data, m).length) { const e = wild(data, m).sort((x, y) => x[2] - y[2])[0]; return `is found at ${data.locs[e[0]]} (Lv ${e[2]}${e[3] > e[2] ? '–' + e[3] : ''})`; }
+    if (m.e && m.e.length) return `is an in-game trade at ${data.locs[m.e[0][0]]}`;
     const pre = m.f && byId(data, m.f);
     if (pre) return `evolves from ${pre.n} ${/^Lv /.test((m.m || [[]])[0][0] || '') ? 'at ' + m.m[0][0] : '(' + ((m.m || [['', '']])[0][1] || 'see its page') + ')'}`;
     if (m.bo) return `is only in ${m.bo}`;
     return `isn't found in the wild in ${data.name}`;
   }
   /* Does X fit my team: X against each member over the next three bosses. Without X, today's suggestion. */
-  function teamFit(data, { team: ids = [], caught = [], boss = 0, mon = null }) {
+  function teamFit(data, { team: ids = [], caught = [], boss = 0, mon = null, out = null }) {
     if (mon == null) return { ...team(data, { team: ids, caught, boss }), kind: 'team_fit' };
     const x = byId(data, mon);
     if (!x) return { kind: 'team_fit', decision: 'Pokémon not found', reasons: [], swapOut: null, swapIn: null };
@@ -263,6 +264,12 @@ const Advise = (() => {
     const reasons = [hits.length ? `${x.n} hits ${list(hits.slice(0, 4))} super-effectively (${names}).` : `${x.n} hits nothing super-effectively in ${names}.`];
     if (hurt.length) reasons.push(`It takes double damage from ${list(hurt.slice(0, 4))}.`);
     reasons.push(`${x.n} ${whereFrom(data, x)}.`);
+    // the member the player named, else the one that fares worst
+    const named = out != null && members.find(p => p.i === out);
+    if (named) {
+      if (score(x) > score(named) + 0.5) return { kind: 'team_fit', decision: `Swap ${named.n} for ${x.n}`, reasons: [...reasons.slice(0, 1), `${named.n} does worse than ${x.n} against ${names}.`, ...reasons.slice(1)], swapOut: named.i, swapIn: x.i };
+      return { kind: 'team_fit', decision: `Keep ${named.n}: ${x.n} isn't better against ${names}`, reasons, swapOut: null, swapIn: null };
+    }
     const worst = members.slice().sort((p, q) => score(p) - score(q))[0];
     if (members.length < 6) {
       const adds = hits.length > 0 && score(x) >= (worst ? score(worst) : -Infinity);
@@ -288,11 +295,13 @@ const Advise = (() => {
     return { form: cur, steps };
   }
   const total = m => m.s.reduce((a, c) => a + c, 0);
+  /* encounter rows you can catch: an in-game trade is not one */
+  const wild = (data, m) => (m.e || []).filter(e => !/trade/i.test(data.meths[e[1]] || ''));
   /* the form of its line met earliest in the wild (itself or an earlier form) and that level, or nulls */
   function firstMet(data, m) {
     let lv = null, who = null;
     for (let p = m, k = 0; p && k < 3; p = p.f && byId(data, p.f), k++)
-      if (p.e && p.e.length) { const l = Math.min(...p.e.map(r => r[2] || 99)); if (lv == null || l <= lv) { lv = l; who = p; } }
+      if (wild(data, p).length) { const l = Math.min(...wild(data, p).map(r => r[2] || 99)); if (lv == null || l <= lv) { lv = l; who = p; } }
     return { lv, who };
   }
   /* Is X worth training: availability, typing against the bosses still ahead, stats, Speed, and its best attack of its
@@ -384,10 +393,14 @@ const Advise = (() => {
     const m = byId(data, mon);
     if (!m) return { kind: 'catch', decision: 'Pokémon not found', reasons: [] };
     if (m.e && m.e.length) {
-      const rows = m.e.slice().sort((x, y) => x[2] - y[2] || x[0] - y[0]);
+      // wild places first (lowest level first), in-game trades after them
+      const trades = m.e.filter(e => !wild(data, m).includes(e));
+      const rows = [...wild(data, m).sort((x, y) => x[2] - y[2] || x[0] - y[0]), ...trades];
       const first = rows[0];
+      if (!wild(data, m).length) return { kind: 'catch', decision: `${m.n}: In-game trade at ${data.locs[first[0]]}`,
+        reasons: [`${m.n} isn't found in the wild in ${data.name}; trade for it at ${data.locs[first[0]]}.`] };
       return { kind: 'catch', decision: `${m.n}: ${data.locs[first[0]]} (${lvText(first[2], first[3])})`,
-        reasons: rows.slice(0, 4).map(r => `${data.locs[r[0]]}: ${data.meths[r[1]]}, ${lvText(r[2], r[3])}${rateText(r[4], r[5])}${r[6] ? ' · ' + r[6] : ''}.`) };
+        reasons: rows.slice(0, 4).map(r => trades.includes(r) ? `${data.locs[r[0]]}: in-game trade.` : `${data.locs[r[0]]}: ${data.meths[r[1]]}, ${lvText(r[2], r[3])}${rateText(r[4], r[5])}${r[6] ? ' · ' + r[6] : ''}.`) };
     }
     const pre = m.f && byId(data, m.f);
     // only in the other version: say so, unless an earlier form can be caught here

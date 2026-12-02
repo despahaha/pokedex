@@ -324,7 +324,9 @@ test('question set: every question gets the right kind and names', () => {
   const wrong = qs.filter(c => {
     const p = Understand.parse(W, c.q, { lastMon: id('Fraxure'), team: [561, 534, 537, 500, 604, 611] });
     return p.kind !== c.kind || (c.mon && p.mon !== id(c.mon)) || (c.boss && (W.bosses[p.boss] || [])[1] !== c.boss)
-      || (c.move && (W.moves[p.move] || [])[0] !== c.move) || (c.type && W.types[p.type] !== c.type) || (c.place && W.locs[p.place] !== c.place);
+      || (c.move && (W.moves[p.move] || [])[0] !== c.move) || (c.type && W.types[p.type] !== c.type) || (c.place && W.locs[p.place] !== c.place)
+      // and nothing the question doesn't name: no stray move, place or other-game Pokémon read from ordinary words
+      || (!c.move && p.move >= 0 && !p.typeLike) || (!c.place && p.place >= 0) || p.notInGame.length;
   });
   assert.ok(qs.length >= 80, qs.length + ' questions');
   assert.deepStrictEqual(wrong.map(c => `${c.q} → ${JSON.stringify((({ kind, mon, boss, move, type, place }) => ({ kind, mon, boss, move, type, place }))(Understand.parse(W, c.q, { lastMon: id('Fraxure'), team: [561, 534, 537, 500, 604, 611] })))}`), []);
@@ -463,6 +465,26 @@ test('matchups and facts', () => {
   const e = Advise.matchup(W, { mon: id('Eelektross') });
   assert.strictEqual(e.decision, 'Eelektross has no type weaknesses', 'Levitate: Ground moves miss it');
   assert.ok(e.reasons.some(r => /Levitate/.test(r)));
+});
+
+test('review: a boss whose name is an English word (Will) only when meant', () => {
+  const C = load('crystal');
+  assert.strictEqual(C.bosses[Understand.parse(C, 'will my team beat clair', {}).boss][1], 'Clair');
+  const l = Understand.parse(C, 'what level will i need for clair', {});
+  assert.strictEqual(l.kind, 'level'); assert.strictEqual(C.bosses[l.boss][1], 'Clair');
+  assert.strictEqual(C.bosses[Understand.parse(C, 'how do i beat will', {}).boss][1], 'Will');
+});
+test('review: team fit against the member the player names', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i, team = [561, 534, 537, 500, 604, 611];
+  const a = Advise.teamFit(W, { team, boss: 8, mon: id('Haxorus'), out: id('Fraxure') });
+  assert.ok(/^(Swap Fraxure for Haxorus|Keep Fraxure: Haxorus isn't better against .+)$/.test(a.decision), a.decision);
+});
+test('review: in-game trades are not where you catch a Pokémon', () => {
+  const H = load('heartgold'), C = load('crystal');
+  assert.strictEqual(Advise.catchMon(H, { mon: H.mons.find(m => m.n === 'Pikachu').i }).decision, 'Pikachu: Viridian Forest (Lv 4–7)');
+  assert.ok(!Advise.worth(C, { mon: C.mons.find(m => m.n === 'Onix').i, boss: 0 }).reasons.join(' ').includes('Lv 5–100'));
+  const tradeOnly = H.mons.find(m => m.e && m.e.every(e => H.meths[e[1]] === 'In-game trade'));
+  if (tradeOnly) assert.ok(Advise.catchMon(H, { mon: tradeOnly.i }).decision.includes('In-game trade'));
 });
 
 /* the service worker, run with a stand-in for the browser's caches */

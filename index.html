@@ -1297,14 +1297,15 @@ const Advise = (() => {
   /* Where a Pokémon comes from in this game, as a phrase that follows its name: the earliest wild place, the form it
      evolves from, or the other version. */
   function whereFrom(data, m) {
-    if (m.e && m.e.length) { const e = m.e.slice().sort((x, y) => x[2] - y[2])[0]; return `is found at ${data.locs[e[0]]} (Lv ${e[2]}${e[3] > e[2] ? '–' + e[3] : ''})`; }
+    if (wild(data, m).length) { const e = wild(data, m).sort((x, y) => x[2] - y[2])[0]; return `is found at ${data.locs[e[0]]} (Lv ${e[2]}${e[3] > e[2] ? '–' + e[3] : ''})`; }
+    if (m.e && m.e.length) return `is an in-game trade at ${data.locs[m.e[0][0]]}`;
     const pre = m.f && byId(data, m.f);
     if (pre) return `evolves from ${pre.n} ${/^Lv /.test((m.m || [[]])[0][0] || '') ? 'at ' + m.m[0][0] : '(' + ((m.m || [['', '']])[0][1] || 'see its page') + ')'}`;
     if (m.bo) return `is only in ${m.bo}`;
     return `isn't found in the wild in ${data.name}`;
   }
   /* Does X fit my team: X against each member over the next three bosses. Without X, today's suggestion. */
-  function teamFit(data, { team: ids = [], caught = [], boss = 0, mon = null }) {
+  function teamFit(data, { team: ids = [], caught = [], boss = 0, mon = null, out = null }) {
     if (mon == null) return { ...team(data, { team: ids, caught, boss }), kind: 'team_fit' };
     const x = byId(data, mon);
     if (!x) return { kind: 'team_fit', decision: 'Pokémon not found', reasons: [], swapOut: null, swapIn: null };
@@ -1318,6 +1319,12 @@ const Advise = (() => {
     const reasons = [hits.length ? `${x.n} hits ${list(hits.slice(0, 4))} super-effectively (${names}).` : `${x.n} hits nothing super-effectively in ${names}.`];
     if (hurt.length) reasons.push(`It takes double damage from ${list(hurt.slice(0, 4))}.`);
     reasons.push(`${x.n} ${whereFrom(data, x)}.`);
+    // the member the player named, else the one that fares worst
+    const named = out != null && members.find(p => p.i === out);
+    if (named) {
+      if (score(x) > score(named) + 0.5) return { kind: 'team_fit', decision: `Swap ${named.n} for ${x.n}`, reasons: [...reasons.slice(0, 1), `${named.n} does worse than ${x.n} against ${names}.`, ...reasons.slice(1)], swapOut: named.i, swapIn: x.i };
+      return { kind: 'team_fit', decision: `Keep ${named.n}: ${x.n} isn't better against ${names}`, reasons, swapOut: null, swapIn: null };
+    }
     const worst = members.slice().sort((p, q) => score(p) - score(q))[0];
     if (members.length < 6) {
       const adds = hits.length > 0 && score(x) >= (worst ? score(worst) : -Infinity);
@@ -1343,11 +1350,13 @@ const Advise = (() => {
     return { form: cur, steps };
   }
   const total = m => m.s.reduce((a, c) => a + c, 0);
+  /* encounter rows you can catch: an in-game trade is not one */
+  const wild = (data, m) => (m.e || []).filter(e => !/trade/i.test(data.meths[e[1]] || ''));
   /* the form of its line met earliest in the wild (itself or an earlier form) and that level, or nulls */
   function firstMet(data, m) {
     let lv = null, who = null;
     for (let p = m, k = 0; p && k < 3; p = p.f && byId(data, p.f), k++)
-      if (p.e && p.e.length) { const l = Math.min(...p.e.map(r => r[2] || 99)); if (lv == null || l <= lv) { lv = l; who = p; } }
+      if (wild(data, p).length) { const l = Math.min(...wild(data, p).map(r => r[2] || 99)); if (lv == null || l <= lv) { lv = l; who = p; } }
     return { lv, who };
   }
   /* Is X worth training: availability, typing against the bosses still ahead, stats, Speed, and its best attack of its
@@ -1439,10 +1448,14 @@ const Advise = (() => {
     const m = byId(data, mon);
     if (!m) return { kind: 'catch', decision: 'Pokémon not found', reasons: [] };
     if (m.e && m.e.length) {
-      const rows = m.e.slice().sort((x, y) => x[2] - y[2] || x[0] - y[0]);
+      // wild places first (lowest level first), in-game trades after them
+      const trades = m.e.filter(e => !wild(data, m).includes(e));
+      const rows = [...wild(data, m).sort((x, y) => x[2] - y[2] || x[0] - y[0]), ...trades];
       const first = rows[0];
+      if (!wild(data, m).length) return { kind: 'catch', decision: `${m.n}: In-game trade at ${data.locs[first[0]]}`,
+        reasons: [`${m.n} isn't found in the wild in ${data.name}; trade for it at ${data.locs[first[0]]}.`] };
       return { kind: 'catch', decision: `${m.n}: ${data.locs[first[0]]} (${lvText(first[2], first[3])})`,
-        reasons: rows.slice(0, 4).map(r => `${data.locs[r[0]]}: ${data.meths[r[1]]}, ${lvText(r[2], r[3])}${rateText(r[4], r[5])}${r[6] ? ' · ' + r[6] : ''}.`) };
+        reasons: rows.slice(0, 4).map(r => trades.includes(r) ? `${data.locs[r[0]]}: in-game trade.` : `${data.locs[r[0]]}: ${data.meths[r[1]]}, ${lvText(r[2], r[3])}${rateText(r[4], r[5])}${r[6] ? ' · ' + r[6] : ''}.`) };
     }
     const pre = m.f && byId(data, m.f);
     // only in the other version: say so, unless an earlier form can be caught here
@@ -1778,6 +1791,14 @@ const Words = {
     next: ['next gym', 'next boss', 'next leader', 'gym tiep', 'gym toi', 'boss tiep', 'boss toi', 'gym sap toi', 'boss sap toi'],
   },
   pronouns: ['it', 'its', 'him', 'her', 'this one', 'that one', 'no', 'con nay', 'con do', 'con no', 'em no'],
+  /* everyday words that are never read as a near-miss of a name ("ability" is not Agility, "little" not Flittle) */
+  common: ['ability', 'abilities', 'change', 'changes', 'little', 'route', 'team', 'level', 'levels', 'evolve', 'move', 'moves', 'item', 'items',
+    'where', 'which', 'should', 'would', 'could', 'about', 'against', 'better', 'catch', 'weak', 'strong', 'train', 'learn', 'teach', 'hold',
+    'rate', 'speed', 'attack', 'stats', 'type', 'types', 'will', 'what', 'when', 'this', 'that', 'there', 'boss', 'leader', 'city', 'town',
+    'good', 'best', 'worth', 'using', 'keep', 'more', 'most', 'here', 'help', 'them', 'then', 'than', 'does', 'beat', 'need', 'ready', 'find',
+    'give', 'nen', 'khong', 'doi', 'hinh', 'cua', 'toi', 'con', 'nao', 'hiem', 'with', 'into', 'your', 'have', 'from', 'they', 'thing'],
+  /* words before a boss's name that show it is the boss being asked about (for names that are also English words, like Will) */
+  beat: ['beat', 'vs', 'against', 'fight', 'defeat', 'battle', 'danh', 'dap', 'ha', 'gap'],
   team: ['my team', 'team', 'party', 'squad', 'doi hinh', 'doi cua toi', 'doi toi', 'doi minh', 'dan'],
 };
 if (typeof module === 'object' && module.exports) module.exports = Words;
@@ -1807,15 +1828,18 @@ const Understand = (() => {
 
   /* Every name from `list` found in the words of `tokens` (one to four words at a time, joined), as
      { idx, from, to, dist, len } with word positions. */
+  const COMMON = new Set(W.common || []);
   function find(tokens, list, tag) {
     const keys = list.map(squash), hits = [];
     for (let i = 0; i < tokens.length; i++) {
       let s = '';
       for (let j = i; j < Math.min(tokens.length, i + 4); j++) {
         s += tokens[j];
+        // an everyday word, or a name with a number in it ("Route 6"), must match exactly
+        const strict = tokens.slice(i, j + 1).some(t => COMMON.has(t));
         keys.forEach((k, idx) => {
           if (!k || Math.abs(k.length - s.length) > slack(k.length)) return;
-          const d = k === s ? 0 : slack(k.length) ? editDist(s, k) : 1;
+          const d = k === s ? 0 : slack(k.length) && !strict && !/\d/.test(k) ? editDist(s, k) : 99;
           if (d <= slack(k.length)) hits.push({ tag, idx, from: i, to: j + 1, dist: d, len: k.length });
         });
       }
@@ -1869,7 +1893,10 @@ const Understand = (() => {
     }
 
     // bosses: a name, or a group word (the Elite Four member of a named type, else the first one; the champion; gym N)
-    let boss = of('boss').length ? of('boss')[0].idx : -1;
+    // a boss whose name is an everyday word (Will) counts only after "beat/vs/against…", and never over another boss named
+    const bossHits = of('boss'), plain = bossHits.filter(h => !COMMON.has(squash(data.bosses[h.idx][1])));
+    const meant = bossHits.find(h => h.from > 0 && W.beat.includes(tokens[h.from - 1]));
+    let boss = plain.length ? plain[0].idx : meant ? meant.idx : -1;
     if (boss < 0 && has(padded, W.groups.e4)) {
       const e4 = data.bosses.map((b, i) => i).filter(i => /^Elite Four/.test(data.bosses[i][2]));
       boss = e4.find(i => type >= 0 && data.bosses[i][4] === type) ?? e4[0] ?? -1;
@@ -1893,14 +1920,17 @@ const Understand = (() => {
   function parse(data, text, ctx = {}) {
     const n = names(data, text, ctx);
     const padded = ' ' + fold(text) + ' ';
+    // the same words without plural endings: "weaknesses" → weakness, "resists" → resist
+    const single = ' ' + fold(text).split(' ').map(t => t.length > 4 && /sses$/.test(t) ? t.slice(0, -2) : t.length > 3 && /[^s]s$/.test(t) ? t.slice(0, -1) : t).join(' ') + ' ';
     const score = Object.fromEntries(KINDS.map(k => [k, 0]));
-    for (const k of KINDS) for (const [w, v] of W.kinds[k] || []) if (padded.includes(' ' + w + ' ')) score[k] += v;
+    for (const k of KINDS) for (const [w, v] of W.kinds[k] || []) if (padded.includes(' ' + w + ' ') || single.includes(' ' + w + ' ')) score[k] += v;
     const team = ctx.team || [];
     const fitWords = score.team_fit;                          // swap / replace / add / fit … in the words themselves
     const stranger = n.mons.find(id => !team.includes(id));
     const two = n.mons.length >= 2;
     // what the names say
     if (n.move >= 0 && !(n.typeLike && score.move === 0)) score.move += 2;
+    if (n.move >= 0 && /\b(replace|forget|delete|quen|bo)\b/.test(padded)) score.move += 3;   // "should I replace False Swipe" 
     if (n.move >= 0 && /\b(what level|level may|lv may|at what)\b/.test(padded)) score.info += 5;
     if (n.move >= 0 && /\bcan \w+ learn\b/.test(padded)) score.info += 5;
     if (n.place >= 0) score.catch += 3;
@@ -2161,7 +2191,7 @@ function understoodText(kind, p, mon) {
   const m = mon ?? p.mon;
   if (m != null && kind !== 'team_rate' && !(kind === 'catch' && p.place >= 0 && p.mon == null)) parts.push(monName(m));
   if (kind === 'worth' || kind === 'matchup') { const o = p.mons.find(x => x !== m); if (o != null) parts.push(monName(o)); }
-  if (['boss', 'level'].includes(kind) && p.boss >= 0) parts.push(DATA.bosses[p.boss][1]);
+  if (['boss', 'level', 'team_rate', 'team_fit'].includes(kind) && p.boss >= 0) parts.push(DATA.bosses[p.boss][1]);
   if (kind === 'catch' && p.place >= 0 && p.mon == null) parts.push(LOCS[p.place]);
   if (kind === 'matchup' && m == null && p.type >= 0) parts.push(T[p.type]);
   if (['move', 'info'].includes(kind) && p.move >= 0) parts.push(moveName(p.move));
@@ -2186,7 +2216,7 @@ function entryHtml(e, k) {
   if (e.kind === 'which') return `<section class="box ask-card" data-k="${k}"><p class="note">Which Pokémon?</p><div class="ask-chips">${
     [...party].map(id => `<button class="chip" data-which="${id}">${esc(monName(id))}</button>`).join('') ||
     '<span class="note">Name it in your question, e.g. “what should Axew hold?”</span>'}</div></section>`;
-  if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">Did you mean…</p>${kindButtons(e.choices)}</section>`;
+  if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text || 'Did you mean…')}</p>${kindButtons(e.choices)}</section>`;
   if (e.kind === 'info') return `<section class="box ask-card"><p>${esc(e.text)}</p>${e.games ? '<button class="btn flat" data-games>Change game</button>' : ''}</section>`;
   return answerHtml(e, k);
 }
@@ -2268,12 +2298,20 @@ function askAnswer(kind, p) {
   const out = (answer, extra = {}) => ({ kind: 'answer', akind: kind, parse: p, mon: known ? mon : null, answer, ...extra });
   const boss = askBoss();
   switch (kind) {
-    case 'team_rate': return out(Advise.rateTeam(DATA, { team, caught: [...caught], boss }), { boss, team });
-    case 'team_fit': return out(Advise.teamFit(DATA, { team, caught: [...caught], boss: p.boss >= 0 ? p.boss : boss, mon: known ? mon : null }), { boss: p.boss >= 0 ? p.boss : boss, team });
+    case 'team_rate': { const b = p.boss >= 0 ? p.boss : boss; return out(Advise.rateTeam(DATA, { team, caught: [...caught], boss: b }), { boss: b, team }); }
+    case 'team_fit': {
+      // the candidate is the Pokémon not on the team, the one to weigh it against is the member named (word order doesn't decide)
+      const cand = (p.mons || []).find(id => !team.includes(id) && byId.has(id)) ?? (known && !team.includes(mon) ? mon : null);
+      const member = (p.mons || []).find(id => team.includes(id)) ?? null;
+      const b = p.boss >= 0 ? p.boss : boss;
+      return { ...out(Advise.teamFit(DATA, { team, caught: [...caught], boss: b, mon: cand ?? (known ? mon : null), out: cand != null ? member : null }), { boss: b, team }), mon: cand ?? (known ? mon : null) };
+    }
     case 'worth': return out(Advise.worth(DATA, { mon, other: p.mons.find(x => x !== mon) ?? null, boss }));
     case 'boss': return out(Advise.beatBoss(DATA, { boss: p.boss >= 0 ? p.boss : boss, team, caught: [...caught] }));
     case 'level': return out(Advise.levelFor(DATA, { boss: p.boss >= 0 ? p.boss : boss, levels: ask.levels[DATA.key] || Advise.teamLevels(DATA, team) }));
     case 'move':
+      // with its moves known from a photo, judge the named move against them
+      if (p.move >= 0 && L && L.mon === mon && L.moves.length) return L.moves.includes(p.move) ? moveEntry(mon, L.moves, -1, null) : moveEntry(mon, L.moves, p.move, null);
       if (p.move >= 0) return out(Advise.moveFor(DATA, { mon, move: p.move, boss }));
       if (L && L.mon === (known ? mon : L.mon) && L.moves.length) return moveEntry(L.mon, L.moves, L.newMove, null);
       return { kind: 'info', text: `Add a photo of ${monName(known ? mon : L && L.mon)}'s moves with + and I'll tell you what to keep.` };
@@ -2294,6 +2332,12 @@ async function askText(text) {
   askPush({ kind: 'you', text });
   const p = { ...Understand.parse(DATA, text, { lastMon: lastOf() ? lastOf().mon : null, team: [...party] }), text };
   if (p.kind !== 'other' && p.sure) return askPush(askAnswer(p.kind, p));
+  // "rate it" after a photo of its moves: the moves are the likely subject
+  const L = lastOf();
+  if (L && L.moves.length && (p.mon == null || p.mon === L.mon)) p.choices = ['move', ...p.choices.filter(k => k !== 'move')].slice(0, 4);
+  // nothing recognised at all ("help", "?"): offer the kinds of question
+  const nothing = p.mon == null && p.boss < 0 && p.move < 0 && p.place < 0 && p.type < 0 && !p.notInGame.length;
+  if (p.kind === 'other' && nothing && !Model.ready()) return askPush({ kind: 'didyoumean', choices: p.choices, parse: p, text: 'I can answer these about your game:' });
   if (p.kind !== 'other' && Model.ready()) {
     // the app isn't sure: the model picks the kind from the app's short list (names stay the app's)
     ask.busy = true;

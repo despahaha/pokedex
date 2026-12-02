@@ -46,7 +46,7 @@ function understoodText(kind, p, mon) {
   const m = mon ?? p.mon;
   if (m != null && kind !== 'team_rate' && !(kind === 'catch' && p.place >= 0 && p.mon == null)) parts.push(monName(m));
   if (kind === 'worth' || kind === 'matchup') { const o = p.mons.find(x => x !== m); if (o != null) parts.push(monName(o)); }
-  if (['boss', 'level'].includes(kind) && p.boss >= 0) parts.push(DATA.bosses[p.boss][1]);
+  if (['boss', 'level', 'team_rate', 'team_fit'].includes(kind) && p.boss >= 0) parts.push(DATA.bosses[p.boss][1]);
   if (kind === 'catch' && p.place >= 0 && p.mon == null) parts.push(LOCS[p.place]);
   if (kind === 'matchup' && m == null && p.type >= 0) parts.push(T[p.type]);
   if (['move', 'info'].includes(kind) && p.move >= 0) parts.push(moveName(p.move));
@@ -71,7 +71,7 @@ function entryHtml(e, k) {
   if (e.kind === 'which') return `<section class="box ask-card" data-k="${k}"><p class="note">Which Pokémon?</p><div class="ask-chips">${
     [...party].map(id => `<button class="chip" data-which="${id}">${esc(monName(id))}</button>`).join('') ||
     '<span class="note">Name it in your question, e.g. “what should Axew hold?”</span>'}</div></section>`;
-  if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">Did you mean…</p>${kindButtons(e.choices)}</section>`;
+  if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text || 'Did you mean…')}</p>${kindButtons(e.choices)}</section>`;
   if (e.kind === 'info') return `<section class="box ask-card"><p>${esc(e.text)}</p>${e.games ? '<button class="btn flat" data-games>Change game</button>' : ''}</section>`;
   return answerHtml(e, k);
 }
@@ -153,12 +153,20 @@ function askAnswer(kind, p) {
   const out = (answer, extra = {}) => ({ kind: 'answer', akind: kind, parse: p, mon: known ? mon : null, answer, ...extra });
   const boss = askBoss();
   switch (kind) {
-    case 'team_rate': return out(Advise.rateTeam(DATA, { team, caught: [...caught], boss }), { boss, team });
-    case 'team_fit': return out(Advise.teamFit(DATA, { team, caught: [...caught], boss: p.boss >= 0 ? p.boss : boss, mon: known ? mon : null }), { boss: p.boss >= 0 ? p.boss : boss, team });
+    case 'team_rate': { const b = p.boss >= 0 ? p.boss : boss; return out(Advise.rateTeam(DATA, { team, caught: [...caught], boss: b }), { boss: b, team }); }
+    case 'team_fit': {
+      // the candidate is the Pokémon not on the team, the one to weigh it against is the member named (word order doesn't decide)
+      const cand = (p.mons || []).find(id => !team.includes(id) && byId.has(id)) ?? (known && !team.includes(mon) ? mon : null);
+      const member = (p.mons || []).find(id => team.includes(id)) ?? null;
+      const b = p.boss >= 0 ? p.boss : boss;
+      return { ...out(Advise.teamFit(DATA, { team, caught: [...caught], boss: b, mon: cand ?? (known ? mon : null), out: cand != null ? member : null }), { boss: b, team }), mon: cand ?? (known ? mon : null) };
+    }
     case 'worth': return out(Advise.worth(DATA, { mon, other: p.mons.find(x => x !== mon) ?? null, boss }));
     case 'boss': return out(Advise.beatBoss(DATA, { boss: p.boss >= 0 ? p.boss : boss, team, caught: [...caught] }));
     case 'level': return out(Advise.levelFor(DATA, { boss: p.boss >= 0 ? p.boss : boss, levels: ask.levels[DATA.key] || Advise.teamLevels(DATA, team) }));
     case 'move':
+      // with its moves known from a photo, judge the named move against them
+      if (p.move >= 0 && L && L.mon === mon && L.moves.length) return L.moves.includes(p.move) ? moveEntry(mon, L.moves, -1, null) : moveEntry(mon, L.moves, p.move, null);
       if (p.move >= 0) return out(Advise.moveFor(DATA, { mon, move: p.move, boss }));
       if (L && L.mon === (known ? mon : L.mon) && L.moves.length) return moveEntry(L.mon, L.moves, L.newMove, null);
       return { kind: 'info', text: `Add a photo of ${monName(known ? mon : L && L.mon)}'s moves with + and I'll tell you what to keep.` };
@@ -179,6 +187,12 @@ async function askText(text) {
   askPush({ kind: 'you', text });
   const p = { ...Understand.parse(DATA, text, { lastMon: lastOf() ? lastOf().mon : null, team: [...party] }), text };
   if (p.kind !== 'other' && p.sure) return askPush(askAnswer(p.kind, p));
+  // "rate it" after a photo of its moves: the moves are the likely subject
+  const L = lastOf();
+  if (L && L.moves.length && (p.mon == null || p.mon === L.mon)) p.choices = ['move', ...p.choices.filter(k => k !== 'move')].slice(0, 4);
+  // nothing recognised at all ("help", "?"): offer the kinds of question
+  const nothing = p.mon == null && p.boss < 0 && p.move < 0 && p.place < 0 && p.type < 0 && !p.notInGame.length;
+  if (p.kind === 'other' && nothing && !Model.ready()) return askPush({ kind: 'didyoumean', choices: p.choices, parse: p, text: 'I can answer these about your game:' });
   if (p.kind !== 'other' && Model.ready()) {
     // the app isn't sure: the model picks the kind from the app's short list (names stay the app's)
     ask.busy = true;

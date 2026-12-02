@@ -503,5 +503,52 @@
   "q": "đặc tính của eelektross",
   "kind": "info",
   "mon": "Eelektross"
+ },
+ {
+  "q": "what's rare on this route",
+  "kind": "catch"
+ },
+ {
+  "q": "con nao hiem o route nay",
+  "kind": "catch"
+ },
+ {
+  "q": "what is fraxure's ability",
+  "kind": "info",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "should i change fraxure's moves",
+  "kind": "move",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "should i add a little more speed to my team",
+  "kind": "team_fit"
+ },
+ {
+  "q": "seismitoad weaknesses",
+  "kind": "matchup",
+  "mon": "Seismitoad"
+ },
+ {
+  "q": "what are fraxure's weaknesses",
+  "kind": "matchup",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "rate my team for iris",
+  "kind": "team_rate",
+  "boss": "Iris"
+ },
+ {
+  "q": "should i replace fraxure with haxorus",
+  "kind": "team_fit",
+  "mon": "Haxorus"
+ },
+ {
+  "q": "should i replace false swipe",
+  "kind": "move",
+  "move": "False Swipe"
  }
 ]

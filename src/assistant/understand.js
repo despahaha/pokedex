@@ -23,15 +23,18 @@ const Understand = (() => {
 
   /* Every name from `list` found in the words of `tokens` (one to four words at a time, joined), as
      { idx, from, to, dist, len } with word positions. */
+  const COMMON = new Set(W.common || []);
   function find(tokens, list, tag) {
     const keys = list.map(squash), hits = [];
     for (let i = 0; i < tokens.length; i++) {
       let s = '';
       for (let j = i; j < Math.min(tokens.length, i + 4); j++) {
         s += tokens[j];
+        // an everyday word, or a name with a number in it ("Route 6"), must match exactly
+        const strict = tokens.slice(i, j + 1).some(t => COMMON.has(t));
         keys.forEach((k, idx) => {
           if (!k || Math.abs(k.length - s.length) > slack(k.length)) return;
-          const d = k === s ? 0 : slack(k.length) ? editDist(s, k) : 1;
+          const d = k === s ? 0 : slack(k.length) && !strict && !/\d/.test(k) ? editDist(s, k) : 99;
           if (d <= slack(k.length)) hits.push({ tag, idx, from: i, to: j + 1, dist: d, len: k.length });
         });
       }
@@ -85,7 +88,10 @@ const Understand = (() => {
     }
 
     // bosses: a name, or a group word (the Elite Four member of a named type, else the first one; the champion; gym N)
-    let boss = of('boss').length ? of('boss')[0].idx : -1;
+    // a boss whose name is an everyday word (Will) counts only after "beat/vs/against…", and never over another boss named
+    const bossHits = of('boss'), plain = bossHits.filter(h => !COMMON.has(squash(data.bosses[h.idx][1])));
+    const meant = bossHits.find(h => h.from > 0 && W.beat.includes(tokens[h.from - 1]));
+    let boss = plain.length ? plain[0].idx : meant ? meant.idx : -1;
     if (boss < 0 && has(padded, W.groups.e4)) {
       const e4 = data.bosses.map((b, i) => i).filter(i => /^Elite Four/.test(data.bosses[i][2]));
       boss = e4.find(i => type >= 0 && data.bosses[i][4] === type) ?? e4[0] ?? -1;
@@ -109,14 +115,17 @@ const Understand = (() => {
   function parse(data, text, ctx = {}) {
     const n = names(data, text, ctx);
     const padded = ' ' + fold(text) + ' ';
+    // the same words without plural endings: "weaknesses" → weakness, "resists" → resist
+    const single = ' ' + fold(text).split(' ').map(t => t.length > 4 && /sses$/.test(t) ? t.slice(0, -2) : t.length > 3 && /[^s]s$/.test(t) ? t.slice(0, -1) : t).join(' ') + ' ';
     const score = Object.fromEntries(KINDS.map(k => [k, 0]));
-    for (const k of KINDS) for (const [w, v] of W.kinds[k] || []) if (padded.includes(' ' + w + ' ')) score[k] += v;
+    for (const k of KINDS) for (const [w, v] of W.kinds[k] || []) if (padded.includes(' ' + w + ' ') || single.includes(' ' + w + ' ')) score[k] += v;
     const team = ctx.team || [];
     const fitWords = score.team_fit;                          // swap / replace / add / fit … in the words themselves
     const stranger = n.mons.find(id => !team.includes(id));
     const two = n.mons.length >= 2;
     // what the names say
     if (n.move >= 0 && !(n.typeLike && score.move === 0)) score.move += 2;
+    if (n.move >= 0 && /\b(replace|forget|delete|quen|bo)\b/.test(padded)) score.move += 3;   // "should I replace False Swipe" 
     if (n.move >= 0 && /\b(what level|level may|lv may|at what)\b/.test(padded)) score.info += 5;
     if (n.move >= 0 && /\bcan \w+ learn\b/.test(padded)) score.info += 5;
     if (n.place >= 0) score.catch += 3;

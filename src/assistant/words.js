@@ -45,6 +45,14 @@ const Words = {
     next: ['next gym', 'next boss', 'next leader', 'gym tiep', 'gym toi', 'boss tiep', 'boss toi', 'gym sap toi', 'boss sap toi'],
   },
   pronouns: ['it', 'its', 'him', 'her', 'this one', 'that one', 'no', 'con nay', 'con do', 'con no', 'em no'],
+  /* everyday words that are never read as a near-miss of a name ("ability" is not Agility, "little" not Flittle) */
+  common: ['ability', 'abilities', 'change', 'changes', 'little', 'route', 'team', 'level', 'levels', 'evolve', 'move', 'moves', 'item', 'items',
+    'where', 'which', 'should', 'would', 'could', 'about', 'against', 'better', 'catch', 'weak', 'strong', 'train', 'learn', 'teach', 'hold',
+    'rate', 'speed', 'attack', 'stats', 'type', 'types', 'will', 'what', 'when', 'this', 'that', 'there', 'boss', 'leader', 'city', 'town',
+    'good', 'best', 'worth', 'using', 'keep', 'more', 'most', 'here', 'help', 'them', 'then', 'than', 'does', 'beat', 'need', 'ready', 'find',
+    'give', 'nen', 'khong', 'doi', 'hinh', 'cua', 'toi', 'con', 'nao', 'hiem', 'with', 'into', 'your', 'have', 'from', 'they', 'thing'],
+  /* words before a boss's name that show it is the boss being asked about (for names that are also English words, like Will) */
+  beat: ['beat', 'vs', 'against', 'fight', 'defeat', 'battle', 'danh', 'dap', 'ha', 'gap'],
   team: ['my team', 'team', 'party', 'squad', 'doi hinh', 'doi cua toi', 'doi toi', 'doi minh', 'dan'],
 };
 if (typeof module === 'object' && module.exports) module.exports = Words;
