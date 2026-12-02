@@ -413,6 +413,39 @@ const Advise = (() => {
       reasons: rare.slice(0, 6).map(([m, e]) => `${m.n}: ${data.meths[e[1]]}, ${lvText(e[2], e[3])}${e[5] ? rateText(e[4], e[5]) : ' · once only'}${e[6] ? ' · ' + e[6] : ''}.`) };
   }
 
+  /* When and how X evolves, and whether to wait: moves it learns sooner than its evolution does, or (stone, trade,
+     friendship) good moves it would never learn by level after evolving. */
+  function evolve(data, { mon }) {
+    const m = byId(data, mon);
+    if (!m) return { kind: 'evolve', decision: 'Pokémon not found', reasons: [] };
+    const kids = data.mons.filter(x => x.f === m.i);
+    if (!kids.length) {
+      const pre = m.f && byId(data, m.f);
+      return { kind: 'evolve', decision: `${m.n} doesn't evolve`, reasons: [pre ? `It is the final form: ${pre.n} evolves into it (${(m.m || [['', '?']])[0][1]}).` : `${m.n} has no evolutions.`] };
+    }
+    const y = kids[0], how = (y.m || [['', '']])[0], byLevel = /^Lv (\d+)/.exec(how[0]);
+    const good = i => { const v = data.moves[i]; return v[2] > 1 ? v[3] >= 60 : !!(v[6] && v[6].u && v[6].s); };
+    const at = (who, i) => (who.lm.find(([, k]) => k === i) || [null])[0];
+    const reasons = [];
+    if (byLevel) {
+      const n = +byLevel[1];
+      // only waits worth making: a few levels past the evolution level
+      const wait = m.lm.filter(([lv, i]) => lv >= n && lv <= n + 8 && good(i) && (at(y, i) == null || at(y, i) > lv))
+        .slice(0, 2).map(([lv, i]) => `Wait until Lv ${lv} to learn ${data.moves[i][0]} earlier${at(y, i) ? ` (${y.n} learns it at Lv ${at(y, i)})` : ` (${y.n} never learns it by level)`}.`);
+      reasons.push(...wait);
+      if (!wait.length) reasons.push(`Nothing is lost by evolving at Lv ${n}.`);
+    } else {
+      // moves it can reach soon in this form (within 15 levels of becoming it, or of being met)
+      const since = (/^Lv (\d+)/.exec((m.m || [['']])[0][0]) || [])[1] || firstMet(data, m).lv || 1;
+      const lost = m.lm.filter(([lv, i]) => lv > 1 && lv <= +since + 15 && good(i) && at(y, i) == null).slice(-2)
+        .map(([lv, i]) => `${data.moves[i][0]} (Lv ${lv})`);
+      reasons.push(lost.length ? `${y.n} stops learning moves by level after evolving: learn ${list(lost)} first.` : `${y.n} keeps learning its moves by level, so evolve whenever you like.`);
+    }
+    reasons.push(`Base total ${total(m)} → ${total(y)}.`);
+    if (kids.length > 1) reasons.push(`It can also become ${list(kids.slice(1).map(k => `${k.n} (${(k.m || [['', '?']])[0][1]})`))}.`);
+    return { kind: 'evolve', reasons, decision: byLevel ? `${m.n} evolves at Lv ${byLevel[1]} into ${y.n}` : `${m.n} evolves into ${y.n}: ${how[1]}` };
+  }
+
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
@@ -480,6 +513,6 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, moveFor, howLearns, catchMon, rareAt, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, moveFor, howLearns, catchMon, rareAt, evolve, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;

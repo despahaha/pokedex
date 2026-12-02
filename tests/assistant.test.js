@@ -434,6 +434,18 @@ test('rare on Route 6', () => {
   assert.ok(!a.decision.includes('Audino'));
 });
 
+test('evolve: Drilbur should wait for Earthquake; Lampent learns before the stone', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const d = Advise.evolve(W, { mon: id('Drilbur') });
+  assert.strictEqual(d.kind, 'evolve');
+  assert.strictEqual(d.decision, 'Drilbur evolves at Lv 31 into Excadrill');
+  assert.ok(d.reasons.some(r => r.includes('Lv 33') && r.includes('Earthquake')), JSON.stringify(d.reasons));
+  const l = Advise.evolve(W, { mon: id('Lampent') });
+  assert.strictEqual(l.decision, 'Lampent evolves into Chandelure: Use Dusk Stone');
+  assert.ok(l.reasons.some(r => /stops learning moves by level/.test(r)), JSON.stringify(l.reasons));
+  assert.strictEqual(Advise.evolve(W, { mon: id('Haxorus') }).decision, "Haxorus doesn't evolve");
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
