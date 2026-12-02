@@ -299,6 +299,25 @@ test('summary screen: blurred type labels are not taken for another game\'s move
   assert.strictEqual(Read.guessMons(W, r.moves, { team: [id('Sigilyph'), id('Fraxure')], lines: SUMMARY })[0], id('Fraxure'));
 });
 
+let Understand = null;
+try { Understand = require('../src/assistant/understand.js'); } catch (e) { Understand = new Proxy({}, { get: () => { throw new Error('src/assistant/understand.js missing'); } }); }
+test('names: typos, aliases, pronouns, other games', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  assert.deepStrictEqual(Understand.names(W, 'Should i replace wirh krookodile').mons, [id('Krookodile')]);
+  assert.strictEqual(Understand.names(W, 'where to find a larvesta').mon, id('Larvesta'));
+  assert.strictEqual(Understand.names(W, 'cá chép lv mấy tiến hóa').mon, id('Magikarp'));
+  assert.strictEqual(Understand.names(W, 'ca chep lv may tien hoa').mon, id('Magikarp'));
+  assert.strictEqual(Understand.names(W, 'what should it hold', { lastMon: id('Fraxure') }).mon, id('Fraxure'));
+  assert.deepStrictEqual(Understand.names(W, 'where to catch greninja').notInGame, ['Greninja']);
+  assert.strictEqual(W.bosses[Understand.names(W, 'is my team ready for iris').boss][1], 'Iris');
+  assert.strictEqual(W.bosses[Understand.names(W, 'build đội hình đánh tứ thiên vương').boss][2], 'Elite Four 1');
+  assert.strictEqual(W.types[Understand.names(W, 'không có hệ đá thì đấm sao được hệ điện').type], 'Rock');
+  assert.strictEqual(W.moves[Understand.names(W, 'should fraxure forget false swipe').move][0], 'False Swipe');
+  assert.strictEqual(W.locs[Understand.names(W, 'con hiếm ở route 6').place], 'Route 6');
+  assert.strictEqual(Understand.names(W, 'rate my team').myTeam, true);
+  assert.strictEqual(Understand.fold('Bắt Krookodile ở đâu?'), 'bat krookodile o dau');
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');

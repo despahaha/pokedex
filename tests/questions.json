@@ -1,0 +1,153 @@
+[
+ {
+  "q": "Look thourgh my team rate if i shou",
+  "kind": "team_rate"
+ },
+ {
+  "q": "Rate my team and should i replace one with krookodile",
+  "kind": "team_fit",
+  "mon": "Krookodile"
+ },
+ {
+  "q": "Should i replace wirh krookodile",
+  "kind": "team_fit",
+  "mon": "Krookodile"
+ },
+ {
+  "q": "what should sigilyph hold",
+  "kind": "item",
+  "mon": "Sigilyph"
+ },
+ {
+  "q": "best item for emboar?",
+  "kind": "item",
+  "mon": "Emboar"
+ },
+ {
+  "q": "is my team ready for iris",
+  "kind": "boss",
+  "boss": "Iris"
+ },
+ {
+  "q": "can my team beat brycen",
+  "kind": "boss",
+  "boss": "Brycen"
+ },
+ {
+  "q": "where can i catch krookodile",
+  "kind": "catch",
+  "mon": "Krookodile"
+ },
+ {
+  "q": "where to find a larvesta",
+  "kind": "catch",
+  "mon": "Larvesta"
+ },
+ {
+  "q": "when does fraxure evolve",
+  "kind": "evolve",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "what level does eelektrik evolve",
+  "kind": "evolve",
+  "mon": "Eelektrik"
+ },
+ {
+  "q": "how do i evolve sandile",
+  "kind": "evolve",
+  "mon": "Sandile"
+ },
+ {
+  "q": "what is seismitoad weak to",
+  "kind": "matchup",
+  "mon": "Seismitoad"
+ },
+ {
+  "q": "what is good against dragon types",
+  "kind": "matchup",
+  "type": "Dragon"
+ },
+ {
+  "q": "what pokemon does iris use",
+  "kind": "boss",
+  "boss": "Iris"
+ },
+ {
+  "q": "how do i beat the ghost elite four",
+  "kind": "boss",
+  "boss": "Shauntal"
+ },
+ {
+  "q": "what level does fraxure learn outrage",
+  "kind": "info",
+  "mon": "Fraxure",
+  "move": "Outrage"
+ },
+ {
+  "q": "what moves will conkeldurr learn later",
+  "kind": "info",
+  "mon": "Conkeldurr"
+ },
+ {
+  "q": "should fraxure forget false swipe",
+  "kind": "move",
+  "mon": "Fraxure",
+  "move": "False Swipe"
+ },
+ {
+  "q": "should emboar learn flare blitz",
+  "kind": "move",
+  "mon": "Emboar",
+  "move": "Flare Blitz"
+ },
+ {
+  "q": "what are sigilyphs stats",
+  "kind": "info",
+  "mon": "Sigilyph"
+ },
+ {
+  "q": "what ability does eelektross have",
+  "kind": "info",
+  "mon": "Eelektross"
+ },
+ {
+  "q": "should i swap sigilyph for a water type",
+  "kind": "team_fit",
+  "type": "Water"
+ },
+ {
+  "q": "who should i add to beat brycen",
+  "kind": "team_fit",
+  "boss": "Brycen"
+ },
+ {
+  "q": "is volcarona worth using",
+  "kind": "worth",
+  "mon": "Volcarona"
+ },
+ {
+  "q": "what time is it in unova",
+  "kind": "other"
+ },
+ {
+  "q": "Fraxure nên cầm item gì",
+  "kind": "item",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "đội của tôi đánh được Iris không",
+  "kind": "boss",
+  "boss": "Iris"
+ },
+ {
+  "q": "bắt Krookodile ở đâu",
+  "kind": "catch",
+  "mon": "Krookodile"
+ },
+ {
+  "q": "Seismitoad yếu hệ gì",
+  "kind": "matchup",
+  "mon": "Seismitoad"
+ }
+]
