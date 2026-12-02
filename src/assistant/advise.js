@@ -275,6 +275,74 @@ const Advise = (() => {
     return { kind: 'team_fit', decision: `Keep your team: ${x.n} isn't better than anyone`, reasons, swapOut: null, swapIn: null };
   }
 
+  /* The form it ends up as, following the first evolution each time, with the steps to get there. */
+  function finalForm(data, m) {
+    const steps = [];
+    let cur = m;
+    for (let k = 0; k < 3; k++) {
+      const next = data.mons.find(x => x.f === cur.i);
+      if (!next) break;
+      steps.push([next, (next.m || [['', '']])[0]]);
+      cur = next;
+    }
+    return { form: cur, steps };
+  }
+  const total = m => m.s.reduce((a, c) => a + c, 0);
+  /* the form of its line met earliest in the wild (itself or an earlier form) and that level, or nulls */
+  function firstMet(data, m) {
+    let lv = null, who = null;
+    for (let p = m, k = 0; p && k < 3; p = p.f && byId(data, p.f), k++)
+      if (p.e && p.e.length) { const l = Math.min(...p.e.map(r => r[2] || 99)); if (lv == null || l <= lv) { lv = l; who = p; } }
+    return { lv, who };
+  }
+  /* Is X worth training: availability, typing against the bosses still ahead, stats, Speed, and its best attack of its
+     own type and when it comes — the in-game criteria experienced players use. */
+  function worthScore(data, m, boss) {
+    const T = data.types, { form, steps } = finalForm(data, m), { atk, spa, spe } = statSlots(data);
+    const ahead = data.bosses.map((b, i) => i).filter(i => i >= boss && !/post-game|rematch/i.test(data.bosses[i][0] + data.bosses[i][2]));
+    const mains = ahead.map(i => [i, readyFor(data, [form], i).main]);
+    const helps = mains.filter(([, t]) => mult(data, form.t, [t]) >= 2).map(([i]) => data.bosses[i][1]);
+    const fears = mains.filter(([, t]) => mult(data, [t], form.t) >= 2).map(([i]) => data.bosses[i][1]);
+    // available now if it is met at about the level of the boss ahead; met far above it means a later area
+    const { lv: met, who: metAs } = firstMet(data, m), here = aceLevel(data.bosses[boss] || data.bosses[data.bosses.length - 1]);
+    const ahead2 = data.bosses[nextBosses(data, boss, 3).pop()] || data.bosses[boss];
+    const now = met != null && met <= here + 2, soon = met != null && !now && met <= aceLevel(ahead2) + 2;
+    const own = [...form.lm, ...(m.lm || [])].filter(([, i]) => data.moves[i][2] > 1 && form.t.includes(data.moves[i][1]) && data.moves[i][3] >= 70)
+      .sort((x, y) => x[0] - y[0])[0];
+    const better = Math.max(form.s[atk], form.s[spa]);
+    let score = 0;
+    score += now ? 2 : soon ? 1 : 0;
+    score += Math.max(-2, Math.min(3, helps.length - fears.length));
+    score += total(form) >= 500 ? 2 : total(form) >= 440 ? 1 : 0;
+    score += form.s[spe] >= 90 ? 1 : form.s[spe] < 50 ? -1 : 0;
+    score += better >= 100 ? 1 : better < 60 ? -2 : 0;          // it has to be able to hit hard
+    score += own && own[0] <= 40 ? 1 : 0;
+    const reasons = [];
+    const how = steps.map(([, h]) => /^Lv /.test(h[0]) ? h[0] : h[1]);
+    reasons.push(steps.length ? `Becomes ${form.n} (${how.length > 1 ? 'evolves at ' + list(how) : /^Lv /.test(how[0]) ? 'at ' + how[0] : how[0]}): base total ${total(form)}, Speed ${form.s[spe]}.`
+      : `Base total ${total(form)}, Speed ${form.s[spe]}.`);
+    if (helps.length) reasons.push(`Hits ${list(helps.slice(0, 4))}${helps.length > 4 ? ` and ${helps.length - 4} more` : ''} hard.`);
+    if (fears.length) reasons.push(`Struggles against ${list(fears.slice(0, 3))}.`);
+    const src = metAs || m;
+    reasons.push(`${src.n} ${whereFrom(data, src)}${now ? ', so it can help right away' : met != null && !soon ? ' — that is later in the game than where you are' : ''}.`);
+    if (own) reasons.push(`Its strong ${T[data.moves[own[1]][1]]} move ${data.moves[own[1]][0]} comes at Lv ${own[0]}.`);
+    return { score, reasons, form };
+  }
+  function worth(data, { mon, other = null, boss = 0 }) {
+    const m = byId(data, mon);
+    if (!m) return { kind: 'worth', decision: 'Pokémon not found', reasons: [], verdict: 'skip' };
+    const a = worthScore(data, m, Math.max(0, boss));
+    if (other != null && byId(data, other)) {
+      const o = byId(data, other), b = worthScore(data, o, Math.max(0, boss));
+      const [win, lose, wa, wb] = a.score >= b.score ? [m, o, a, b] : [o, m, b, a];
+      return { kind: 'worth', decision: `${win.n} over ${lose.n}`, verdict: a.score >= b.score ? 'good' : 'ok',
+        reasons: [`${win.n}: ${wa.reasons[0]}`, `${lose.n}: ${wb.reasons[0]}`, ...wa.reasons.slice(1, 3).map(r => `${win.n}: ${r}`)] };
+    }
+    const verdict = a.score >= 5 ? 'good' : a.score >= 3 ? 'ok' : 'skip';
+    return { kind: 'worth', verdict, reasons: a.reasons.slice(0, 5),
+      decision: verdict === 'good' ? `Worth training: ${m.n}` : verdict === 'ok' ? `OK: ${m.n}` : `Skip ${m.n}` };
+  }
+
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
@@ -342,6 +410,6 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;

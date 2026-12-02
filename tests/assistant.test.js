@@ -381,6 +381,25 @@ test('team fit without a name suggests a Pokémon, as before', () => {
   assert.ok(/^Swap /.test(a.decision), a.decision);
 });
 
+test('worth: Drilbur is worth training in White', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const a = Advise.worth(W, { mon: id('Drilbur'), boss: 3 });
+  assert.strictEqual(a.kind, 'worth');
+  assert.strictEqual(a.verdict, 'good', JSON.stringify(a));
+  assert.strictEqual(a.decision, 'Worth training: Drilbur');
+  assert.ok(a.reasons.some(r => /Excadrill/.test(r) && /Lv 31/.test(r)));
+});
+test('worth: Swanna vs Swoobat picks one with a reason', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const a = Advise.worth(W, { mon: id('Swanna'), other: id('Swoobat'), boss: 7 });
+  assert.ok(/^(Swanna over Swoobat|Swoobat over Swanna)$/.test(a.decision), a.decision);
+  assert.ok(a.reasons.length >= 2);
+});
+test('worth: a late, slow Pokémon is not "good"', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  assert.notStrictEqual(Advise.worth(W, { mon: id('Shuckle'), boss: 9 }).verdict, 'good');
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
