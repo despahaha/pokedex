@@ -343,6 +343,40 @@ const Advise = (() => {
       decision: verdict === 'good' ? `Worth training: ${m.n}` : verdict === 'ok' ? `OK: ${m.n}` : `Skip ${m.n}` };
   }
 
+  /* How this Pokémon learns a move: its own level-up list, an earlier form's (it may already know it), or a TM/HM. */
+  function howLearns(data, m, idx) {
+    const own = m.lm.find(([, i]) => i === idx);
+    if (own) return own[0] > 1 ? `learns it at Lv ${own[0]}` : 'knows it from the start';
+    const bits = BigInt('0x' + (m.tm || '0'));
+    const tm = data.tms.findIndex(([, i], k) => i === idx && (bits >> BigInt(k) & 1n));
+    if (tm >= 0) return `learns it from ${data.tms[tm][0]}`;
+    for (let p = m.f && byId(data, m.f), k = 0; p && k < 3; p = p.f && byId(data, p.f), k++) {
+      const l = p.lm.find(([, i]) => i === idx);
+      if (l) return `can learn it as ${p.n} at Lv ${l[0]}`;
+    }
+    return null;
+  }
+  /* Should X learn move M (typed, no photo): M against X's best attack of its own level-up moves. */
+  function moveFor(data, { mon, move, boss = -1 }) {
+    const m = byId(data, mon), mv = data.moves[move];
+    if (!m || !mv) return { kind: 'move', decision: 'Pokémon or move not found', reasons: [], good: false };
+    const how = howLearns(data, m, move);
+    if (!how) return { kind: 'move', good: false, decision: `${m.n} can't learn ${mv[0]} in ${data.name}`,
+      reasons: [`It isn't in ${m.n}'s level-up moves or ${data.name}'s TMs for it.`] };
+    const ace = boss >= 0 ? bossAce(data, boss) : null;
+    const ctx = { ace, boss, strongest: 0 };
+    // compare with what it can have by now: level-up attacks up to the boss ahead (or up to this move's level)
+    const ownLv = (m.lm.find(([, i]) => i === move) || [100])[0];
+    const cap = boss >= 0 ? aceLevel(data.bosses[boss]) + 2 : ownLv;
+    const attacks = [...new Set([...m.lm.filter(([lv]) => lv <= cap).map(([, i]) => i), move])].filter(i => data.moves[i][2] > 1);
+    ctx.strongest = Math.max(40, ...attacks.map(i => scoreMove(data, m, i, ctx)));
+    const score = scoreMove(data, m, move, ctx);
+    const good = score >= ctx.strongest * 0.7;
+    const reasons = [why(data, m, move, ctx) + '.', `${m.n} ${how}.`];
+    reasons.push('Send a photo of its moves with + to see which one to replace.');
+    return { kind: 'move', good, reasons, decision: good ? `${mv[0]} is a good move for ${m.n}` : `${mv[0]} isn't worth a slot on ${m.n}` };
+  }
+
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
@@ -410,6 +444,6 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, moveFor, howLearns, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;

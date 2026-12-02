@@ -400,6 +400,22 @@ test('worth: a late, slow Pokémon is not "good"', () => {
   assert.notStrictEqual(Advise.worth(W, { mon: id('Shuckle'), boss: 9 }).verdict, 'good');
 });
 
+test('move typed: Dragon Dance for Fraxure is good; Fraxure can\'t learn Surf', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const a = Advise.moveFor(W, { mon: id('Fraxure'), move: mv(W, 'Dragon Dance') });
+  assert.strictEqual(a.kind, 'move');
+  assert.strictEqual(a.good, true);
+  assert.strictEqual(a.decision, 'Dragon Dance is a good move for Fraxure');
+  assert.ok(a.reasons.some(r => /Lv \d+/.test(r)), 'says how it learns it');
+  assert.strictEqual(Advise.moveFor(W, { mon: id('Fraxure'), move: mv(W, 'Surf') }).decision, "Fraxure can't learn Surf in White");
+});
+test('move typed: a weak off-type move for a strong attacker', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const a = Advise.moveFor(W, { mon: id('Emboar'), move: mv(W, 'Tail Whip') });
+  assert.strictEqual(a.good, false);
+  assert.strictEqual(a.decision, "Tail Whip isn't worth a slot on Emboar");
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
