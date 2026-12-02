@@ -403,6 +403,10 @@ def build_game(g):
     items = [] if g.get('no_items') else [[it['name'], it['kind'], tindex.get(it.get('type'), -1), it['text']] for it in ITEMS
              if it['since'] <= gen and (it['kind'] != 'boost' or it['type'] in tindex)]
 
+    # every other move name in the series, so the photo reader can tell "a move from another game" from a misread
+    in_game_moves = {m[0] for m in MOVES}
+    other_moves = sorted({n for n in MOVE_NAME.values() if n not in in_game_moves})
+
     sprites = (SPRITE_BASE + g['sprites'] + '/') if g['sprites'] else SPRITE_BASE
     return {
         'key': key, 'name': VERSION_NAME[version['id']], 'gen': gen, 'region': region,
@@ -411,7 +415,7 @@ def build_game(g):
         'sprite': sprites, 'shiny': (sprites + 'shiny/') if gen >= 2 else '', 'fallback': SPRITE_BASE,
         'smooth': g['sprites'].startswith('other/'),   # 3D renders, not pixel art: draw them smoothly
         'mons': mons, 'locs': locs, 'meths': meths, 'moves': MOVES, 'tms': TMS, 'abil': ABIL, 'egg': EGG, 'growth': GROWTH,
-        'bosses': bosses, 'items': items, 'siblings': [VERSION_NAME[s['id']] for s in siblings],
+        'bosses': bosses, 'items': items, 'otherMoves': other_moves, 'siblings': [VERSION_NAME[s['id']] for s in siblings],
     }
 
 

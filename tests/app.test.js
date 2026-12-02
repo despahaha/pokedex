@@ -669,6 +669,18 @@ test('Ask: an empty thread shows no instructions; the input holds an example', a
   await ctx.close();
 });
 
+test('Ask: a summary-screen photo gives advice for the team member who knows those moves', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', 'party:white': '[561,534,537,500,604,611]' } });
+  await page.click('#tab-ask');
+  await page.waitForSelector('body.asking');
+  await photo(page, ['Pokémon of same gender.', 'WAUUI Dragon Pulse', 'PP 10/10', 'NORMAU False Swipe', 'PP 40/40', 'DRAGON Dragon Claw', 'PP 15/15', 'Item', 'Lucky Egg']);
+  assert.strictEqual(await lastCard(page).locator('.ask-pick').count(), 0, (await lastCard(page).textContent()));
+  assert.strictEqual(await lastCard(page).locator('.ask-chips [data-mon][aria-pressed="true"]').textContent(), 'Fraxure');
+  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Weakest move: '));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

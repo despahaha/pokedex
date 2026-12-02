@@ -103,8 +103,9 @@ async function askPhoto(file) {
   const p = Read.partyScreen(DATA, lines);
   if (all.length < 3 && p.mons.length + p.nicknames.length >= 3) return askPush(partyEntry(p));
   // names this game doesn't have, or a move screen where little matched: probably another game's photo
-  if (screen && (r.unknown.length || all.length < 3))
-    return askPush({ kind: 'pick', games: true, text: `Some of these moves don't match ${DATA.name}. Check the game, or fix the moves below:`, moves: r.moves, newMove: r.newMove, mon: [...party][0] });
+  if (r.foreign.length || (screen && all.length < 3))
+    return askPush({ kind: 'pick', games: true, moves: r.moves, newMove: r.newMove, mon: (all.length ? Read.guessMons(DATA, all, { team: [...party], lines })[0] : null) ?? [...party][0],
+      text: `Some of these moves don't match ${DATA.name}${r.foreign.length ? ` (${r.foreign.slice(0, 3).join(', ')} ${r.foreign.length > 1 ? 'are' : 'is'} not in this game)` : ''}. Check the game, or fix the moves below:` });
   // a menu, a blurry photo, or only the new move: too little to advise on
   if (all.length < 3) return pickFrom(all.length ? 'I could only read part of this screen. Fill in the rest:' : 'I couldn’t read any moves in this photo. Pick the Pokémon and its moves instead:');
   const cands = Read.guessMons(DATA, all, { team: [...party], lines });

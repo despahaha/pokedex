@@ -34,39 +34,30 @@ const Read = (() => {
   }
   const namesIn = (line, names, slack) => hitsIn(line, names, slack).map(h => h.idx);
 
-  /* words of four or more letters in a line that no matched name covers */
-  function leftover(line, hits) {
-    const letters = [];
-    [...line].forEach((ch, i) => { if (/[a-z]/i.test(ch)) letters.push(i); });
-    const covered = new Set();
-    for (const h of hits) for (let j = Math.max(0, h.from); j < h.to; j++) covered.add(letters[j]);
-    return [...line].map((ch, i) => covered.has(i) ? ' ' : ch).join('').toLowerCase().split(/[^a-z]+/).filter(w => w.length >= 4);
-  }
-
-  /* The move-replace screen (four moves plus the new one) or a move list (four moves). `unknown` holds words left
-     over in a line of move names: a move this game doesn't have, so the photo is likely from another game. */
+  /* The move-replace screen (four moves plus the new one) or a move list (four moves). Every line is also checked
+     against the moves this game lacks (data.otherMoves): `foreign` lists those found, so a photo from another game is
+     told apart from a misread, and "Night Slash" is never shortened to "Slash". */
   function moveScreen(data, lines) {
-    const moveNames = data.moves.map(m => m[0]);
-    const skip = new Set(data.types.map(t => t.toLowerCase()));
-    const moves = [], unknown = [];
+    const own = data.moves.length, allNames = [...data.moves.map(m => m[0]), ...(data.otherMoves || [])];
+    const moves = [], foreign = [];
     let newMove = -1;
     for (const line of lines) {
-      const hits = hitsIn(line, moveNames);
+      const hits = hitsIn(line, allNames);
       // "…replaced with Dragon Dance?": the name after the words is the new move (not a move called Withdraw)
       const cue = /replace|\bwith\b/i.exec(line);
       const after = cue ? norm(line.slice(0, cue.index + cue[0].length)).length - 1 : Infinity;
       for (const h of hits) {
-        if (h.from >= after) newMove = h.idx;
+        if (h.idx >= own) { if (!foreign.includes(allNames[h.idx])) foreign.push(allNames[h.idx]); }
+        else if (h.from >= after) newMove = h.idx;
         else if (!moves.includes(h.idx)) moves.push(h.idx);
       }
-      if (hits.length && !cue) unknown.push(...leftover(line, hits).filter(w => !skip.has(w)));
     }
     if (newMove >= 0) {
       const at = moves.indexOf(newMove);
       if (at >= 0) moves.splice(at, 1);          // the new move's own box, below the four
     } else if (moves.length === 5) newMove = moves.pop();
     const kind = newMove >= 0 ? 'replace' : moves.length ? 'list' : 'none';
-    return { moves, newMove, kind, unknown };
+    return { moves, newMove, kind, foreign };
   }
 
   /* The party screen: Pokémon names (a line that is mostly one name), nicknames (a short word that is no name), and

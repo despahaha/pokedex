@@ -121,7 +121,7 @@ test('a move list of four', () => {
   assert.strictEqual(r.moves.length, 4);
 });
 test('nothing readable', () => {
-  assert.deepStrictEqual(Read.moveScreen(load('white'), ['PP 10/10', 'qwzx']), { moves: [], newMove: -1, kind: 'none', unknown: [] });
+  assert.deepStrictEqual(Read.moveScreen(load('white'), ['PP 10/10', 'qwzx']), { moves: [], newMove: -1, kind: 'none', foreign: [] });
   assert.strictEqual(Read.looksLikeMoveScreen(['qwzx']), false);
   assert.strictEqual(Read.looksLikeMoveScreen(B), true);
 });
@@ -244,12 +244,13 @@ test('review: a move named "Withdraw" is not taken for the new move', () => {
   assert.strictEqual(f.newMove, -1);
   assert.strictEqual(f.moves.length, 4);
 });
-test('review: words left over in a move line mean the photo is from another game', () => {
+test('review: a move this game lacks means the photo is from another game', () => {
   const F = load('firered');
   const r = Read.moveScreen(F, ['Should a move be deleted and', 'replaced with Dragon Dance?', 'Night Slash Dragon Claw', 'DARK PP15/15 DRAGON PP15/15', 'Scary Face X-Scissor', 'NORMAL PP10/10 BUG PP15/15', 'Dragon Dance']);
-  assert.ok(r.unknown.includes('night') && r.unknown.includes('scissor'), JSON.stringify(r.unknown));
-  assert.deepStrictEqual(Read.moveScreen(load('white'), A).unknown, []);
-  assert.deepStrictEqual(Read.moveScreen(load('white'), B).unknown, []);
+  assert.deepStrictEqual(r.foreign, ['Night Slash', 'X-Scissor']);
+  assert.ok(!names(F, r.moves).includes('Slash'), 'Night Slash is not read as Slash');
+  assert.deepStrictEqual(Read.moveScreen(load('white'), A).foreign, []);
+  assert.deepStrictEqual(Read.moveScreen(load('white'), B).foreign, []);
 });
 test('review: an evolved Pokémon keeps the moves of its earlier forms', () => {
   const W = load('white'), raichu = W.mons.find(m => m.n === 'Raichu');
@@ -285,6 +286,17 @@ test('party screen: names, nicknames and the levels that could be read', () => {
 test('next boss counts a boss whose strongest Pokémon matches the team\'s level', () => {
   const W = load('white');
   assert.strictEqual(W.bosses[Advise.nextBoss(W, { levels: [35, 38, 40, 43] })][1], 'Iris');
+});
+
+/* the summary screen as the phone read it: a blurred type label in front of each move name */
+const SUMMARY = ['Pokémon of same gender.', 'Dragon Dance', 'PP 20/20', 'WAUUI Dragon Pulse', 'PP 10/10', 'NORMAU False Swipe', 'PP 40/40', 'DRAGON Dragon Claw', 'PP 15/15', 'Item', 'Lucky Egg'];
+test('summary screen: blurred type labels are not taken for another game\'s moves', () => {
+  const W = load('white'), r = Read.moveScreen(W, SUMMARY);
+  assert.deepStrictEqual(names(W, r.moves), ['Dragon Dance', 'Dragon Pulse', 'False Swipe', 'Dragon Claw']);
+  assert.strictEqual(r.kind, 'list');
+  assert.deepStrictEqual(r.foreign, []);
+  const id = n => W.mons.find(m => m.n === n).i;
+  assert.strictEqual(Read.guessMons(W, r.moves, { team: [id('Sigilyph'), id('Fraxure')], lines: SUMMARY })[0], id('Fraxure'));
 });
 
 /* the service worker, run with a stand-in for the browser's caches */
