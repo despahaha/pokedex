@@ -401,7 +401,15 @@ test('vi: Krookodile for the owner\'s team, per boss, where to get it now', () =
   assert.ok(a.reasons.some(r => r.startsWith('📍 Bắt ở:') && /Krokorok/.test(r) && /Relic Castle/.test(r) && /Lv 40/.test(r)), JSON.stringify(a.reasons));
   assert.ok(a.reasons.some(r => r.startsWith('💡 Mẹo:') && /Seismitoad/.test(r) && /Đất/.test(r)), JSON.stringify(a.reasons));
   assert.ok(!a.reasons.some(r => /^(It|Nó) /.test(r)));
-  assert.ok(a.reasons.length <= 4);
+  assert.ok(a.reasons.length <= 5);
+  assert.ok(a.reasons.filter(r => /^(👍|⚠️|📍|💡) /.test(r)).length <= 4);
+  // tidy: one idea per line, no repeated words
+  assert.ok(!/kém/.test(a.reasons.find(r => r.startsWith('👍'))), 'the 👍 line holds only strengths');
+  assert.ok(a.reasons.includes('Sigilyph là con đấu kém nhất đội trước Brycen, Iris và Shauntal.'), JSON.stringify(a.reasons));
+  assert.ok(a.reasons.includes('⚠️ Cẩn thận: Brycen (hệ Băng) và Jellicent của Shauntal (hệ Nước) đánh Krookodile gấp đôi'), JSON.stringify(a.reasons));
+  const h = Advise.teamFit(W, { team, boss: 8, mon: id('Haxorus'), out: id('Fraxure') }).reasons;
+  assert.ok(!h.some(r => /không đánh gấp đôi con nào/.test(r)), 'Haxorus does hit Iris: never say it hits nothing');
+  assert.ok(!h.some(r => r.startsWith('👍') && /Iris/.test(r)) && h.some(r => r.startsWith('⚠️') && /Rồng đấu Rồng/.test(r)), 'Iris said once, under ⚠️');
   const src = Advise.sourceNear(W, id('Krookodile'), 8);
   assert.strictEqual(src.form.n, 'Krokorok');
   assert.strictEqual(W.locs[src.row[0]], 'Relic Castle');

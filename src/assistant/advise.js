@@ -296,26 +296,29 @@ const Advise = (() => {
       const scary = fs.filter(f => mult(data, f.t, x.t) >= 2);
       return { name: data.bosses[i][1], hit: fs.filter(f => mult(data, x.t, f.t) >= 2).length, scary, all: fs.length, mirror: mirrorOf(data, x, scary) };
     });
-    const strong = per.filter(p => p.hit).sort((a, b) => b.hit - a.hit);
+    const strong = per.filter(p => p.hit && !(p.scary.length && p.mirror.length)).sort((a, b) => b.hit - a.hit);   // Dragon vs Dragon is said once, under ⚠️
     const fearTypes = f => [...new Set(f.t.filter(t => data.chart[t] && x.t.reduce((p, d) => p * data.chart[t][d] / 100, 1) >= 2).map(t => T[t]))];
-    const fear = per.filter(p => p.scary.length).map(p => {
-      if (p.hit && p.mirror.length) return `${p.name}: ${mirrorText(p.mirror[0])}`;
+    // the threats listed once, then "đánh X gấp đôi" once; Dragon against Dragon explained after them
+    const scared = per.filter(p => p.scary.length), mirrors = scared.filter(p => p.hit && p.mirror.length);
+    const threats = scared.filter(p => !mirrors.includes(p)).map(p => {
       const ts = [...new Set(p.scary.flatMap(fearTypes))];
-      return (p.scary.length * 2 >= p.all ? p.name : `${list(p.scary.map(f => f.n))} của ${p.name}`) + ` (${V.types(ts.length ? ts : p.scary[0].t.map(t => T[t]))}) đánh ${x.n} gấp đôi`;
+      return (p.scary.length * 2 >= p.all ? p.name : `${list(p.scary.map(f => f.n))} của ${p.name}`) + ` (${V.types(ts.length ? ts : p.scary[0].t.map(t => T[t]))})`;
     });
+    const fear = [...(threats.length ? [`${list(threats)} đánh ${x.n} gấp đôi`] : []), ...mirrors.map(p => `${p.name}: ${mirrorText(p.mirror[0])}`)];
     const named = out != null && members.find(p => p.i === out);
     const worst = members.slice().sort((p, q) => score(p) - score(q))[0];
     const vsWho = named || (members.length >= 6 ? worst : null);
     const swap = vsWho && score(x) > score(vsWho) + 0.5;
     const reasons = [];
     const worse = swap ? `${vsWho.n} ${named ? `đấu kém hơn ${x.n}` : 'là con đấu kém nhất đội'} trước ${names}.` : '';
-    reasons.push(strong.length ? V.say('good', list(strong.map(p => `${p.name} (đánh gấp đôi ${p.hit} con)`)) + (worse ? '. ' + worse : ''))
-      : `${x.n} không đánh gấp đôi con nào của ${names}` + (worse ? `, nhưng ${worse}` : '.'));
+    if (strong.length) reasons.push(V.say('good', list(strong.map(p => `${p.name} (đánh gấp đôi ${p.hit} con)`))));
+    else if (!per.some(p => p.hit)) reasons.push(`${x.n} không đánh gấp đôi con nào của ${names}.`);
+    if (worse) reasons.push(worse);
     if (fear.length) reasons.push(V.say('care', fear.join('; ')));
     reasons.push(whereLine(data, x, boss));
     const twin = members.find(p => p.t.some(t => x.t.includes(t)));
     if (twin) reasons.push(V.say('tip', `đội đã có ${twin.n} cùng ${vt(T[twin.t.find(t => x.t.includes(t))])}, nên hai con dễ cùng sợ một số hệ`));
-    const r = reasons.slice(0, 4);
+    const r = reasons.slice(0, 5);
     if (named) return swap ? { kind: 'team_fit', decision: `Nên đổi ${named.n} lấy ${x.n}`, reasons: r, swapOut: named.i, swapIn: x.i }
       : { kind: 'team_fit', decision: `Giữ ${named.n}: ${x.n} không tốt hơn trước ${names}`, reasons: r, swapOut: null, swapIn: null };
     if (members.length < 6) {
