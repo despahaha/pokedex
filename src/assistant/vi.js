@@ -5,6 +5,9 @@ const Vi = (() => {
     Poison: 'Độc', Ground: 'Đất', Flying: 'Bay', Psychic: 'Tâm Linh', Bug: 'Bọ', Rock: 'Đá', Ghost: 'Ma', Dragon: 'Rồng',
     Dark: 'Bóng Tối', Steel: 'Thép', Fairy: 'Tiên' };
   const type = n => TYPES[n] || n;
+  const STATS = { HP: 'HP', Attack: 'Tấn công', Defense: 'Phòng thủ', 'Sp. Atk': 'Tấn công đặc biệt', 'Sp. Def': 'Phòng thủ đặc biệt',
+    Speed: 'Tốc độ', Special: 'Đặc biệt' };
+  const stat = n => STATS[n] || n;
   /* "A, B và C" */
   const list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' và ' + xs[xs.length - 1];
   /* "hệ Băng và Rồng" */
@@ -29,6 +32,6 @@ const Vi = (() => {
       .replace(/female only/, 'chỉ con cái').replace(/male only/, 'chỉ con đực')
       .replace(/random, cannot be chosen/, 'ngẫu nhiên');
   }
-  return { TYPES, type, types, list, attack, speed, LABEL, line, say, method };
+  return { TYPES, type, stat, types, list, attack, speed, LABEL, line, say, method };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Vi;

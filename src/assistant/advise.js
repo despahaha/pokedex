@@ -1,8 +1,10 @@
 /* The assistant's advice: plain functions over one game's data. The app writes every decision and its reasons here;
    the optional chat model never decides anything. Runs in the page (built in by build.py) and in Node tests. */
 const Advise = (() => {
-  const AILMENT = { 1: 'paralyses', 2: 'puts to sleep', 3: 'freezes', 4: 'burns', 5: 'poisons', 6: 'confuses' };
-  const list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+  const V = typeof Vi !== 'undefined' ? Vi : require('./vi.js');
+  const AILMENT = { 1: 'gây tê liệt', 2: 'ru ngủ', 3: 'làm đóng băng', 4: 'gây bỏng', 5: 'gây độc', 6: 'gây rối loạn' };
+  const list = V.list, vt = t => V.types([t]);   // vt: "hệ Điện"
+  const STYLE = { physical: 'vật lý', special: 'đặc biệt' };
 
   /* where Attack, the special stat (Sp. Atk, or Special in Gen I) and Speed sit in this game's stat list */
   function statSlots(data) {
@@ -49,24 +51,24 @@ const Advise = (() => {
   function why(data, mon, idx, ctx) {
     const [name, ty, cls, pw, , , fx = {}] = data.moves[idx];
     const st = style(data, mon), { atk, spa } = statSlots(data);
-    if (fx.k) return `${name} never knocks the foe out, so it is handy while you still want to catch wild Pokémon`;
+    if (fx.k) return `${name} không bao giờ hạ gục đối thủ, tiện khi bạn còn muốn bắt Pokémon hoang dã`;
     if (cls === 1) {
       const up = (fx.s || []).filter(([, c]) => c > 0).map(([i]) => data.stats[i]);
       const down = (fx.s || []).filter(([, c]) => c < 0).map(([i]) => data.stats[i]);
       if (fx.u && up.length) {
         const mine = data.stats[st === 'physical' ? atk : spa];
-        return `${name} raises its own ${list(up)}` + (up.includes(mine) ? `; ${mon.n} is a ${st} attacker, so every hit after it lands harder` : up.includes('Speed') ? ', so it moves first more often' : '');
+        return `${name} tăng ${list(up.map(V.stat))} của chính nó` + (up.includes(mine) ? `; ${mon.n} thiên về đánh ${STYLE[st]}, nên mọi đòn sau đó đều mạnh hơn` : up.includes('Speed') ? ', nên nó ra đòn trước thường hơn' : '');
       }
-      if (down.length) return `${name} only lowers the foe's ${list(down)} and does no damage`;
-      if (fx.a) return `${name} ${AILMENT[fx.a] || 'troubles'} the foe but does no damage`;
-      if (fx.h) return `${name} restores ${fx.h}% of its HP`;
-      return `${name} does no damage`;
+      if (down.length) return `${name} chỉ giảm ${list(down.map(V.stat))} của đối thủ, không gây sát thương`;
+      if (fx.a) return `${name} ${AILMENT[fx.a] || 'gây khó'} đối thủ nhưng không gây sát thương`;
+      if (fx.h) return `${name} hồi ${fx.h}% HP`;
+      return `${name} không gây sát thương`;
     }
     const used = cls === 2 ? 'physical' : 'special';
-    let s = `${name} is a ${data.types[ty]} attack with power ${pw > 1 ? pw : 'that varies'}`;
-    if (mon.t.includes(ty)) s += `, and it matches ${mon.n}'s type for a 1.5× bonus`;
-    if (used !== st && Math.abs(mon.s[atk] - mon.s[spa]) >= 15) s += `, but it is a ${used} move and ${mon.n} is better at ${st} attacks`;
-    if (ctx.ace && hitsHard(data, ty, ctx.ace)) s += `; it hits ${data.bosses[ctx.boss][1]}'s ${ctx.ace.n} super-effectively`;
+    let s = `${name} là chiêu ${vt(data.types[ty])}, sức mạnh ${pw > 1 ? pw : 'không cố định'}`;
+    if (mon.t.includes(ty)) s += `, cùng hệ với ${mon.n} nên mạnh thêm 1,5 lần`;
+    if (used !== st && Math.abs(mon.s[atk] - mon.s[spa]) >= 15) s += `, nhưng là chiêu ${STYLE[used]} trong khi ${mon.n} giỏi đánh ${STYLE[st]} hơn`;
+    if (ctx.ace && hitsHard(data, ty, ctx.ace)) s += `; đánh gấp đôi vào ${ctx.ace.n} của ${data.bosses[ctx.boss][1]}`;
     return s;
   }
 
@@ -74,8 +76,8 @@ const Advise = (() => {
   function moves(data, { mon, moves: current, newMove = -1, team = [], boss = -1 }) {
     const ace = boss >= 0 ? bossAce(data, boss) : null;
     if (!current.length) {   // only the new move was read: nothing to compare it with
-      if (newMove < 0) return { kind: 'moves', decision: 'No moves read', reasons: [], learn: null, forget: -1, keep: -1, later: [] };
-      return { kind: 'moves', decision: `Learn ${data.moves[newMove][0]}`, reasons: [why(data, mon, newMove, { ace, boss, strongest: 0 }) + '.'], learn: true, forget: -1, keep: -1, later: [] };
+      if (newMove < 0) return { kind: 'moves', decision: 'Không đọc được chiêu nào', reasons: [], learn: null, forget: -1, keep: -1, later: [] };
+      return { kind: 'moves', decision: `Học ${data.moves[newMove][0]}`, reasons: [why(data, mon, newMove, { ace, boss, strongest: 0 }) + '.'], learn: true, forget: -1, keep: -1, later: [] };
     }
     const shown = newMove >= 0 ? [...current, newMove] : current.slice();
     const base = { ace, boss, strongest: 0 };
@@ -94,16 +96,16 @@ const Advise = (() => {
     if (newMove >= 0) {
       learn = score.get(newMove) > score.get(worst);
       if (learn) {
-        decision = `Learn ${name(newMove)} · forget ${name(worst)}`;
-        reasons = [say(newMove), say(worst) + ' — the weakest of its moves', best !== worst ? say(best) + ' — keep it' : null];
+        decision = `Học ${name(newMove)} · bỏ ${name(worst)}`;
+        reasons = [say(newMove), say(worst) + ' — chiêu yếu nhất của nó', best !== worst ? say(best) + ' — nên giữ' : null];
       } else {
         forget = -1;
-        decision = `Keep its moves · skip ${name(newMove)}`;
-        reasons = [say(newMove) + ' — less useful than the moves it has', say(best) + ' — keep it'];
+        decision = `Giữ nguyên chiêu · bỏ qua ${name(newMove)}`;
+        reasons = [say(newMove) + ' — kém hơn các chiêu đang có', say(best) + ' — nên giữ'];
       }
     } else {
-      decision = `Weakest move: ${name(worst)}`;
-      reasons = [say(worst) + ' — the weakest of its moves', best !== worst ? say(best) + ' — keep it' : null];
+      decision = `Chiêu yếu nhất: ${name(worst)}`;
+      reasons = [say(worst) + ' — chiêu yếu nhất của nó', best !== worst ? say(best) + ' — nên giữ' : null];
     }
     // the photo shows no level, so count from the highest-level move it does show
     const top = Math.max(0, ...mon.lm.filter(([, i]) => shown.includes(i)).map(([lv]) => lv));
@@ -113,8 +115,8 @@ const Advise = (() => {
 
   /* What should it hold? Two or three items from data.items (only those that exist in this game), best first. */
   function items(data, { mon, moves: known = [] }) {
-    if (!data.items.length) return { kind: 'items', decision: `No held items in ${data.name}`, items: [],
-      reasons: [data.gen === 1 ? `Pokémon cannot hold items in ${data.name}; held items arrived in the next generation.` : `Pokémon cannot hold items in ${data.name}.`] };
+    if (!data.items.length) return { kind: 'items', decision: `Không có item cầm trong ${data.name}`, items: [],
+      reasons: [data.gen === 1 ? `Pokémon không cầm được item trong ${data.name}; item cầm có từ thế hệ sau.` : `Pokémon không cầm được item trong ${data.name}.`] };
     const find = (kind, type = -1) => data.items.find(it => it[1] === kind && (type < 0 || it[2] === type));
     const kids = data.mons.filter(m => m.f === mon.i);
     const { atk, spa, spe } = statSlots(data);
@@ -126,14 +128,14 @@ const Advise = (() => {
       .sort((a, b) => scoreMove(data, mon, b, ctx) - scoreMove(data, mon, a, ctx));
     const boostType = own.length ? data.moves[own[0]][1] : mon.t[0];
     const booster = find('boost', boostType);
-    if (booster) picks.push([booster, own.length ? `${booster[3].replace(/\.$/, '')}, like ${data.moves[own[0]][0]}.` : booster[3]]);
+    if (booster) picks.push([booster, own.length ? `${booster[3].replace(/\.$/, '')}, ví dụ ${data.moves[own[0]][0]}.` : booster[3]]);
     if (kids.length && find('eviolite')) picks.push([find('eviolite'), find('eviolite')[3]]);
     const bulk = mon.s[0] + mon.s[def] + (spd >= 0 ? mon.s[spd] : mon.s[spa]);
     if (mon.s[spe] < 60 && bulk > mon.s[atk] + mon.s[spa] && find('leftovers')) picks.push([find('leftovers'), find('leftovers')[3]]);
     if (kids.some(k => /friendship/i.test(JSON.stringify(k.m || []))) && find('soothe-bell')) picks.push([find('soothe-bell'), find('soothe-bell')[3]]);
     if (find('lucky-egg')) picks.push([find('lucky-egg'), find('lucky-egg')[3]]);
     const top = picks.slice(0, 3);
-    return { kind: 'items', decision: `Hold ${top[0][0][0]}`, items: top.map(p => p[0][0]), reasons: top.map(p => p[1]) };
+    return { kind: 'items', decision: `Cầm ${top[0][0][0]}`, items: top.map(p => p[0][0]), reasons: top.map(p => p[1]) };
   }
 
   /* The boss to prepare for: the owner's choice, else the first boss (story order) whose strongest Pokémon is at or
@@ -511,17 +513,17 @@ const Advise = (() => {
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
-    if (!b) return { kind: 'team', decision: 'No boss to prepare for', reasons: [`${data.name} has no boss list in this app.`], swapOut: null, swapIn: null };
-    if (!members.length) return { kind: 'team', decision: 'Add your team first', reasons: ['Mark your team with ☆ Team on each Pokémon’s page, then ask again.'], swapOut: null, swapIn: null };
+    if (!b) return { kind: 'team', decision: 'Chưa có boss để chuẩn bị', reasons: [`${data.name} chưa có danh sách boss trong app.`], swapOut: null, swapIn: null };
+    if (!members.length) return { kind: 'team', decision: 'Hãy thêm đội trước', reasons: ['Đánh dấu đội bằng nút ☆ Team ở trang từng Pokémon, hoặc gửi ảnh đội bằng nút +, rồi hỏi lại.'], swapOut: null, swapIn: null };
     const foes = b[5].map(([id]) => byId(data, id)).filter(Boolean);
     const main = b[4] >= 0 ? b[4] : (bossAce(data, boss) || foes[0]).t[0];
     const T = data.types;
     const hitsMain = members.filter(m => mult(data, m.t, [main]) >= 2);
     const weakToMain = members.filter(m => mult(data, [main], m.t) >= 2);
     const ready = hitsMain.length > 0 && weakToMain.length * 2 <= members.length;
-    if (ready) return { kind: 'team', decision: `Your team is ready for ${b[1]}`, swapOut: null, swapIn: null,
-      reasons: [`${list(hitsMain.map(m => m.n))} ${hitsMain.length > 1 ? 'hit' : 'hits'} ${T[main]}-type Pokémon super-effectively.`,
-        weakToMain.length ? `Only ${list(weakToMain.map(m => m.n))} ${weakToMain.length > 1 ? 'take' : 'takes'} double damage from ${T[main]} moves.` : `Nobody on your team takes double damage from ${T[main]} moves.`] };
+    if (ready) return { kind: 'team', decision: `Đội đã sẵn sàng gặp ${b[1]}`, swapOut: null, swapIn: null,
+      reasons: [`${list(hitsMain.map(m => m.n))} đánh gấp đôi vào Pokémon ${vt(T[main])}.`,
+        weakToMain.length ? `Chỉ ${list(weakToMain.map(m => m.n))} bị chiêu ${vt(T[main])} đánh gấp đôi.` : `Không ai trong đội bị chiêu ${vt(T[main])} đánh gấp đôi.`] };
     const out = members.slice().sort((x, y) => matchup(data, x, foes) - matchup(data, y, foes))[0];
     const pool = m => !ids.includes(m.i) && !m.x;
     const rank = (x, y) => matchup(data, y, foes) - matchup(data, x, foes) || y.s.reduce((a, c) => a + c, 0) - x.s.reduce((a, c) => a + c, 0) || (y.cr || 0) - (x.cr || 0);
@@ -531,15 +533,15 @@ const Advise = (() => {
     const early = m => m.e && Math.min(...m.e.map(r => r[2])) <= top;
     const fromWild = data.mons.filter(m => pool(m) && early(m)).sort(rank)[0];
     const pick = fromCaught && matchup(data, fromCaught, foes) > matchup(data, out, foes) ? fromCaught : fromWild;
-    if (!pick) return { kind: 'team', decision: `No better choice for ${b[1]}`, reasons: [`Nothing caught or catchable here does better against ${b[1]}.`], swapOut: null, swapIn: null };
+    if (!pick) return { kind: 'team', decision: `Không có lựa chọn tốt hơn cho ${b[1]}`, reasons: [`Không con nào bạn đã bắt, hay bắt được tới lúc này, đấu tốt hơn trước ${b[1]}.`], swapOut: null, swapIn: null };
     const firstSeen = pick.e ? pick.e.slice().sort((x, y) => x[2] - y[2])[0] : null;
-    const where = pick === fromCaught ? `${pick.n} is already in your caught list` : `${pick.n} can be caught at ${data.locs[firstSeen[0]]}`;
+    const where = pick === fromCaught ? `${pick.n} đã có trong danh sách đã bắt` : `${pick.n} bắt được ở ${data.locs[firstSeen[0]]}`;
     const beaten = [...new Set(foes.filter(f => mult(data, pick.t, f.t) >= 2).map(f => f.n))];
     const pickHits = mult(data, pick.t, [main]) >= 2, pickSafe = mult(data, [main], pick.t) < 1;
-    return { kind: 'team', decision: `Swap ${out.n} for ${pick.n}`, swapOut: out.i, swapIn: pick.i, reasons: [
-      `${b[1]} uses ${T[main]}-type Pokémon (${list([...new Set(foes.map(f => f.n))])}), and ${hitsMain.length ? 'your team is mostly weak to them' : 'nobody on your team hits ' + T[main] + ' super-effectively'}.`,
-      `${out.n} fares worst against ${b[1]}'s team${mult(data, [main], out.t) >= 2 ? `: it takes double damage from ${T[main]} moves` : ''}.`,
-      `${pick.n} ${pickHits ? `hits ${T[main]}-type Pokémon super-effectively` : beaten.length ? `hits ${list(beaten)} super-effectively` : 'does well against that team'}${pickSafe ? ` and takes little from ${T[main]} moves` : ''}; ${where}.`] };
+    return { kind: 'team', decision: `Đổi ${out.n} lấy ${pick.n}`, swapOut: out.i, swapIn: pick.i, reasons: [
+      `${b[1]} dùng Pokémon ${vt(T[main])} (${list([...new Set(foes.map(f => f.n))])}), và ${hitsMain.length ? 'đội bạn phần lớn yếu trước chúng' : 'không ai trong đội đánh gấp đôi vào ' + vt(T[main])}.`,
+      `${out.n} đấu kém nhất trước đội của ${b[1]}${mult(data, [main], out.t) >= 2 ? `: bị chiêu ${vt(T[main])} đánh gấp đôi` : ''}.`,
+      `${pick.n} ${pickHits ? `đánh gấp đôi vào Pokémon ${vt(T[main])}` : beaten.length ? `đánh gấp đôi vào ${list(beaten)}` : 'đấu tốt với đội đó'}${pickSafe ? ` và ít bị chiêu ${vt(T[main])} gây sát thương` : ''}; ${where}.`] };
   }
 
   /* Which advisor a typed question is for, and which Pokémon it is about (a name in the text, or "it" = the last one

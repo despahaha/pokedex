@@ -74,30 +74,30 @@ test('photo A: learn Dragon Dance, forget Scary Face', () => {
   assert.strictEqual(a.learn, true);
   assert.strictEqual(W.moves[a.forget][0], 'Scary Face');
   assert.strictEqual(W.moves[a.keep][0], 'Dragon Claw');
-  assert.strictEqual(a.decision, 'Learn Dragon Dance · forget Scary Face');
+  assert.strictEqual(a.decision, 'Học Dragon Dance · bỏ Scary Face');
   assert.ok(a.reasons.length >= 2 && a.reasons.length <= 4);
-  assert.ok(a.reasons.some(r => /Attack/.test(r) && /Speed/.test(r)));
+  assert.ok(a.reasons.some(r => /Tấn công và Tốc độ/.test(r)), JSON.stringify(a.reasons));
 });
 test('photo B: do not learn Taunt', () => {
   const W = load('white'), ids = ['Dragon Dance', 'Slash', 'False Swipe', 'Dragon Claw', 'Taunt'].map(n => mv(W, n));
   const a = Advise.moves(W, { mon: axew(W), moves: ids.slice(0, 4), newMove: ids[4] });
   assert.strictEqual(a.learn, false);
   assert.strictEqual(a.forget, -1);
-  assert.strictEqual(a.decision, 'Keep its moves · skip Taunt');
+  assert.strictEqual(a.decision, 'Giữ nguyên chiêu · bỏ qua Taunt');
 });
 test('a move list alone names the weakest move and what comes later', () => {
   const W = load('white'), ids = ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw'].map(n => mv(W, n));
   const a = Advise.moves(W, { mon: axew(W), moves: ids });
   assert.strictEqual(a.learn, null);
   assert.strictEqual(W.moves[a.forget][0], 'Scary Face');
-  assert.strictEqual(a.decision, 'Weakest move: Scary Face');
+  assert.strictEqual(a.decision, 'Chiêu yếu nhất: Scary Face');
   assert.ok(a.later[0].startsWith('Dragon Dance (Lv'));
 });
 test('before Gen IV a Fire move is special: a physical attacker gains little from it', () => {
   const R = load('red'), mon = R.mons.find(m => m.n === 'Machoke');
   const ids = ['Karate Chop', 'Low Kick', 'Leer', 'Focus Energy'].map(n => mv(R, n));
   const a = Advise.moves(R, { mon, moves: ids, newMove: mv(R, 'Fire Punch') });
-  assert.ok(a.reasons.some(r => /Fire Punch/.test(r) && /special/.test(r)));
+  assert.ok(a.reasons.some(r => /Fire Punch/.test(r) && /đặc biệt/.test(r)));
 });
 test('a move that hits the next boss super-effectively is called out', () => {
   const W = load('white'), mon = W.mons.find(m => m.n === 'Drilbur');
@@ -158,7 +158,7 @@ test('Axew in White: Dragon Fang and Eviolite', () => {
   assert.strictEqual(a.kind, 'items');
   assert.deepStrictEqual(a.items.slice(0, 2).sort(), ['Dragon Fang', 'Eviolite']);
   assert.ok(a.items.length >= 2 && a.items.length <= 3);
-  assert.strictEqual(a.decision, `Hold ${a.items[0]}`);
+  assert.strictEqual(a.decision, `Cầm ${a.items[0]}`);
   assert.strictEqual(a.reasons.length, a.items.length);
 });
 test('a fully evolved Pokémon never gets Eviolite', () => {
@@ -169,7 +169,7 @@ test('a fully evolved Pokémon never gets Eviolite', () => {
 test('Red has no held items', () => {
   const R = load('red'), a = Advise.items(R, { mon: R.mons.find(m => m.n === 'Pikachu') });
   assert.deepStrictEqual(a.items, []);
-  assert.strictEqual(a.decision, 'No held items in Red');
+  assert.strictEqual(a.decision, 'Không có item cầm trong Red');
 });
 test('FireRed: no Eviolite yet', () => {
   const F = load('firered'), a = Advise.items(F, { mon: F.mons.find(m => m.n === 'Charmeleon') });
@@ -195,8 +195,8 @@ test('a team weak to the boss gets a caught Pokémon that beats it', () => {
   assert.strictEqual(a.kind, 'team');
   assert.ok([id('Drilbur'), id('Roggenrola')].includes(a.swapIn));
   assert.ok([id('Tranquill'), id('Dewott'), id('Pidove')].includes(a.swapOut));
-  assert.strictEqual(a.decision, `Swap ${W.mons.find(m => m.i === a.swapOut).n} for ${W.mons.find(m => m.i === a.swapIn).n}`);
-  assert.ok(a.reasons.join(' ').includes('Electric'));
+  assert.strictEqual(a.decision, `Đổi ${W.mons.find(m => m.i === a.swapOut).n} lấy ${W.mons.find(m => m.i === a.swapIn).n}`);
+  assert.ok(a.reasons.join(' ').includes('hệ Điện'));
 });
 test('with nothing useful caught, a catchable Pokémon is suggested', () => {
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
@@ -213,14 +213,14 @@ test('a team that already beats the boss is left alone', () => {
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
   const elesa = W.bosses.findIndex(b => b[1] === 'Elesa');
   const a = Advise.team(W, { team: [id('Excadrill'), id('Krokorok'), id('Palpitoad')], caught: [], boss: elesa });
-  assert.strictEqual(a.decision, 'Your team is ready for Elesa');
+  assert.strictEqual(a.decision, 'Đội đã sẵn sàng gặp Elesa');
   assert.strictEqual(a.swapIn, null);
   assert.strictEqual(a.swapOut, null);
 });
 test('an empty team asks for one', () => {
   const W = load('white'), a = Advise.team(W, { team: [], caught: [], boss: 0 });
   assert.strictEqual(a.swapIn, null);
-  assert.ok(/team/i.test(a.decision));
+  assert.strictEqual(a.decision, 'Hãy thêm đội trước');
 });
 
 test('typed questions go to the right advisor', () => {
@@ -246,7 +246,7 @@ test('review: an empty move list with only a new move does not throw', () => {
   const a = Advise.moves(W, { mon: axew(W), moves: [], newMove: mv(W, 'Dragon Dance') });
   assert.strictEqual(a.learn, true);
   assert.strictEqual(a.forget, -1);
-  assert.strictEqual(a.decision, 'Learn Dragon Dance');
+  assert.strictEqual(a.decision, 'Học Dragon Dance');
 });
 test('review: a move named "Withdraw" is not taken for the new move', () => {
   const W = load('white');
@@ -276,8 +276,8 @@ test('review: Let\'s Go has no held items', () => {
   const G = load('lets-go-pikachu');
   assert.deepStrictEqual(G.items, []);
   const a = Advise.items(G, { mon: G.mons.find(m => m.n === 'Pikachu') });
-  assert.strictEqual(a.decision, `No held items in ${G.name}`);
-  assert.ok(!/next generation/.test(a.reasons[0]));
+  assert.strictEqual(a.decision, `Không có item cầm trong ${G.name}`);
+  assert.ok(!/thế hệ sau/.test(a.reasons[0]));
 });
 test('review: team levels are estimated, and a boss named in the question is used', () => {
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
@@ -398,7 +398,7 @@ test('team fit: a Pokémon already on the team', () => {
 test('team fit without a name suggests a Pokémon, as before', () => {
   const W = load('white'), a = Advise.teamFit(W, { team: [520, 502, 519], caught: [529, 524], boss: 5 });
   assert.strictEqual(a.kind, 'team_fit');
-  assert.ok(/^Swap /.test(a.decision), a.decision);
+  assert.ok(/^Đổi /.test(a.decision), a.decision);
 });
 
 test('worth: Drilbur is worth training in White', () => {

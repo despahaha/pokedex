@@ -410,7 +410,7 @@ test('Ask: a move photo gives the app\'s decision and reasons', async browser =>
   await page.waitForSelector('body.asking #view-ask:not([hidden])');
   assert.ok(await page.isVisible('#ask-plus') && await page.isVisible('#ask-text') && !(await page.isVisible('#q')), 'the composer replaces the search field');
   await photo(page, A_LINES);
-  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Learn Dragon Dance · forget Scary Face');
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
   assert.ok(await lastCard(page).locator('.ask-reasons li').count() >= 2);
   assert.ok(await lastCard(page).locator('.ask-chips [data-mon]').count() >= 2, 'Axew and the other candidates');
   assert.strictEqual(await lastCard(page).locator('.ask-chips [data-mon][aria-pressed="true"]').textContent(), 'Axew');
@@ -427,11 +427,11 @@ test('Ask: follow-up chips give items and team advice for the same Pokémon', as
   let n = await page.locator('#view-ask .ask-card').count();
   await lastCard(page).locator('[data-follow="items"]').click();
   await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
-  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Hold '));
+  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Cầm '));
   n = await page.locator('#view-ask .ask-card').count();
   await page.locator('#view-ask [data-follow="team"]').first().click();
   await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
-  assert.ok(/^(Swap|Your team is ready)/.test(await lastCard(page).locator('.ask-decision').textContent()));
+  assert.ok(/^(Đổi|Đội đã sẵn sàng)/.test(await lastCard(page).locator('.ask-decision').textContent()));
   assert.strictEqual(await lastCard(page).locator('[data-boss]').count(), 1);
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
@@ -458,7 +458,7 @@ test('Ask: an unreadable photo offers pickers', async browser => {
   const n = await page.locator('#view-ask .ask-card').count();
   await pick.locator('[data-pick-go]').click();
   await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
-  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Learn Dragon Dance · forget Scary Face');
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
@@ -480,7 +480,7 @@ test('Ask: a typed question without a Pokémon asks which one', async browser =>
   const n = await page.locator('#view-ask .ask-card').count();
   await lastCard(page).locator('[data-which="610"]').click();
   await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
-  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Hold '));
+  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Cầm '));
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
@@ -595,7 +595,7 @@ test('a failed download leaves Ask working', async browser => {
   assert.strictEqual(await page.locator('#assistant-dl').count(), 1, 'can try the download again');
   await page.click('#tab-ask');
   await photo(page, A_LINES);
-  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Learn Dragon Dance · forget Scary Face');
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
@@ -655,7 +655,7 @@ test('Ask: a party photo reads the team (a nickname filled from the Team list) a
   await photo(page, ['Fraxure', 'Sigilyph', '114114', 'Lu.35 10Er10', 'Eelektross', 'PEPPR', '43 130/130', '.38 13717', 'Seismitoad', 'Conkeldurr', '138/138', '40 1461E', 'ST', 'SE']);
   const card = await lastCard(page).textContent();
   assert.ok(card.includes('Emboar') && card.includes('PEPPR'), card);
-  assert.ok(/^(Swap|Your team is ready)/.test(await lastCard(page).locator('.ask-decision').textContent()));
+  assert.ok(/^(Đổi|Đội đã sẵn sàng)/.test(await lastCard(page).locator('.ask-decision').textContent()));
   assert.ok((await lastCard(page).locator('[data-boss]').textContent()).includes('Iris'));
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
@@ -676,7 +676,7 @@ test('Ask: a summary-screen photo gives advice for the team member who knows tho
   await photo(page, ['Pokémon of same gender.', 'WAUUI Dragon Pulse', 'PP 10/10', 'NORMAU False Swipe', 'PP 40/40', 'DRAGON Dragon Claw', 'PP 15/15', 'Item', 'Lucky Egg']);
   assert.strictEqual(await lastCard(page).locator('.ask-pick').count(), 0, (await lastCard(page).textContent()));
   assert.strictEqual(await lastCard(page).locator('.ask-chips [data-mon][aria-pressed="true"]').textContent(), 'Fraxure');
-  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Weakest move: '));
+  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Chiêu yếu nhất: '));
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
@@ -777,7 +777,7 @@ test('review: a typed move after a photo of the moves uses those moves', async b
   await page.click('#tab-ask');
   await photo(page, A_LINES);
   await typed(page, 'should it learn dragon dance');
-  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Learn Dragon Dance · forget Scary Face');
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
   await ctx.close();
 });
 test('review: "help" offers the kinds of question', async browser => {
