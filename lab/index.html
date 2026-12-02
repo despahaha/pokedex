@@ -80,7 +80,7 @@ img.prev{max-width:100%;border-radius:12px;margin-top:8px}
 <div class="card">
   <h2>4 · Chẩn đoán tự động</h2>
   <p class="sub" style="margin:0">Thử lần lượt 5 mô hình nhỏ (tổng tải ~2,7 GB, nên dùng Wi-Fi, mất khoảng 5–15 phút). Trang có thể tự tải lại vài lần — cứ để yên đến khi bảng hiện "Xong".</p>
-  <div class="row"><button id="diag-go">Bắt đầu</button><button id="diag-stop" class="ghost">Dừng</button><button id="diag-clear" class="ghost">Xoá kết quả</button></div>
+  <div class="row"><button id="diag-go">Lượt 1</button><button id="diag-go2">Lượt 2</button><button id="diag-stop" class="ghost">Dừng</button><button id="diag-clear" class="ghost">Xoá kết quả</button><button id="diag-free" class="ghost">Xoá mô hình đã tải</button></div>
   <div id="diag-s" class="sub" style="margin:0"></div>
   <div id="diag" class="log" style="color:var(--ink)"></div>
 </div>
@@ -204,7 +204,7 @@ function match(lines, d) {
 const EFFECT = {
   'Dragon Dance': 'raises its own Attack and Speed by 1 stage', 'Swords Dance': 'raises its own Attack by 2 stages',
   'Scary Face': "lowers the foe's Speed by 2 stages", 'Leer': "lowers the foe's Defense", 'Growl': "lowers the foe's Attack",
-  'Taunt': 'the foe can only use attacking moves for 3 turns', 'False Swipe': 'always leaves the foe with at least 1 HP (for catching)',
+  'Taunt': 'makes the foe use only attacking moves for 3 turns', 'False Swipe': 'always leaves the foe with at least 1 HP (for catching)',
   'Hone Claws': 'raises its own Attack and accuracy', 'Bite': 'may make the foe flinch',
 };
 function facts(mon, moveIdx, newMove, d) {
@@ -216,24 +216,44 @@ function facts(mon, moveIdx, newMove, d) {
     if (cls > 1) score = Math.round((pw || 40) * (acc || 100) / 100 * (stab ? 1.5 : 1) * ((cls === 2 ? atk : spa) / Math.max(atk, spa)));
     else score = /raises its own/.test(EFFECT[name] || '') ? 90 : 30;
     if (name === 'False Swipe') score = 35;
-    return { i, name, score, line: `- ${name}${i === newMove ? ' (NEW move it wants to learn)' : ''}: ${d.types[ty]} type, ${CLS[cls]}` + (cls > 1 ? `, power ${pw || '—'}, accuracy ${acc || '—'}` : '') + `, PP ${pp}${stab ? ', same type as the Pokémon (STAB ×1.5)' : ''}${EFFECT[name] ? ', ' + EFFECT[name] : ''}. App score: ${score}` };
+    return { i, name, ty, cls, pw, stab, score, line: `- ${name}${i === newMove ? ' (NEW move it wants to learn)' : ''}: ${d.types[ty]} type, ${CLS[cls]}` + (cls > 1 ? `, power ${pw || '—'}, accuracy ${acc || '—'}` : '') + `, PP ${pp}${stab ? ', same type as the Pokémon (STAB ×1.5)' : ''}${EFFECT[name] ? ', ' + EFFECT[name] : ''}. App score: ${score}` };
   });
+  const style = atk >= spa ? 'physical' : 'special';
+  // plain-English reasons, written by the app, so a small model only has to retell them
+  const why = r => {
+    if (r.name === 'False Swipe') return 'False Swipe is weak (power 40), but it is handy while you still want to catch wild Pokémon';
+    if (r.cls === 1) return /raises its own/.test(EFFECT[r.name] || '')
+      ? `${r.name} ${EFFECT[r.name]}; ${mon.n} is a ${style} attacker, so every hit after it lands harder and it moves first more often`
+      : `${r.name} ${EFFECT[r.name] || 'does no damage'}; it does no damage itself`;
+    return `${r.name} is a ${d.types[r.ty]} attack with power ${r.pw || '—'}` + (r.stab ? `, and it gets the same-type bonus, making it ${mon.n}'s strongest hit` : ', without the same-type bonus');
+  };
   const keep = rows.filter(r => r.i !== newMove);
   const worst = keep.slice().sort((a, b) => a.score - b.score)[0];
+  const best = keep.slice().sort((a, b) => b.score - a.score)[0];
+  const fresh = newMove >= 0 ? rows.find(r => r.i === newMove) : null;
+  const learn = fresh && fresh.score > worst.score; // a new move only earns a slot if it beats the weakest one
+  const reasons = fresh
+    ? (learn ? [why(fresh), why(worst) + ' — the weakest of its moves', best !== worst ? why(best) + ' — keep it' : null]
+             : [why(fresh) + ' — less useful than any move it has now', why(best) + ' — keep it'])
+    : [why(worst) + ' — the weakest of its moves', best !== worst ? why(best) + ' — keep it' : null];
   // the photo shows no level, so count from the highest-level move it does show
   const base = Math.max(0, ...mon.lm.filter(([, i]) => moveIdx.includes(i)).map(([lv]) => lv));
   const next = mon.lm.filter(([lv, i]) => lv > base && !moveIdx.includes(i)).slice(0, 4).map(([lv, i]) => `${d.moves[i][0]} (Lv ${lv})`);
-  return `Game: Pokémon White. Pokémon: ${mon.n}, ${mon.t.map(t => d.types[t]).join('/')} type. Attack ${atk}, Sp. Atk ${spa}, so it is a ${atk >= spa ? 'physical' : 'special'} attacker.
+  return `Game: Pokémon White. Pokémon: ${mon.n}, ${mon.t.map(t => d.types[t]).join('/')} type. Attack ${atk}, Sp. Atk ${spa}, so it is a ${style} attacker.
 Moves:
 ${rows.map(r => r.line).join('\n')}
-App's suggestion: ${newMove >= 0 ? `learn ${d.moves[newMove][0]} and forget ${worst.name} (lowest score).` : `the weakest move is ${worst.name}.`}
+APP DECISION: ${fresh ? (learn ? `learn ${fresh.name} and forget ${worst.name}.` : `do not learn ${fresh.name}; keep the four moves it has.`) : `if a move has to go, forget ${worst.name}.`}
+REASONS:
+${reasons.filter(Boolean).map(x => '- ' + x + '.').join('\n')}
 Moves it learns later by level: ${next.join(', ') || 'unknown'}.`;
 }
 
 /* ---------- 3. on-device chat model ---------- */
 let engine = null, webllm = null;
 const CTX = 2048; // the models default to 4096; half the conversation memory, still far more than one question needs
-const SYSTEM = 'You are the Pokémon assistant inside a Pokédex app. Answer in clear, friendly English, at most 6 sentences. Use only the FACTS given; never invent numbers or move names. If the facts include an app suggestion, explain it.';
+const SYSTEM = 'You are the Pokémon assistant inside a Pokédex app. Answer in clear, friendly English, at most 5 sentences. Use only the FACTS given; never invent numbers, move names or game terms.';
+// for the app's own decisions: retell the decision and its reasons, nothing else
+const EXPLAIN = 'You are the Pokémon assistant inside a Pokédex app. Tell the player the APP DECISION and why, in 2 to 4 short, friendly sentences, using only the REASONS listed. Do not add any other fact, number or game term.';
 async function loadEngine() {
   const id = $('model').value, t = performance.now();
   webllm ||= await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/lib/index.js');
@@ -247,14 +267,14 @@ $('load').onclick = async () => {
   try { await loadEngine(); buttons(true); }
   catch (e) { $('load-s').innerHTML = '<span class="bad">Không tải được</span>'; log('ai-log', String(e.message || e)); $('load').disabled = false; }
 };
-async function ask(question, context, retry = true) {
+async function ask(question, context, retry = true, system = SYSTEM) {
   if (!engine) return;
   buttons(false);
   $('ans').textContent = ''; $('speed').textContent = 'Đang nghĩ…';
   const t = performance.now(); let first = 0, text = '';
   try {
     const stream = await engine.chat.completions.create({
-      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: (context ? 'FACTS:\n' + context + '\n\nQUESTION: ' : '') + question }],
+      messages: [{ role: 'system', content: system }, { role: 'user', content: (context ? 'FACTS:\n' + context + '\n\nQUESTION: ' : '') + question }],
       stream: true, stream_options: { include_usage: true }, temperature: 0.4, max_tokens: 400,
       extra_body: { enable_thinking: false },
     });
@@ -270,7 +290,7 @@ async function ask(question, context, retry = true) {
     // iOS can take the graphics memory back (for example while another app or the photo picker is open): load again from the saved copy and retry once
     if (retry && /dispos|not loaded|device|lost|reload/i.test(msg)) {
       $('speed').textContent = 'AI bị iOS tắt, đang tải lại…';
-      try { await loadEngine(); return ask(question, context, false); } catch (e2) { log('ai-log', 'Tải lại lỗi: ' + (e2.message || e2)); }
+      try { await loadEngine(); return ask(question, context, false, system); } catch (e2) { log('ai-log', 'Tải lại lỗi: ' + (e2.message || e2)); }
     }
     $('speed').textContent = '';
   }
@@ -281,14 +301,14 @@ $('ask-demo').onclick = async () => {
   const ix = n => d.moves.findIndex(m => m[0] === n);
   const mon = d.mons.find(m => m.n === 'Axew');
   const mv = ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw', 'Dragon Dance'].map(ix);
-  ask('Axew wants to learn Dragon Dance. Should it, and which move should it forget?', facts(mon, mv, mv[4], d));
+  ask('Axew wants to learn Dragon Dance. Should it, and which move should it forget?', facts(mon, mv, mv[4], d), true, EXPLAIN);
 };
 $('ask-photo').onclick = async () => {
   const d = await data();
   const mon = photo.mons[0];
   if (!mon) return ask('No Pokémon in this game learns all of these moves. Say the photo could not be matched.', '');
   const q = photo.newMove >= 0 ? `${mon.n} wants to learn ${d.moves[photo.newMove][0]}. Should it, and which move should it forget?` : `Is this a good move set for ${mon.n}? Which move should go first?`;
-  ask(q, facts(mon, photo.moves, photo.newMove, d));
+  ask(q, facts(mon, photo.moves, photo.newMove, d), true, EXPLAIN);
 };
 $('ask-free').onclick = async () => {
   const q = $('q').value.trim(); if (!q) return;
@@ -298,19 +318,19 @@ $('ask-free').onclick = async () => {
 };
 
 /* ---------- 4. automatic check: try each model from small to large, one page load per model ---------- */
-const LADDER = [
-  'gemma3-1b-it-q4f16_1-MLC',
-  'Llama-3.2-1B-Instruct-q4f16_1-MLC',
-  'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',
-  'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',
-  'Qwen3.5-2B-q4f16_1-MLC',
-];
+const ROUNDS = {
+  1: ['gemma3-1b-it-q4f16_1-MLC', 'Llama-3.2-1B-Instruct-q4f16_1-MLC', 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC', 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', 'Qwen3.5-2B-q4f16_1-MLC'],
+  // round 2: the two that worked, now told the app's reasons, and two 3B models
+  2: ['Qwen2.5-1.5B-Instruct-q4f16_1-MLC', 'Llama-3.2-1B-Instruct-q4f16_1-MLC', 'Llama-3.2-3B-Instruct-q4f16_1-MLC', 'Qwen2.5-3B-Instruct-q4f16_1-MLC'],
+};
+let LADDER = ROUNDS[(readDiagRaw()?.round) || 1];
+function readDiagRaw() { try { return JSON.parse(localStorage.getItem('lab-diag')) || null; } catch (e) { return null; } }
 const KEY = 'lab-diag';
 const readDiag = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } };
 const saveDiag = st => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 function showDiag(st) {
   if (!st) { $('diag').textContent = ''; $('diag-s').textContent = ''; return; }
-  $('diag').textContent = (st.device ? st.device + '\n\n' : '') + st.results.map((r, i) => `${i + 1}. ${r.id}\n   ${r.status === 'ok' ? '✓ chạy được' : r.status === 'running' ? '… đang thử' : '✗ ' + r.status}` +
+  $('diag').textContent = `Lượt ${st.round || 1}\n` + (st.device ? st.device + '\n\n' : '') + st.results.map((r, i) => `${i + 1}. ${r.id}\n   ${r.status === 'ok' ? '✓ chạy được' : r.status === 'running' ? '… đang thử' : '✗ ' + r.status}` +
     (r.load != null ? ` · tải ${r.load}s` : '') + (r.first != null ? ` · chữ đầu ${r.first}s` : '') + (r.tps != null ? ` · ${r.tps} token/s` : '') +
     (r.error ? `\n   lỗi: ${r.error}` : '') + (r.gpuAfter ? `\n   GPU sau đó: ${r.gpuAfter}` : '') + (r.text ? `\n   trả lời: "${r.text}"` : '')).join('\n');
   $('diag-s').textContent = st.running ? `Đang thử ${Math.min(st.i + 1, LADDER.length)}/${LADDER.length}…` : (st.i >= LADDER.length ? 'Xong — chụp màn hình bảng này gửi lại nhé.' : 'Đã dừng.');
@@ -346,8 +366,8 @@ async function diagStep() {
     const mv = ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw', 'Dragon Dance'].map(ix);
     const t1 = performance.now(); let first = null, text = '';
     const stream = await eng.chat.completions.create({
-      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: 'FACTS:\n' + facts(d.mons.find(m => m.n === 'Axew'), mv, mv[4], d) + '\n\nQUESTION: Axew wants to learn Dragon Dance. Should it, and which move should it forget?' }],
-      stream: true, stream_options: { include_usage: true }, temperature: 0.4, max_tokens: 120, extra_body: { enable_thinking: false },
+      messages: [{ role: 'system', content: EXPLAIN }, { role: 'user', content: 'FACTS:\n' + facts(d.mons.find(m => m.n === 'Axew'), mv, mv[4], d) + '\n\nQUESTION: Axew wants to learn Dragon Dance. Should it, and which move should it forget?' }],
+      stream: true, stream_options: { include_usage: true }, temperature: 0.4, max_tokens: 160, extra_body: { enable_thinking: false },
     });
     for await (const c of stream) {
       const piece = c.choices[0]?.delta?.content || '';
@@ -355,7 +375,7 @@ async function diagStep() {
       text += piece;
       if (c.usage) r.tps = Math.round((c.usage.extra?.decode_tokens_per_s || 0) * 10) / 10;
     }
-    r.first = first; r.text = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim().replace(/\s+/g, ' ').slice(0, 220);
+    r.first = first; r.text = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim().replace(/\s+/g, ' ').slice(0, 400);
     r.status = 'ok';
   } catch (e) {
     r.status = 'lỗi'; r.error = String(e.message || e).slice(0, 160);
@@ -366,9 +386,18 @@ async function diagStep() {
   // a fresh page for every model, so one model's leftovers (or a lost GPU) never spoil the next
   setTimeout(() => { if (readDiag()?.running) location.reload(); }, 1500);
 }
-$('diag-go').onclick = async () => {
-  saveDiag({ running: true, i: 0, results: [], device: await deviceLine() });
+async function startRound(round) {
+  LADDER = ROUNDS[round];
+  saveDiag({ running: true, round, i: 0, results: [], device: await deviceLine() });
   diagStep();
+}
+$('diag-go').onclick = () => startRound(1);
+$('diag-go2').onclick = () => startRound(2);
+$('diag-free').onclick = async () => {
+  webllm ||= await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/lib/index.js');
+  const ids = [...new Set([...ROUNDS[1], ...ROUNDS[2], ...[...$('model').options].map(o => o.value)])];
+  for (const id of ids) { try { await webllm.deleteModelAllInfoInCache(id); } catch (e) {} }
+  $('diag-s').textContent = 'Đã xoá các mô hình đã tải khỏi máy.';
 };
 $('diag-stop').onclick = () => { const st = readDiag(); if (st) { st.running = false; saveDiag(st); showDiag(st); } };
 $('diag-clear').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} showDiag(null); };
