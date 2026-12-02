@@ -73,6 +73,10 @@ const Advise = (() => {
   /* Should it learn the new move, and which move should go? `moves`/`newMove` are indexes into data.moves. */
   function moves(data, { mon, moves: current, newMove = -1, team = [], boss = -1 }) {
     const ace = boss >= 0 ? bossAce(data, boss) : null;
+    if (!current.length) {   // only the new move was read: nothing to compare it with
+      if (newMove < 0) return { kind: 'moves', decision: 'No moves read', reasons: [], learn: null, forget: -1, keep: -1, later: [] };
+      return { kind: 'moves', decision: `Learn ${data.moves[newMove][0]}`, reasons: [why(data, mon, newMove, { ace, boss, strongest: 0 }) + '.'], learn: true, forget: -1, keep: -1, later: [] };
+    }
     const shown = newMove >= 0 ? [...current, newMove] : current.slice();
     const base = { ace, boss, strongest: 0 };
     base.strongest = Math.max(40, ...shown.filter(i => data.moves[i][2] > 1).map(i => scoreMove(data, mon, i, base)));
@@ -110,7 +114,7 @@ const Advise = (() => {
   /* What should it hold? Two or three items from data.items (only those that exist in this game), best first. */
   function items(data, { mon, moves: known = [] }) {
     if (!data.items.length) return { kind: 'items', decision: `No held items in ${data.name}`, items: [],
-      reasons: [`Pokémon cannot hold items in ${data.name}; held items arrived in the next generation.`] };
+      reasons: [data.gen === 1 ? `Pokémon cannot hold items in ${data.name}; held items arrived in the next generation.` : `Pokémon cannot hold items in ${data.name}.`] };
     const find = (kind, type = -1) => data.items.find(it => it[1] === kind && (type < 0 || it[2] === type));
     const kids = data.mons.filter(m => m.f === mon.i);
     const { atk, spa, spe } = statSlots(data);
@@ -144,6 +148,17 @@ const Advise = (() => {
   }
 
   const byId = (data, id) => data.mons.find(m => m.i === id);
+
+  /* A guess at each team member's level, since the team list keeps none: the level it evolved at (Tranquill: 21),
+     else the lowest level it is found at in the wild. Members with neither are left out. */
+  function teamLevels(data, ids) {
+    return ids.map(id => {
+      const m = byId(data, id); if (!m) return null;
+      const evo = (m.m || []).map(x => /^Lv (\d+)/.exec(x[0])).find(Boolean);
+      if (evo) return +evo[1];
+      return m.e ? Math.min(...m.e.map(r => r[2])) : null;
+    }).filter(x => x != null);
+  }
   const mult = (data, atkTypes, defTypes) => Math.max(...atkTypes.map(a => defTypes.reduce((p, d) => p * data.chart[a][d] / 100, 1)));
   const lg = x => Math.log2(Math.max(x, 0.25));
   /* how one Pokémon fares against a boss's team: its types hitting them, minus their types hitting it */
@@ -194,7 +209,11 @@ const Advise = (() => {
     if (has(/\b(hold|holds|holding|held|item|items)\b/)) kind = 'items';
     else if (has(/\b(team|swap|switch|who|boss|gym|leader|party)\b/)) kind = 'team';
     else if (has(/\b(learn|learns|forget|move|moves|replace|delete|attack|attacks)\b/)) kind = 'moves';
-    if (kind === 'team' || kind === 'free') return { kind, mon: mon ?? lastMon };
+    if (kind === 'team') {
+      const named = data.bosses.findIndex(b => t.includes(' ' + b[1].toLowerCase() + ' '));
+      return { kind, mon, boss: named };
+    }
+    if (kind === 'free') return { kind, mon: mon ?? lastMon };
     const who = mon ?? lastMon;
     return who == null ? { kind: 'which', mon: null } : { kind, mon: who };
   }
@@ -212,6 +231,6 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;

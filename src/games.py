@@ -8,6 +8,7 @@ sprites   folder under sprites/pokemon/ with pictures from that game's era ('' =
           A folder under other/ (3D renders) is drawn smoothly instead of as pixels.
           Red/Blue/Yellow use the Black/White sprites: their own Game Boy sprites are hard to read (owner's choice).
 label     (background, letters, outline) colours of the game's name tag, drawn in the app's own lettering
+no_items  the game has no held items (Let's Go), whatever its generation
 """
 
 GAMES = [
@@ -46,8 +47,8 @@ GAMES = [
     dict(key='moon', vg='sun-moon', dexes=[('original-alola', '')], sprites='', label=('#5b48b5', '#ffffff', '#1d1450')),
     dict(key='ultra-sun', vg='ultra-sun-ultra-moon', dexes=[('updated-alola', '')], sprites='', label=('#f2612a', '#ffffff', '#5e1800')),
     dict(key='ultra-moon', vg='ultra-sun-ultra-moon', dexes=[('updated-alola', '')], sprites='', label=('#3346b6', '#ffffff', '#0c1550')),
-    dict(key='lets-go-pikachu', vg='lets-go-pikachu-lets-go-eevee', dexes=[('letsgo-kanto', '')], sprites='', label=('#f7d334', '#2a1d05', '#ffffff')),
-    dict(key='lets-go-eevee', vg='lets-go-pikachu-lets-go-eevee', dexes=[('letsgo-kanto', '')], sprites='', label=('#b57a3e', '#fff4e0', '#3d2208')),
+    dict(key='lets-go-pikachu', vg='lets-go-pikachu-lets-go-eevee', dexes=[('letsgo-kanto', '')], sprites='', no_items=True, label=('#f7d334', '#2a1d05', '#ffffff')),
+    dict(key='lets-go-eevee', vg='lets-go-pikachu-lets-go-eevee', dexes=[('letsgo-kanto', '')], sprites='', no_items=True, label=('#b57a3e', '#fff4e0', '#3d2208')),
     # Generation VIII
     dict(key='sword', vg='sword-shield', dexes=[('galar', ''), ('isle-of-armor', 'IA'), ('crown-tundra', 'CT')],
          extra=['the-isle-of-armor-sword', 'the-crown-tundra-sword'], sprites='', label=('#2a79d6', '#ffffff', '#08254d')),

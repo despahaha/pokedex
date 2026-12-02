@@ -609,6 +609,45 @@ test('the photo reader\'s glue is cached for offline use, and the test page is g
   await ctx.close();
 });
 
+test('review: a photo with too few moves (a menu, or only the new move) goes to pickers', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await photo(page, ['Return to the title screen?', 'Yes', 'No']);
+  assert.strictEqual(await lastCard(page).locator('.ask-pick').count(), 1, 'a menu photo offers pickers');
+  await photo(page, ['Axew wants to learn the move', 'Should a move be deleted and replaced with Dragon Dance?']);
+  assert.strictEqual(await lastCard(page).locator('.ask-pick').count(), 1, 'only the new move read: pickers');
+  assert.strictEqual(await lastCard(page).locator('select[name="new"]').inputValue(), await page.evaluate(() => String(MOVES.findIndex(m => m[0] === 'Dragon Dance'))));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('review: "it" after switching games does not reuse the other game\'s Pokémon', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await photo(page, A_LINES);
+  await pick(page, 'firered');
+  await page.click('#tab-ask');
+  await page.waitForSelector('body.asking');
+  await typed(page, 'what should it hold?');
+  assert.strictEqual(await lastCard(page).locator('[data-which], .ask-chips').count() > 0 || (await lastCard(page).textContent()).includes('Which Pokémon'), true);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('review: the thread shows a small copy of the photo, not the full-size one', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await page.evaluate(lines => { window.__pdxOcr = async () => lines; }, A_LINES);
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; c.getContext('2d').fillRect(0, 0, 10, 10);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+    const dt = new DataTransfer(); dt.items.add(new File([blob], 'big.jpg', { type: 'image/jpeg' }));
+    const input = document.getElementById('ask-file'); input.files = dt.files; input.dispatchEvent(new Event('change'));
+  });
+  await page.waitForSelector('#view-ask .ask-decision');
+  const w = await page.locator('.ask-you.photo img').evaluate(img => img.complete ? img.naturalWidth : new Promise(r => img.onload = () => r(img.naturalWidth)));
+  assert.ok(w > 0 && w <= 640, 'thumbnail width ' + w);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

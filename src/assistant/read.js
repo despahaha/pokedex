@@ -17,9 +17,9 @@ const Read = (() => {
   }
   const allowed = n => n >= 9 ? 2 : n >= 6 ? 1 : 0;
 
-  /* The names found in one line, left to right. Where two readings overlap, the closer one wins, then the longer
-     ("replaced with Dragon Dance" is Dragon Dance, not Withdraw or Rain Dance). */
-  function namesIn(line, names, slack = allowed) {
+  /* The names found in one line, left to right, with where they sit in the letters-only line. Where two readings
+     overlap, the closer one wins, then the longer ("replaced with Dragon Dance" is Dragon Dance, not Withdraw or Rain Dance). */
+  function hitsIn(line, names, slack = allowed) {
     const s = norm(line), hits = [];
     names.forEach((name, idx) => {
       const p = norm(name);
@@ -30,33 +30,52 @@ const Read = (() => {
     hits.sort((a, b) => a.dist - b.dist || b.len - a.len);
     const kept = [];
     for (const h of hits) if (!kept.some(k => h.from < k.to - 1 && k.from < h.to - 1)) kept.push(h);
-    return kept.sort((a, b) => a.from - b.from).map(h => h.idx);
+    return kept.sort((a, b) => a.from - b.from);
+  }
+  const namesIn = (line, names, slack) => hitsIn(line, names, slack).map(h => h.idx);
+
+  /* words of four or more letters in a line that no matched name covers */
+  function leftover(line, hits) {
+    const letters = [];
+    [...line].forEach((ch, i) => { if (/[a-z]/i.test(ch)) letters.push(i); });
+    const covered = new Set();
+    for (const h of hits) for (let j = Math.max(0, h.from); j < h.to; j++) covered.add(letters[j]);
+    return [...line].map((ch, i) => covered.has(i) ? ' ' : ch).join('').toLowerCase().split(/[^a-z]+/).filter(w => w.length >= 4);
   }
 
-  /* The move-replace screen (four moves plus the new one) or a move list (four moves). */
+  /* The move-replace screen (four moves plus the new one) or a move list (four moves). `unknown` holds words left
+     over in a line of move names: a move this game doesn't have, so the photo is likely from another game. */
   function moveScreen(data, lines) {
     const moveNames = data.moves.map(m => m[0]);
-    const moves = [];
+    const skip = new Set(data.types.map(t => t.toLowerCase()));
+    const moves = [], unknown = [];
     let newMove = -1;
     for (const line of lines) {
-      for (const idx of namesIn(line, moveNames)) {
-        if (/replace|with/i.test(line)) newMove = idx;
-        else if (!moves.includes(idx)) moves.push(idx);
+      const hits = hitsIn(line, moveNames);
+      // "…replaced with Dragon Dance?": the name after the words is the new move (not a move called Withdraw)
+      const cue = /replace|\bwith\b/i.exec(line);
+      const after = cue ? norm(line.slice(0, cue.index + cue[0].length)).length - 1 : Infinity;
+      for (const h of hits) {
+        if (h.from >= after) newMove = h.idx;
+        else if (!moves.includes(h.idx)) moves.push(h.idx);
       }
+      if (hits.length && !cue) unknown.push(...leftover(line, hits).filter(w => !skip.has(w)));
     }
     if (newMove >= 0) {
       const at = moves.indexOf(newMove);
       if (at >= 0) moves.splice(at, 1);          // the new move's own box, below the four
     } else if (moves.length === 5) newMove = moves.pop();
     const kind = newMove >= 0 ? 'replace' : moves.length ? 'list' : 'none';
-    return { moves, newMove, kind };
+    return { moves, newMove, kind, unknown };
   }
 
   /* Whether the text looks like a move screen at all (PP counts), whatever game it is from. */
   const looksLikeMoveScreen = lines => lines.filter(l => /PP\s*\d+\s*\/\s*\d+/i.test(l)).length >= 2;
 
+  /* its level-up moves and TMs, plus the level-up moves of its earlier forms (a Raichu can still know Growl) */
   function learnable(data, mon) {
     const set = new Set(mon.lm.map(x => x[1]));
+    for (let p = mon, n = 0; p && p.f && n < 3; n++) { p = data.mons.find(x => x.i === p.f); if (p) p.lm.forEach(x => set.add(x[1])); }
     const bits = BigInt('0x' + (mon.tm || '0'));
     data.tms.forEach(([, idx], i) => { if (bits >> BigInt(i) & 1n) set.add(idx); });
     return set;

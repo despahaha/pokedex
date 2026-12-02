@@ -1,11 +1,14 @@
 /* The Ask tab: a photo of the game screen (the + button) or a typed question → the app's own advice for the selected
    game. The thread lives in memory for this visit only, one per game; photos are never stored or sent anywhere. */
-const ask = { threads: {}, last: null, busy: false };
+const ask = { threads: {}, lasts: {}, busy: false };
 const askThread = () => (ask.threads[DATA.key] ||= []);
 const monName = id => (byId.get(id) || {}).n || '?';
 const moveName = i => MOVES[i] ? MOVES[i][0] : '?';
 const storedBoss = () => { try { const v = localStorage.getItem('boss:' + DATA.key); return v === null ? -1 : +v; } catch (e) { return -1; } };
-const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss() });
+/* the boss the owner picked, else a guess from the team's levels (the team list keeps none, so they are estimated) */
+const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss(), levels: Advise.teamLevels(DATA, [...party]) });
+/* "it": the last Pokémon asked about in this game (move indexes belong to one game's move list) */
+const lastOf = () => ask.lasts[DATA.key] || null;
 
 function answerHtml(e, k) {
   const a = e.answer;
@@ -60,46 +63,50 @@ const askDrop = e => { const t = askThread(), i = t.indexOf(e); if (i >= 0) t.sp
 /* the move answer for a Pokémon and the moves shown, remembered as "it" for follow-ups */
 function moveEntry(mon, moves, newMove, cands) {
   const m = byId.get(mon);
-  ask.last = { mon, moves, newMove };
+  ask.lasts[DATA.key] = { mon, moves, newMove };
   return { kind: 'answer', mon, moves, newMove, cands, answer: Advise.moves(DATA, { mon: m, moves, newMove, team: [...party], boss: askBoss() }) };
 }
-const itemsEntry = mon => ({ kind: 'answer', mon, answer: Advise.items(DATA, { mon: byId.get(mon), moves: ask.last && ask.last.mon === mon ? ask.last.moves : [] }) });
+const itemsEntry = mon => ({ kind: 'answer', mon, answer: Advise.items(DATA, { mon: byId.get(mon), moves: lastOf() && lastOf().mon === mon ? lastOf().moves : [] }) });
 const teamEntry = () => { const boss = askBoss(); return { kind: 'answer', boss, answer: Advise.team(DATA, { team: [...party], caught: [...caught], boss }) }; };
 
 async function askPhoto(file) {
   if (ask.busy) return;
   ask.busy = true;
-  askPush({ kind: 'photo', url: URL.createObjectURL(file) });
+  // a small copy for the thread: a full-size photo takes ~100 MB of memory once drawn
+  let thumb = null;
+  try { thumb = await Photo.shrink(file, 480); } catch (e) {}
+  if (thumb) askPush({ kind: 'photo', url: thumb });
   const wait = askPush({ kind: 'wait', text: 'Reading the photo…' });
   let lines = null, why = '';
   if (Photo.broken) why = 'Photo reading stopped working on this phone. Pick the Pokémon and its moves instead:';
   else try { lines = await Photo.read(file); } catch (err) { why = (err && err.message ? err.message + ' ' : '') + 'Pick the Pokémon and its moves instead:'; }
   askDrop(wait);
   ask.busy = false;
-  if (!lines) return askPush({ kind: 'pick', text: why, mon: ask.last ? ask.last.mon : [...party][0] });
+  if (!lines) return askPush({ kind: 'pick', text: why, mon: lastOf() ? lastOf().mon : [...party][0] });
   const r = Read.moveScreen(DATA, lines);
-  if (r.kind === 'none') {
-    if (Read.looksLikeMoveScreen(lines)) return askPush({ kind: 'info', games: true, text: `These moves don't match ${DATA.name}. Is the right game selected?` });
-    return askPush({ kind: 'pick', text: 'I couldn’t read any moves in this photo. Pick the Pokémon and its moves instead:', mon: [...party][0] });
-  }
   const all = r.newMove >= 0 ? [...r.moves, r.newMove] : r.moves;
-  // a move screen shows four moves; reading only one or two of them usually means another game is selected
-  if (all.length < 3 && Read.looksLikeMoveScreen(lines))
+  const pickFrom = text => askPush({ kind: 'pick', text, moves: r.moves, newMove: r.newMove, mon: (Read.guessMons(DATA, all, { team: [...party], lines })[0]) ?? [...party][0] });
+  const screen = Read.looksLikeMoveScreen(lines);
+  // names this game doesn't have, or a move screen where little matched: probably another game's photo
+  if (screen && (r.unknown.length || all.length < 3))
     return askPush({ kind: 'pick', games: true, text: `Some of these moves don't match ${DATA.name}. Check the game, or fix the moves below:`, moves: r.moves, newMove: r.newMove, mon: [...party][0] });
+  // a menu, a blurry photo, or only the new move: too little to advise on
+  if (all.length < 3) return pickFrom(all.length ? 'I could only read part of this screen. Fill in the rest:' : 'I couldn’t read any moves in this photo. Pick the Pokémon and its moves instead:');
   const cands = Read.guessMons(DATA, all, { team: [...party], lines });
   if (!cands.length) return askPush({ kind: 'pick', text: 'No Pokémon in this game learns all of those moves. Check them below:', moves: r.moves, newMove: r.newMove });
-  askPush(moveEntry(cands[0], r.moves, r.newMove, cands));
+  try { askPush(moveEntry(cands[0], r.moves, r.newMove, cands)); }
+  catch (err) { pickFrom('Something went wrong with these moves. Check them below:'); }
 }
 
 async function askText(text) {
   if (!text.trim() || ask.busy) return;
   askPush({ kind: 'you', text });
-  const r = Advise.route(DATA, text, { lastMon: ask.last ? ask.last.mon : null });
+  const r = Advise.route(DATA, text, { lastMon: lastOf() ? lastOf().mon : null });
   if (r.kind === 'which') return askPush({ kind: 'which', for: /hold|item/i.test(text) ? 'items' : 'moves' });
   if (r.kind === 'items') return askPush(itemsEntry(r.mon));
-  if (r.kind === 'team') return askPush(teamEntry());
+  if (r.kind === 'team') { if (r.boss >= 0) store('boss:' + DATA.key, String(r.boss)); return askPush(teamEntry()); }
   if (r.kind === 'moves') {
-    if (ask.last && ask.last.mon === r.mon) return askPush(moveEntry(r.mon, ask.last.moves, ask.last.newMove, null));
+    if (lastOf() && lastOf().mon === r.mon) return askPush(moveEntry(r.mon, lastOf().moves, lastOf().newMove, null));
     return askPush({ kind: 'info', text: `Add a photo of ${monName(r.mon)}'s moves with + and I'll tell you what to keep.` });
   }
   if (!Model.ready()) return askPush({ kind: 'info', text: 'I can answer questions about moves, items or your team. For anything else, download the assistant in Options → Assistant.' });
@@ -125,7 +132,7 @@ $('view-ask').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.hasAttribute('data-games')) return go('games');
-  if (b.dataset.which) { const id = +b.dataset.which; const kind = entry && entry.for; return askPush(kind === 'moves' && !(ask.last && ask.last.mon === id) ? { kind: 'info', text: `Add a photo of ${monName(id)}'s moves with + and I'll tell you what to keep.` } : kind === 'moves' ? moveEntry(id, ask.last.moves, ask.last.newMove, null) : itemsEntry(id)); }
+  if (b.dataset.which) { const id = +b.dataset.which; const kind = entry && entry.for; const L = lastOf(); return askPush(kind === 'moves' && !(L && L.mon === id) ? { kind: 'info', text: `Add a photo of ${monName(id)}'s moves with + and I'll tell you what to keep.` } : kind === 'moves' ? moveEntry(id, L.moves, L.newMove, null) : itemsEntry(id)); }
   if (!entry) return;
   if (b.dataset.mon) { Object.assign(entry, moveEntry(+b.dataset.mon, entry.moves, entry.newMove, entry.cands)); return askShow(); }
   if (b.dataset.move) { askPush({ kind: 'pick', text: 'Fix the Pokémon or moves, then ask again:', mon: entry.mon, moves: entry.moves, newMove: entry.newMove }); return; }

@@ -400,7 +400,7 @@ def build_game(g):
 
     # Held items the assistant may suggest: those that exist in this generation, and whose type exists in this game.
     tindex = {TYPE_NAME[t]: i for t, i in TI.items()}
-    items = [[it['name'], it['kind'], tindex.get(it.get('type'), -1), it['text']] for it in ITEMS
+    items = [] if g.get('no_items') else [[it['name'], it['kind'], tindex.get(it.get('type'), -1), it['text']] for it in ITEMS
              if it['since'] <= gen and (it['kind'] != 'boost' or it['type'] in tindex)]
 
     sprites = (SPRITE_BASE + g['sprites'] + '/') if g['sprites'] else SPRITE_BASE
@@ -528,11 +528,16 @@ const SPRITES = 'pokedex-sprites-v1';
 /* Each game's data is kept once opened. File names change when the data does, so old ones are pruned. */
 const DATA = 'pokedex-data-v1';
 const DATA_FILES = %s;
+/* The Ask tab's photo reader and the assistant's library, from jsDelivr at pinned versions: kept once fetched, for offline use. */
+const CDN = 'pokedex-cdn-v1';
+const CDN_FILES = ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/', 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.3/',
+  'https://cdn.jsdelivr.net/npm/@gutenye/ocr-models@1.4.2/', 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== SPRITES && k !== DATA).map(k => caches.delete(k))))
+  /* only this app's own old caches: the assistant's model (webllm/...) lives in Cache Storage too and must survive updates */
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('pokedex-') && ![CACHE, SPRITES, DATA, CDN].includes(k)).map(k => caches.delete(k))))
     .then(() => caches.open(DATA)).then(c => c.keys().then(reqs => Promise.all(reqs
       .filter(r => !DATA_FILES.some(f => r.url.endsWith('/' + f))).map(r => c.delete(r)))))
     .then(() => self.clients.claim()));
@@ -544,6 +549,13 @@ self.addEventListener('fetch', e => {
   if (url.hostname === 'raw.githubusercontent.com' && url.pathname.startsWith('/PokeAPI/sprites/')) {
     /* saved copy first; otherwise fetch and keep it. A failed fetch makes the page try the next picture. */
     e.respondWith(caches.open(SPRITES).then(c => c.match(req.url).then(hit => hit || fetch(req).then(r => {
+      if (r.ok) c.put(req.url, r.clone());
+      return r;
+    }))));
+    return;
+  }
+  if (CDN_FILES.some(p => req.url.startsWith(p))) {
+    e.respondWith(caches.open(CDN).then(c => c.match(req.url).then(hit => hit || fetch(req).then(r => {
       if (r.ok) c.put(req.url, r.clone());
       return r;
     }))));

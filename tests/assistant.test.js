@@ -121,7 +121,7 @@ test('a move list of four', () => {
   assert.strictEqual(r.moves.length, 4);
 });
 test('nothing readable', () => {
-  assert.deepStrictEqual(Read.moveScreen(load('white'), ['PP 10/10', 'qwzx']), { moves: [], newMove: -1, kind: 'none' });
+  assert.deepStrictEqual(Read.moveScreen(load('white'), ['PP 10/10', 'qwzx']), { moves: [], newMove: -1, kind: 'none', unknown: [] });
   assert.strictEqual(Read.looksLikeMoveScreen(['qwzx']), false);
   assert.strictEqual(Read.looksLikeMoveScreen(B), true);
 });
@@ -226,10 +226,89 @@ test('the model\'s facts carry the app\'s decision', () => {
   assert.ok(f.includes('Axew') && f.includes('Elesa'));
 });
 
-let failed = 0;
-for (const [name, fn] of tests) {
-  try { fn(); console.log('ok   ', name); }
-  catch (e) { failed++; console.log('FAIL ', name, '\n     ', e.message.split('\n').join('\n      ')); }
+/* ---- fixes from the final review ---- */
+test('review: an empty move list with only a new move does not throw', () => {
+  const W = load('white');
+  const a = Advise.moves(W, { mon: axew(W), moves: [], newMove: mv(W, 'Dragon Dance') });
+  assert.strictEqual(a.learn, true);
+  assert.strictEqual(a.forget, -1);
+  assert.strictEqual(a.decision, 'Learn Dragon Dance');
+});
+test('review: a move named "Withdraw" is not taken for the new move', () => {
+  const W = load('white');
+  const r = Read.moveScreen(W, ['Should a move be deleted and', 'replaced with Water Gun?', 'Tackle Withdraw', 'NORMAL PP35/35 WATER PP40/40', 'Tail Whip Bubble', 'NORMAL PP30/30 WATER PP30/30', 'Water Gun']);
+  assert.deepStrictEqual(names(W, r.moves), ['Tackle', 'Withdraw', 'Tail Whip', 'Bubble']);
+  assert.strictEqual(W.moves[r.newMove][0], 'Water Gun');
+  const F = load('firered');
+  const f = Read.moveScreen(F, ['Tackle', 'Withdraw', 'Tail Whip', 'Bubble']);
+  assert.strictEqual(f.newMove, -1);
+  assert.strictEqual(f.moves.length, 4);
+});
+test('review: words left over in a move line mean the photo is from another game', () => {
+  const F = load('firered');
+  const r = Read.moveScreen(F, ['Should a move be deleted and', 'replaced with Dragon Dance?', 'Night Slash Dragon Claw', 'DARK PP15/15 DRAGON PP15/15', 'Scary Face X-Scissor', 'NORMAL PP10/10 BUG PP15/15', 'Dragon Dance']);
+  assert.ok(r.unknown.includes('night') && r.unknown.includes('scissor'), JSON.stringify(r.unknown));
+  assert.deepStrictEqual(Read.moveScreen(load('white'), A).unknown, []);
+  assert.deepStrictEqual(Read.moveScreen(load('white'), B).unknown, []);
+});
+test('review: an evolved Pokémon keeps the moves of its earlier forms', () => {
+  const W = load('white'), raichu = W.mons.find(m => m.n === 'Raichu');
+  assert.ok(Read._learnable(W, raichu).has(mv(W, 'Growl')));
+  const ids = ['Growl', 'Thunder Shock', 'Quick Attack', 'Thunderbolt'].map(n => mv(W, n));
+  assert.ok(Read.guessMons(W, ids).includes(raichu.i));
+});
+test('review: Let\'s Go has no held items', () => {
+  const G = load('lets-go-pikachu');
+  assert.deepStrictEqual(G.items, []);
+  const a = Advise.items(G, { mon: G.mons.find(m => m.n === 'Pikachu') });
+  assert.strictEqual(a.decision, `No held items in ${G.name}`);
+  assert.ok(!/next generation/.test(a.reasons[0]));
+});
+test('review: team levels are estimated, and a boss named in the question is used', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  assert.deepStrictEqual(Advise.teamLevels(W, [id('Tranquill'), id('Dewott'), id('Unfezant')]), [21, 17, 32]);
+  assert.strictEqual(Advise.nextBoss(W, { levels: Advise.teamLevels(W, [id('Tranquill'), id('Dewott')]) }), W.bosses.findIndex(b => b[1] === 'Burgh'));
+  const elesa = W.bosses.findIndex(b => b[1] === 'Elesa');
+  assert.deepStrictEqual(Advise.route(W, 'who should I swap in for Elesa?', {}), { kind: 'team', mon: null, boss: elesa });
+});
+/* the service worker, run with a stand-in for the browser's caches */
+function runSW() {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const stores = { 'pokedex-old': new Map(), 'webllm/model': new Map([['m', 1]]), 'pokedex-sprites-v1': new Map(), 'pokedex-data-v1': new Map() };
+  const deleted = [], handlers = {};
+  const caches = {
+    keys: async () => Object.keys(stores),
+    delete: async k => { deleted.push(k); delete stores[k]; return true; },
+    open: async k => { stores[k] ||= new Map(); const st = stores[k]; return {
+      keys: async () => [...st.keys()].map(url => ({ url })), match: async r => st.get(typeof r === 'string' ? r : r.url),
+      put: async (r, v) => st.set(typeof r === 'string' ? r : r.url, v), delete: async r => st.delete(r.url), addAll: async () => {} }; },
+    match: async () => undefined,
+  };
+  const self = { addEventListener: (t, f) => { handlers[t] = f; }, location: { href: 'https://example.test/pokedex/sw.js' }, skipWaiting: () => {}, clients: { claim: async () => {} } };
+  new Function('self', 'caches', 'location', 'fetch', 'URL', src)(self, caches, self.location, async () => ({ ok: true, clone() { return this; } }), URL);
+  return { handlers, stores, deleted };
 }
-console.log(`\n${tests.length - failed}/${tests.length} passed`);
-process.exit(failed ? 1 : 0);
+test('review: an app update keeps the downloaded assistant model', async () => {
+  const { handlers, stores, deleted } = runSW();
+  let done; handlers.activate({ waitUntil: p => { done = p; } }); await done;
+  assert.ok(stores['webllm/model'], 'webllm/model survives');
+  assert.ok(deleted.includes('pokedex-old'));
+});
+test('review: the photo reader\'s files are kept for offline use', async () => {
+  const { handlers, stores } = runSW();
+  for (const url of ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm', 'https://cdn.jsdelivr.net/npm/@gutenye/ocr-models@1.4.2/assets/ch_PP-OCRv4_det_infer.onnx']) {
+    let p; handlers.fetch({ request: { method: 'GET', url, mode: 'cors' }, respondWith: x => { p = x; } });
+    assert.ok(p, 'handled ' + url); await p;
+    assert.ok(stores['pokedex-cdn-v1'] && stores['pokedex-cdn-v1'].has(url), 'cached ' + url);
+  }
+});
+
+let failed = 0;
+(async () => {
+  for (const [name, fn] of tests) {
+    try { await fn(); console.log('ok   ', name); }
+    catch (e) { failed++; console.log('FAIL ', name, '\n     ', e.message.split('\n').join('\n      ')); }
+  }
+  console.log(`\n${tests.length - failed}/${tests.length} passed`);
+  process.exit(failed ? 1 : 0);
+})();
