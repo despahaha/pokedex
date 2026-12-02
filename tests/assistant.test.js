@@ -486,27 +486,29 @@ test('evolve: Drilbur should wait for Earthquake; Lampent learns before the ston
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
   const d = Advise.evolve(W, { mon: id('Drilbur') });
   assert.strictEqual(d.kind, 'evolve');
-  assert.strictEqual(d.decision, 'Drilbur evolves at Lv 31 into Excadrill');
+  assert.strictEqual(d.decision, 'Drilbur tiến hoá ở Lv 31 thành Excadrill');
   assert.ok(d.reasons.some(r => r.includes('Lv 33') && r.includes('Earthquake')), JSON.stringify(d.reasons));
   const l = Advise.evolve(W, { mon: id('Lampent') });
-  assert.strictEqual(l.decision, 'Lampent evolves into Chandelure: Use Dusk Stone');
-  assert.ok(l.reasons.some(r => /stops learning moves by level/.test(r)), JSON.stringify(l.reasons));
-  assert.strictEqual(Advise.evolve(W, { mon: id('Haxorus') }).decision, "Haxorus doesn't evolve");
+  assert.strictEqual(l.decision, 'Lampent tiến hoá thành Chandelure: dùng Dusk Stone');
+  assert.ok(l.reasons.some(r => /không học thêm chiêu bằng level/.test(r)), JSON.stringify(l.reasons));
+  assert.strictEqual(Advise.evolve(W, { mon: id('Haxorus') }).decision, 'Haxorus không tiến hoá');
 });
 
 test('matchups and facts', () => {
   const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
   const s = Advise.matchup(W, { mon: id('Seismitoad') });
   assert.strictEqual(s.kind, 'matchup');
-  assert.strictEqual(s.decision, 'Seismitoad is weak to Grass (×4)');
-  assert.ok(Advise.matchup(W, { type: W.types.indexOf('Dragon') }).decision.startsWith('Hit Dragon with '));
+  assert.strictEqual(s.decision, 'Seismitoad yếu với hệ Cỏ (×4)');
+  assert.ok(Advise.matchup(W, { type: W.types.indexOf('Dragon') }).decision.startsWith('Đánh hệ Rồng bằng '));
   const f = Advise.info(W, { mon: id('Fraxure'), move: mv(W, 'Outrage') });
   assert.strictEqual(f.kind, 'info');
-  assert.strictEqual(f.decision, 'Fraxure learns Outrage at Lv 60');
+  assert.strictEqual(f.decision, 'Fraxure học Outrage ở Lv 60');
   assert.ok(Advise.info(W, { mon: id('Eelektross') }).reasons.some(r => /Levitate/.test(r)));
   const e = Advise.matchup(W, { mon: id('Eelektross') });
-  assert.strictEqual(e.decision, 'Eelektross has no type weaknesses', 'Levitate: Ground moves miss it');
+  assert.strictEqual(e.decision, 'Eelektross không yếu với hệ nào', 'Levitate: Ground moves miss it');
   assert.ok(e.reasons.some(r => /Levitate/.test(r)));
+  const all = [Advise.info(W, { mon: id('Eelektross') }), Advise.matchup(W, { mon: id('Haxorus'), other: id('Krookodile') }), Advise.info(W, { mon: id('Fraxure'), move: mv(W, 'Dragon Claw') })];
+  for (const a of all) assert.ok(!/\b(the|and|is|learns|weak|resists|Final form|Moves by level|Abilities)\b/.test(a.decision + ' ' + a.reasons.join(' ')), a.decision + ' | ' + a.reasons.join(' | '));
 });
 
 test('review: a boss whose name is an English word (Will) only when meant', () => {

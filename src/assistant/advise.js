@@ -483,11 +483,11 @@ const Advise = (() => {
      friendship) good moves it would never learn by level after evolving. */
   function evolve(data, { mon }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'evolve', decision: 'Pokémon not found', reasons: [] };
+    if (!m) return { kind: 'evolve', decision: 'Không tìm thấy Pokémon này', reasons: [] };
     const kids = data.mons.filter(x => x.f === m.i);
     if (!kids.length) {
       const pre = m.f && byId(data, m.f);
-      return { kind: 'evolve', decision: `${m.n} doesn't evolve`, reasons: [pre ? `It is the final form: ${pre.n} evolves into it (${(m.m || [['', '?']])[0][1]}).` : `${m.n} has no evolutions.`] };
+      return { kind: 'evolve', decision: `${m.n} không tiến hoá`, reasons: [pre ? `${m.n} là dạng cuối: ${pre.n} tiến hoá thành ${m.n} (${V.method((m.m || [['', '?']])[0][1])}).` : `${m.n} không có dạng tiến hoá.`] };
     }
     const y = kids[0], how = (y.m || [['', '']])[0], byLevel = /^Lv (\d+)/.exec(how[0]);
     const good = i => { const v = data.moves[i]; return v[2] > 1 ? v[3] >= 60 : !!(v[6] && v[6].u && v[6].s); };
@@ -497,68 +497,71 @@ const Advise = (() => {
       const n = +byLevel[1];
       // only waits worth making: a few levels past the evolution level
       const wait = m.lm.filter(([lv, i]) => lv >= n && lv <= n + 8 && good(i) && (at(y, i) == null || at(y, i) > lv))
-        .slice(0, 2).map(([lv, i]) => `Wait until Lv ${lv} to learn ${data.moves[i][0]} earlier${at(y, i) ? ` (${y.n} learns it at Lv ${at(y, i)})` : ` (${y.n} never learns it by level)`}.`);
+        .slice(0, 2).map(([lv, i]) => V.say('tip', `chờ tới Lv ${lv} để học ${data.moves[i][0]} sớm hơn${at(y, i) ? ` (${y.n} học ở Lv ${at(y, i)})` : ` (${y.n} không học chiêu này bằng level)`}`));
       reasons.push(...wait);
-      if (!wait.length) reasons.push(`Nothing is lost by evolving at Lv ${n}.`);
+      if (!wait.length) reasons.push(`Tiến hoá ở Lv ${n} không bị mất chiêu nào.`);
     } else {
       // moves it can reach soon in this form (within 15 levels of becoming it, or of being met)
       const since = (/^Lv (\d+)/.exec((m.m || [['']])[0][0]) || [])[1] || firstMet(data, m).lv || 1;
       const lost = m.lm.filter(([lv, i]) => lv > 1 && lv <= +since + 15 && good(i) && at(y, i) == null).slice(-2)
         .map(([lv, i]) => `${data.moves[i][0]} (Lv ${lv})`);
-      reasons.push(lost.length ? `${y.n} stops learning moves by level after evolving: learn ${list(lost)} first.` : `${y.n} keeps learning its moves by level, so evolve whenever you like.`);
+      reasons.push(lost.length ? V.say('tip', `sau khi tiến hoá, ${y.n} không học thêm chiêu bằng level: hãy học ${list(lost)} trước`) : `${y.n} vẫn học chiêu bằng level, nên tiến hoá lúc nào cũng được.`);
     }
-    reasons.push(`Base total ${total(m)} → ${total(y)}.`);
-    if (kids.length > 1) reasons.push(`It can also become ${list(kids.slice(1).map(k => `${k.n} (${(k.m || [['', '?']])[0][1]})`))}.`);
-    return { kind: 'evolve', reasons, decision: byLevel ? `${m.n} evolves at Lv ${byLevel[1]} into ${y.n}` : `${m.n} evolves into ${y.n}: ${how[1]}` };
+    reasons.push(`Chỉ số tổng: ${total(m)} → ${total(y)}.`);
+    if (kids.length > 1) reasons.push(`${m.n} cũng có thể thành ${list(kids.slice(1).map(k => `${k.n} (${V.method((k.m || [['', '?']])[0][1])})`))}.`);
+    return { kind: 'evolve', reasons, decision: byLevel ? `${m.n} tiến hoá ở Lv ${byLevel[1]} thành ${y.n}` : `${m.n} tiến hoá thành ${y.n}: ${V.method(how[1])}` };
   }
 
   /* Type matchups: what X is weak to; what hits type T hard; X against Y. */
   function typeMatchups(data, { mon = null, type = -1, other = null }) {
     const T = data.types, m = mon != null && byId(data, mon), o = other != null && byId(data, other);
     const defend = ts => T.map((_, a) => [a, ts.reduce((p, d) => p * data.chart[a][d] / 100, 1)]);
-    const named = (rows, f) => rows.filter(([, v]) => f(v)).map(([a, v]) => T[a] + (v >= 4 ? ' (×4)' : v > 0 && v <= 0.25 ? ' (×¼)' : ''));
+    const named = (rows, f) => rows.filter(([, v]) => f(v)).map(([a, v]) => V.type(T[a]) + (v >= 4 ? ' (×4)' : v > 0 && v <= 0.25 ? ' (×¼)' : ''));
+    const hitList = ts => list(T.filter((_, d) => ts.some(a => data.chart[a][d] >= 200)).map(V.type));
     if (m && o) {
       const mo = mult(data, m.t, o.t), om = mult(data, o.t, m.t);
       const edge = mo > om ? m.n : om > mo ? o.n : null;
-      return { kind: 'matchup', decision: `${m.n} vs ${o.n}: ${edge ? edge + ' has the edge' : 'even on types'}`,
-        reasons: [`${m.n}'s types hit ${o.n} ×${mo}.`, `${o.n}'s types hit ${m.n} ×${om}.`] };
+      return { kind: 'matchup', decision: `${m.n} đấu ${o.n}: ${edge ? edge + ' có lợi thế' : 'ngang nhau về hệ'}`,
+        reasons: [`Hệ của ${m.n} đánh ${o.n} ×${mo}.`, `Hệ của ${o.n} đánh ${m.n} ×${om}.`] };
     }
     if (m) {
       // Levitate (when it is the only ability) makes Ground moves miss
       const lev = (m.a || []).length && m.a.every(([i]) => data.abil[i] === 'Levitate') && T.includes('Ground');
       const rows = defend(m.t).map(([a, v]) => [a, lev && T[a] === 'Ground' ? 0 : v]), weak = named(rows, v => v >= 2);
-      return { kind: 'matchup', decision: weak.length ? `${m.n} is weak to ${list(weak)}` : `${m.n} has no type weaknesses`,
-        reasons: [named(rows, v => v > 0 && v < 1).length ? `Resists ${list(named(rows, v => v > 0 && v < 1))}.` : 'Resists nothing.',
-          ...(named(rows, v => v === 0).length ? [`Immune to ${list(named(rows, v => v === 0))}${lev ? ' (Levitate: Ground moves miss it)' : ''}.`] : []),
-          `Its own types hit ${list(T.filter((_, d) => m.t.some(a => data.chart[a][d] >= 200))) || 'nothing'} hard.`] };
+      const resist = named(rows, v => v > 0 && v < 1), immune = named(rows, v => v === 0);
+      return { kind: 'matchup', decision: weak.length ? `${m.n} yếu với hệ ${list(weak)}` : `${m.n} không yếu với hệ nào`,
+        reasons: [resist.length ? `Chịu tốt hệ ${list(resist)}.` : 'Không chịu tốt hệ nào.',
+          ...(immune.length ? [`Miễn nhiễm hệ ${list(immune)}${lev ? ' (Levitate: chiêu hệ Đất đánh trượt)' : ''}.`] : []),
+          hitList(m.t) ? `Hệ của ${m.n} đánh gấp đôi hệ ${hitList(m.t)}.` : `Hệ của ${m.n} không đánh gấp đôi hệ nào.`] };
     }
     if (type >= 0) {
-      const by = named(defend([type]), v => v >= 2), hits = T.filter((_, d) => data.chart[type][d] >= 200);
-      return { kind: 'matchup', decision: `Hit ${T[type]} with ${list(by)}`,
-        reasons: [`${T[type]} moves hit ${list(hits) || 'nothing'} hard.`, `${T[type]} resists ${list(named(defend([type]), v => v > 0 && v < 1)) || 'nothing'}.`] };
+      const by = named(defend([type]), v => v >= 2), resist = named(defend([type]), v => v > 0 && v < 1);
+      return { kind: 'matchup', decision: `Đánh hệ ${V.type(T[type])} bằng hệ ${list(by)}`,
+        reasons: [hitList([type]) ? `Chiêu hệ ${V.type(T[type])} đánh gấp đôi hệ ${hitList([type])}.` : `Chiêu hệ ${V.type(T[type])} không đánh gấp đôi hệ nào.`,
+          resist.length ? `Hệ ${V.type(T[type])} chịu tốt hệ ${list(resist)}.` : `Hệ ${V.type(T[type])} không chịu tốt hệ nào.`] };
     }
-    return { kind: 'matchup', decision: 'Which Pokémon or type?', reasons: ['Name a Pokémon or a type, e.g. "what is Seismitoad weak to".'] };
+    return { kind: 'matchup', decision: 'Pokémon hay hệ nào?', reasons: ['Ghi tên một Pokémon hoặc một hệ, ví dụ "Seismitoad yếu hệ gì".'] };
   }
   /* Facts: types, stats, abilities, evolution; with a move, how (or whether) it learns it. */
   function info(data, { mon, move = -1 }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'info', decision: 'Pokémon not found', reasons: [] };
+    if (!m) return { kind: 'info', decision: 'Không tìm thấy Pokémon này', reasons: [] };
     if (move >= 0) {
       const how = howLearns(data, m, move), name = data.moves[move][0];
-      const lv = /Lv (\d+)$/.exec(how || '');
-      return { kind: 'info', reasons: [how ? `${m.n} ${how}.` : `It isn't in ${m.n}'s level-up moves or TMs in ${data.name}.`],
-        decision: !how ? `${m.n} can't learn ${name} in ${data.name}` : /^học ở/.test(how) ? `${m.n} learns ${name} at Lv ${lv[1]}`
-          : /bằng (\S+)/.test(how) ? `${m.n} learns ${name} from ${/bằng (\S+)/.exec(how)[1]}` : `${m.n} ${how}` };
+      const lv = /^học ở Lv (\d+)$/.exec(how || ''), tm = /^học bằng (\S+)$/.exec(how || '');
+      return { kind: 'info', reasons: [how ? `${m.n} ${how}.` : `${name} không có trong chiêu học theo level hay TM của ${m.n} trong ${data.name}.`],
+        decision: !how ? `${m.n} không học được ${name} trong ${data.name}` : lv ? `${m.n} học ${name} ở Lv ${lv[1]}` : tm ? `${m.n} học ${name} bằng ${tm[1]}`
+          : how === 'biết sẵn từ đầu' ? `${m.n} biết sẵn ${name} từ đầu` : `${m.n} ${how.replace('học được', 'học được ' + name)}` };
     }
     const T = data.types, { form } = finalForm(data, m);
-    const abil = (m.a || []).map(([i, h]) => data.abil[i] + (h ? ' (hidden)' : ''));
+    const abil = (m.a || []).map(([i, h]) => data.abil[i] + (h ? ' (ẩn)' : ''));
     const from = Math.max(1, +(/^Lv (\d+)/.exec((m.m || [['']])[0][0]) || [0, 1])[1]);
     const later = m.lm.filter(([lv]) => lv >= from && lv > 1).slice(0, 8).map(([lv, i]) => `Lv ${lv} ${data.moves[i][0]}`);
-    return { kind: 'info', decision: `${m.n}: ${m.t.map(t => T[t]).join('/')} · base total ${total(m)}`, reasons: [
-      data.stats.map((n, i) => `${n} ${m.s[i]}`).join(' · ') + '.',
-      ...(abil.length ? [`Abilities: ${abil.join(', ')}.`] : []),
-      form !== m ? `Final form: ${form.n}.` : (m.f ? `Final form (from ${byId(data, m.f).n}).` : 'Does not evolve.'),
-      ...(later.length ? [`Moves by level: ${later.join(', ')}.`] : [])] };
+    return { kind: 'info', decision: `${m.n}: ${V.types(m.t.map(t => T[t]))} · chỉ số tổng ${total(m)}`, reasons: [
+      data.stats.map((n, i) => `${V.stat(n)} ${m.s[i]}`).join(' · ') + '.',
+      ...(abil.length ? [`Đặc tính: ${abil.join(', ')}.`] : []),
+      form !== m ? `Dạng cuối: ${form.n}.` : (m.f ? `${m.n} là dạng cuối (tiến hoá từ ${byId(data, m.f).n}).` : `${m.n} không tiến hoá.`),
+      ...(later.length ? [`Chiêu theo level: ${later.join(', ')}.`] : [])] };
   }
 
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
