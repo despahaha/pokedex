@@ -271,6 +271,22 @@ test('review: team levels are estimated, and a boss named in the question is use
   const elesa = W.bosses.findIndex(b => b[1] === 'Elesa');
   assert.deepStrictEqual(Advise.route(W, 'who should I swap in for Elesa?', {}), { kind: 'team', mon: null, boss: elesa });
 });
+/* text PaddleOCR read from the owner's party screen photo (White), 2026-12-02; "PEPPR" is the nickname PEPPA (Emboar) */
+const PARTY = ['Fraxure', 'Sigilyph', '114114', 'Lu.35 10Er10', 'Eelektross', 'PEPPR', '43 130/130', '.38 13717', 'Seismitoad', 'Conkeldurr', '138/138', '40 1461E', 'ST', 'SE'];
+test('party screen: names, nicknames and the levels that could be read', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const p = Read.partyScreen(W, PARTY);
+  assert.deepStrictEqual(p.mons, ['Fraxure', 'Sigilyph', 'Eelektross', 'Seismitoad', 'Conkeldurr'].map(id));
+  assert.deepStrictEqual(p.nicknames, ['PEPPR']);
+  assert.deepStrictEqual(p.levels.slice().sort((a, b) => a - b), [35, 38, 40, 43]);
+  assert.strictEqual(Read.partyScreen(W, A).mons.length < 2, true, 'a move screen is not a party');
+  assert.strictEqual(Read.moveScreen(W, PARTY).moves.length < 3, true, 'a party is not a move screen');
+});
+test('next boss counts a boss whose strongest Pokémon matches the team\'s level', () => {
+  const W = load('white');
+  assert.strictEqual(W.bosses[Advise.nextBoss(W, { levels: [35, 38, 40, 43] })][1], 'Iris');
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');

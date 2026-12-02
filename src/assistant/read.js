@@ -69,6 +69,22 @@ const Read = (() => {
     return { moves, newMove, kind, unknown };
   }
 
+  /* The party screen: Pokémon names (a line that is mostly one name), nicknames (a short word that is no name), and
+     the levels that could be read ("43 130/130": level, then HP). Which level belongs to whom is not known. */
+  function partyScreen(data, lines) {
+    const names = data.mons.map(m => m.n), moveNames = data.moves.map(m => m[0]);
+    const mons = [], nicknames = [], levels = [];
+    for (const raw of lines) {
+      const line = raw.trim();
+      const whole = hitsIn(line, names, n => n >= 6 ? 1 : 0).filter(h => h.len >= norm(line).length - 2);
+      if (whole.length) { const id = data.mons[whole[0].idx].i; if (!mons.includes(id)) mons.push(id); continue; }
+      if (/^[A-Za-z][A-Za-z'’.\- ]{2,11}$/.test(line) && !hitsIn(line, moveNames).length) { nicknames.push(line); continue; }
+      const lv = /(?:^|[^\d])(\d{1,3})\s+\d{2,3}/.exec(line);
+      if (lv && +lv[1] >= 2 && +lv[1] <= 100) levels.push(+lv[1]);
+    }
+    return { mons, nicknames, levels };
+  }
+
   /* Whether the text looks like a move screen at all (PP counts), whatever game it is from. */
   const looksLikeMoveScreen = lines => lines.filter(l => /PP\s*\d+\s*\/\s*\d+/i.test(l)).length >= 2;
 
@@ -97,6 +113,6 @@ const Read = (() => {
     return can.slice().sort((a, b) => rank(a) - rank(b) || stage(data, a) - stage(data, b) || a.i - b.i).map(m => m.i);
   }
 
-  return { moveScreen, looksLikeMoveScreen, guessMons, namesIn, _learnable: learnable };
+  return { moveScreen, partyScreen, looksLikeMoveScreen, guessMons, namesIn, _learnable: learnable };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Read;

@@ -136,14 +136,14 @@ const Advise = (() => {
     return { kind: 'items', decision: `Hold ${top[0][0][0]}`, items: top.map(p => p[0][0]), reasons: top.map(p => p[1]) };
   }
 
-  /* The boss to prepare for: the owner's choice, else the first boss (story order) whose strongest Pokémon is above the
-     team's highest level, else the first boss. -1 when the game has no bosses. */
+  /* The boss to prepare for: the owner's choice, else the first boss (story order) whose strongest Pokémon is at or
+     above the team's highest level, else the first boss. -1 when the game has no bosses. */
   function nextBoss(data, { levels = [], chosen = -1 } = {}) {
     if (!data.bosses.length) return -1;
     if (chosen >= 0 && chosen < data.bosses.length) return chosen;
     if (!levels.length) return 0;
     const top = Math.max(...levels);
-    const i = data.bosses.findIndex(b => Math.max(...b[5].map(x => x[1])) > top);
+    const i = data.bosses.findIndex(b => Math.max(...b[5].map(x => x[1])) >= top);
     return i < 0 ? data.bosses.length - 1 : i;
   }
 

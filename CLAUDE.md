@@ -84,7 +84,7 @@ GitHub Pages phục vụ nhánh `main`, thư mục gốc. Đẩy lên `main` là
 - **Dữ liệu ngoài PokeAPI**: đội hình trùm lấy từ pokemondb.net qua `src/fetch_bosses.py`; danh sách White Forest ghi trực tiếp trong `build.py`. Bulbapedia không truy cập được từ phiên đám mây.
 - Đội, danh sách đã bắt và cỡ chữ lưu bằng `localStorage` trên máy người dùng, không có máy chủ. Trang Options có mã sao lưu (`PDX1.…`) ghi kèm game; mã cũ không có game được hiểu là White.
 - **Chế độ Dock** (`#dock`): khi điện thoại xoay ngang (hoặc bấm nút trong tab Team), ứng dụng hiện đội dạng thẻ lớn với hệ đánh mạnh (HIT) và hệ phải sợ (FEAR), ẩn thanh trên và tab dưới, giữ màn hình không tắt. Thay cho widget iOS, vì PWA không tạo được widget thật.
-- **Tab Ask** (chủ repo chốt ngày 2026-12-02, thiết kế ở `docs/superpowers/specs/2026-12-02-assistant-design.md`): bấm **+** chọn ảnh chụp màn hình game (thư viện ảnh hoặc camera) hoặc gõ câu hỏi; app trả lời ba loại: chiêu (học/bỏ chiêu nào, hay đừng học), item cầm, đội hình cho boss kế tiếp. **App tự tính và tự viết mọi lời khuyên** (`advise.js`); AI chỉ trả lời câu hỏi thêm mà app không tự hiểu, có ghi "May be wrong", và không bao giờ nói thay app. Lý do: khi thử trên iPhone, mô hình 1B bịa lý do sai ngay cả khi được đưa sẵn lý do.
+- **Tab Ask** (chủ repo chốt ngày 2026-12-02, thiết kế ở `docs/superpowers/specs/2026-12-02-assistant-design.md`): bấm **+** chọn ảnh chụp màn hình game (thư viện ảnh hoặc camera: màn hình học chiêu, danh sách chiêu, hoặc màn hình đội) hoặc gõ câu hỏi; tab không có khung hướng dẫn, chỉ có câu mẫu trong ô nhập (chủ repo chốt); app trả lời ba loại: chiêu (học/bỏ chiêu nào, hay đừng học), item cầm, đội hình cho boss kế tiếp. **App tự tính và tự viết mọi lời khuyên** (`advise.js`); AI chỉ trả lời câu hỏi thêm mà app không tự hiểu, có ghi "May be wrong", và không bao giờ nói thay app. Lý do: khi thử trên iPhone, mô hình 1B bịa lý do sai ngay cả khi được đưa sẵn lý do.
   - Đọc ảnh: thu nhỏ còn 1280 px (ảnh gốc iPhone làm bộ đọc hết bộ nhớ), PaddleOCR trong trình duyệt, tải ~40 MB lần đầu từ jsDelivr với phiên bản cố định: `onnxruntime-web@1.31.1`, `@techstark/opencv-js@4.9.0-release.3`, `@gutenye/ocr-models@1.4.2` (import map ở đầu `page.html`). Ảnh không bao giờ được lưu hay gửi đi.
   - AI tuỳ chọn: `Llama-3.2-1B-Instruct-q4f16_1-MLC` qua `@mlc-ai/web-llm@0.2.88`, bộ nhớ hội thoại 2048. Đây là mô hình duy nhất chạy ổn định trên iPhone 16 Pro Max khi thử (Gemma 3 1B, Qwen 3.5 2B và các bản 3B làm sập trang; Qwen 2.5 1.5B lúc chạy lúc sập). Tải trong Options → Assistant (~0,7 GB). Có dòng "Built with Llama" theo giấy phép Llama 3.2.
   - Chống sập: trước khi tải bộ đọc hoặc mô hình, app ghi dấu `assistant-reading` / `assistant-loading`; nếu trang chết giữa chừng thì lần mở sau tự tắt phần đó (nút "Try again" trong Options). Mở app không bao giờ tải thư viện AI hay bộ đọc; một câu hỏi không bao giờ tự tải lại 0,7 GB.
@@ -98,7 +98,7 @@ GitHub Pages phục vụ nhánh `main`, thư mục gốc. Đẩy lên `main` là
 - Chưa có chiêu học qua trứng (egg moves) và Move Tutor.
 - Ứng dụng phụ thuộc máy chủ hình của PokeAPI; nếu kho đó đổi đường dẫn thì hình quay về linh vật cho tới khi sửa `src/games.py` / `src/build.py`.
 - Dạng thay thế (Rotom, Deoxys, dạng Alola/Galar…) chưa được tách thành mục riêng.
-- **Tab Ask**: chưa đọc được ảnh màn hình đội (chưa có ảnh mẫu, và màn hình đội hiện biệt danh); đội lấy từ danh sách Team (★). Mới thử đọc ảnh với màn hình học chiêu của Black/White; câu "replaced with…" của các đời khác chưa thử. Hiệu ứng chiêu trạng thái lấy từ `move_meta` của PokeAPI, không chia theo đời. Chỉ mới thử AI và bộ đọc trên iPhone 16 Pro Max. Item không kèm nơi tìm.
+- **Tab Ask**: ảnh màn hình đội đọc được tên và một phần level (level nào của con nào thì không biết); biệt danh được ghép với con trong Team (★) không có trong ảnh, chỉ khi số biệt danh bằng số con còn thiếu. Ảnh đội không tự lưu thành Team. Mới thử đọc ảnh với màn hình học chiêu và màn hình đội của Black/White; câu "replaced with…" của các đời khác chưa thử. Hiệu ứng chiêu trạng thái lấy từ `move_meta` của PokeAPI, không chia theo đời. Chỉ mới thử AI và bộ đọc trên iPhone 16 Pro Max. Item không kèm nơi tìm.
 
 ## Kế hoạch
 
@@ -106,8 +106,7 @@ GitHub Pages phục vụ nhánh `main`, thư mục gốc. Đẩy lên `main` là
 
 Còn lại, theo thứ tự ưu tiên:
 1. Chủ repo thử trên iPhone thật: tab Ask (ảnh, câu gõ, tải AI, câu hỏi thêm) trong Safari và trong app ở màn hình chính; bảng chọn game, hình theo đời, shiny.
-2. Đọc ảnh màn hình đội (cần ảnh mẫu từ chủ repo).
-3. Bổ sung đội hình trùm còn thiếu (Champion Cup của Sword/Shield, Red ở Mt. Silver).
-4. Swarm, egg moves, Move Tutor (cần tìm nguồn dữ liệu truy cập được).
-5. BDSP, Legends: Arceus, Scarlet/Violet khi có nguồn dữ liệu nơi bắt.
-6. Dạng thay thế (Rotom, Deoxys, dạng vùng miền…).
+2. Bổ sung đội hình trùm còn thiếu (Champion Cup của Sword/Shield, Red ở Mt. Silver).
+3. Swarm, egg moves, Move Tutor (cần tìm nguồn dữ liệu truy cập được).
+4. BDSP, Legends: Arceus, Scarlet/Violet khi có nguồn dữ liệu nơi bắt.
+5. Dạng thay thế (Rotom, Deoxys, dạng vùng miền…).

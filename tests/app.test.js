@@ -648,6 +648,27 @@ test('review: the thread shows a small copy of the photo, not the full-size one'
   await ctx.close();
 });
 
+test('Ask: a party photo reads the team (a nickname filled from the Team list) and checks the next boss', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', 'party:white': '[561,534,537,500,604,611]' } });
+  await page.click('#tab-ask');
+  await page.waitForSelector('body.asking');
+  await photo(page, ['Fraxure', 'Sigilyph', '114114', 'Lu.35 10Er10', 'Eelektross', 'PEPPR', '43 130/130', '.38 13717', 'Seismitoad', 'Conkeldurr', '138/138', '40 1461E', 'ST', 'SE']);
+  const card = await lastCard(page).textContent();
+  assert.ok(card.includes('Emboar') && card.includes('PEPPR'), card);
+  assert.ok(/^(Swap|Your team is ready)/.test(await lastCard(page).locator('.ask-decision').textContent()));
+  assert.ok((await lastCard(page).locator('[data-boss]').textContent()).includes('Iris'));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask: an empty thread shows no instructions; the input holds an example', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', 'party:white': '[611]' } });
+  await page.click('#tab-ask');
+  await page.waitForSelector('body.asking');
+  assert.strictEqual(await page.locator('#view-ask .box').count(), 0);
+  assert.strictEqual(await page.getAttribute('#ask-text', 'placeholder'), 'What should Fraxure hold?');
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

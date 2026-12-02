@@ -1,18 +1,19 @@
 /* The Ask tab: a photo of the game screen (the + button) or a typed question → the app's own advice for the selected
    game. The thread lives in memory for this visit only, one per game; photos are never stored or sent anywhere. */
-const ask = { threads: {}, lasts: {}, busy: false };
+const ask = { threads: {}, lasts: {}, levels: {}, busy: false };
 const askThread = () => (ask.threads[DATA.key] ||= []);
 const monName = id => (byId.get(id) || {}).n || '?';
 const moveName = i => MOVES[i] ? MOVES[i][0] : '?';
 const storedBoss = () => { try { const v = localStorage.getItem('boss:' + DATA.key); return v === null ? -1 : +v; } catch (e) { return -1; } };
 /* the boss the owner picked, else a guess from the team's levels (the team list keeps none, so they are estimated) */
-const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss(), levels: Advise.teamLevels(DATA, [...party]) });
+const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss(), levels: ask.levels[DATA.key] || Advise.teamLevels(DATA, [...party]) });
 /* "it": the last Pokémon asked about in this game (move indexes belong to one game's move list) */
 const lastOf = () => ask.lasts[DATA.key] || null;
 
 function answerHtml(e, k) {
   const a = e.answer;
   const chips = [];
+  if (e.read) chips.push(...e.read.map(([id, nick]) => `<span class="chip ghost">${esc(id != null ? monName(id) : nick)}${id != null && nick ? ` (${esc(nick)})` : id == null ? ' (?)' : ''}</span>`));
   if (e.cands && e.cands.length) chips.push(...e.cands.slice(0, 6).map(id => `<button class="chip" data-mon="${id}" aria-pressed="${id === e.mon}">${esc(monName(id))}</button>`));
   if (e.moves) chips.push(...[...e.moves, ...(e.newMove >= 0 ? [e.newMove] : [])].map(i => `<button class="chip ghost" data-move="${i}" title="Change">${esc(moveName(i))}${i === e.newMove ? ' · new' : ''}</button>`));
   const boss = a.kind === 'team' && e.boss >= 0 ? `<div class="ask-row"><button class="chip" data-boss="${e.boss}" aria-expanded="${!!e.choosing}">vs ${esc(DATA.bosses[e.boss][1])} ▾</button></div>` +
@@ -49,10 +50,10 @@ function entryHtml(e, k) {
 }
 function renderAsk() {
   const t = askThread();
-  $('view-ask').innerHTML = (t.length ? '' : `<section class="box"><h2><span class="ico">▶</span>Ask about ${esc(DATA.name)}</h2>
-      <p class="note">Tap <b>+</b> to add a photo of the move screen, for example when a Pokémon wants to learn a new move. Or type a question such as “what should Axew hold?” or “is my team ready?”.</p>
-      <p class="note">The advice comes from this app’s data for ${esc(DATA.name)}. Photos stay on this phone.</p></section>`) +
-    t.map(entryHtml).join('');
+  $('view-ask').innerHTML = t.map(entryHtml).join('');
+  // the example in the input is the only hint the tab needs (the owner's call)
+  const first = byId.get([...party][0]) || M.find(m => m.n === 'Pikachu') || M[0];
+  $('ask-text').placeholder = `What should ${first.n} hold?`;
   $('ask-send').disabled = ask.busy;
   requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
 }
@@ -67,7 +68,19 @@ function moveEntry(mon, moves, newMove, cands) {
   return { kind: 'answer', mon, moves, newMove, cands, answer: Advise.moves(DATA, { mon: m, moves, newMove, team: [...party], boss: askBoss() }) };
 }
 const itemsEntry = mon => ({ kind: 'answer', mon, answer: Advise.items(DATA, { mon: byId.get(mon), moves: lastOf() && lastOf().mon === mon ? lastOf().moves : [] }) });
-const teamEntry = () => { const boss = askBoss(); return { kind: 'answer', boss, answer: Advise.team(DATA, { team: [...party], caught: [...caught], boss }) }; };
+const teamEntry = (team = [...party], boss = askBoss()) => ({ kind: 'answer', boss, team, answer: Advise.team(DATA, { team, caught: [...caught], boss }) });
+
+/* A party screen: the names read, nicknames matched to Team (★) members missing from the photo, and the levels read
+   for the next boss (a newer clue than an old boss choice, which is cleared). */
+function partyEntry(p) {
+  const missing = [...party].filter(id => !p.mons.includes(id));
+  const matched = p.nicknames.length === missing.length;
+  const read = [...p.mons.map(id => [id, null]), ...p.nicknames.map((n, i) => [matched ? missing[i] : null, n])];
+  const team = read.map(([id]) => id).filter(id => id != null);
+  if (p.levels.length) ask.levels[DATA.key] = p.levels;
+  try { localStorage.removeItem('boss:' + DATA.key); } catch (e) {}
+  return { ...teamEntry(team, askBoss()), read };
+}
 
 async function askPhoto(file) {
   if (ask.busy) return;
@@ -87,6 +100,8 @@ async function askPhoto(file) {
   const all = r.newMove >= 0 ? [...r.moves, r.newMove] : r.moves;
   const pickFrom = text => askPush({ kind: 'pick', text, moves: r.moves, newMove: r.newMove, mon: (Read.guessMons(DATA, all, { team: [...party], lines })[0]) ?? [...party][0] });
   const screen = Read.looksLikeMoveScreen(lines);
+  const p = Read.partyScreen(DATA, lines);
+  if (all.length < 3 && p.mons.length + p.nicknames.length >= 3) return askPush(partyEntry(p));
   // names this game doesn't have, or a move screen where little matched: probably another game's photo
   if (screen && (r.unknown.length || all.length < 3))
     return askPush({ kind: 'pick', games: true, text: `Some of these moves don't match ${DATA.name}. Check the game, or fix the moves below:`, moves: r.moves, newMove: r.newMove, mon: [...party][0] });
@@ -150,7 +165,7 @@ $('view-ask').addEventListener('change', e => {
   if (!e.target.classList.contains('ask-boss')) return;
   const card = e.target.closest('[data-k]'), entry = askThread()[+card.dataset.k];
   store('boss:' + DATA.key, e.target.value);
-  Object.assign(entry, teamEntry(), { choosing: false });
+  Object.assign(entry, teamEntry(entry.team || [...party], +e.target.value), { choosing: false });
   askShow();
 });
 /* the claude.ai copy cannot load the photo reader or the model */
