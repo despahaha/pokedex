@@ -364,6 +364,23 @@ test('what level for the Elite Four', () => {
   assert.strictEqual(a.decision, 'Aim for about Lv 50 for Shauntal');
 });
 
+test('team fit: Krookodile for the owner\'s team', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i, team = [561, 534, 537, 500, 604, 611];
+  const a = Advise.teamFit(W, { team, boss: 8, mon: id('Krookodile') });
+  assert.strictEqual(a.kind, 'team_fit');
+  assert.ok(/^(Swap \w+ for Krookodile|Keep your team: Krookodile isn't better than anyone)$/.test(a.decision), a.decision);
+  assert.ok(a.reasons.some(r => /Krokorok/.test(r) && /Lv 40/.test(r)), 'not wild: evolves from Krokorok at Lv 40');
+});
+test('team fit: a Pokémon already on the team', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  assert.strictEqual(Advise.teamFit(W, { team: [561, 534], boss: 8, mon: id('Sigilyph') }).decision, 'Sigilyph is already on your team');
+});
+test('team fit without a name suggests a Pokémon, as before', () => {
+  const W = load('white'), a = Advise.teamFit(W, { team: [520, 502, 519], caught: [529, 524], boss: 5 });
+  assert.strictEqual(a.kind, 'team_fit');
+  assert.ok(/^Swap /.test(a.decision), a.decision);
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');

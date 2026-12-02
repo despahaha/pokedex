@@ -239,6 +239,42 @@ const Advise = (() => {
       levels.length ? (top >= aceLevel(b) ? `Your strongest is about Lv ${top}: you are there.` : `Your strongest is about Lv ${top}: about ${aceLevel(b) - top} levels to go.`) : 'Send a photo of your party with + so I can see your levels.'] };
   }
 
+  /* Where a Pokémon comes from in this game, as a phrase that follows its name: the earliest wild place, the form it
+     evolves from, or the other version. */
+  function whereFrom(data, m) {
+    if (m.e && m.e.length) { const e = m.e.slice().sort((x, y) => x[2] - y[2])[0]; return `is found at ${data.locs[e[0]]} (Lv ${e[2]}${e[3] > e[2] ? '–' + e[3] : ''})`; }
+    const pre = m.f && byId(data, m.f);
+    if (pre) return `evolves from ${pre.n} ${/^Lv /.test((m.m || [[]])[0][0] || '') ? 'at ' + m.m[0][0] : '(' + ((m.m || [['', '']])[0][1] || 'see its page') + ')'}`;
+    if (m.bo) return `is only in ${m.bo}`;
+    return `isn't found in the wild in ${data.name}`;
+  }
+  /* Does X fit my team: X against each member over the next three bosses. Without X, today's suggestion. */
+  function teamFit(data, { team: ids = [], caught = [], boss = 0, mon = null }) {
+    if (mon == null) return { ...team(data, { team: ids, caught, boss }), kind: 'team_fit' };
+    const x = byId(data, mon);
+    if (!x) return { kind: 'team_fit', decision: 'Pokémon not found', reasons: [], swapOut: null, swapIn: null };
+    if (ids.includes(mon)) return { kind: 'team_fit', decision: `${x.n} is already on your team`, reasons: [`Ask "rate my team" to see how the team does against the next bosses.`], swapOut: null, swapIn: null };
+    const members = ids.map(id => byId(data, id)).filter(Boolean);
+    const bosses = nextBosses(data, Math.max(0, boss)), foes = bosses.flatMap(i => data.bosses[i][5].map(([id]) => byId(data, id)).filter(Boolean));
+    const score = m => matchup(data, m, foes);
+    const hits = [...new Set(foes.filter(f => mult(data, x.t, f.t) >= 2).map(f => f.n))];
+    const hurt = [...new Set(foes.filter(f => mult(data, f.t, x.t) >= 2).map(f => f.n))];
+    const names = list(bosses.map(i => data.bosses[i][1]));
+    const reasons = [hits.length ? `${x.n} hits ${list(hits.slice(0, 4))} super-effectively (${names}).` : `${x.n} hits nothing super-effectively in ${names}.`];
+    if (hurt.length) reasons.push(`It takes double damage from ${list(hurt.slice(0, 4))}.`);
+    reasons.push(`${x.n} ${whereFrom(data, x)}.`);
+    const worst = members.slice().sort((p, q) => score(p) - score(q))[0];
+    if (members.length < 6) {
+      const adds = hits.length > 0 && score(x) >= (worst ? score(worst) : -Infinity);
+      return { kind: 'team_fit', decision: adds || !members.length ? `${x.n} fits as a ${['1st', '2nd', '3rd', '4th', '5th', '6th'][members.length]} member` : `Keep your team: ${x.n} isn't better than anyone`, reasons, swapOut: null, swapIn: adds ? x.i : null };
+    }
+    if (score(x) > score(worst) + 0.5) {
+      reasons.splice(1, 0, `${worst.n} fares worst on your team against ${names}.`);
+      return { kind: 'team_fit', decision: `Swap ${worst.n} for ${x.n}`, reasons, swapOut: worst.i, swapIn: x.i };
+    }
+    return { kind: 'team_fit', decision: `Keep your team: ${x.n} isn't better than anyone`, reasons, swapOut: null, swapIn: null };
+  }
+
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
@@ -306,6 +342,6 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;
