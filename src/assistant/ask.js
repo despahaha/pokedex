@@ -25,15 +25,18 @@ function answerHtml(e, k) {
   const a = e.answer;
   const chips = [];
   if (e.read) chips.push(...e.read.map(([id, nick]) => `<span class="chip ghost">${esc(id != null ? monName(id) : nick)}${id != null && nick ? ` (${esc(nick)})` : id == null ? ' (?)' : ''}</span>`));
-  if (e.cands && e.cands.length) chips.push(...e.cands.slice(0, 6).map(id => `<button class="chip" data-mon="${id}" aria-pressed="${id === e.mon}">${esc(monName(id))}</button>`));
-  if (e.moves) chips.push(...[...e.moves, ...(e.newMove >= 0 ? [e.newMove] : [])].map(i => `<button class="chip ghost" data-move="${i}" title="Sửa">${esc(moveName(i))}${i === e.newMove ? ' · mới' : ''}</button>`));
+  // the candidates and the moves read wait behind "Sửa" (the owner: the card should show the answer, not the photo again)
+  if (e.editing && e.cands && e.cands.length) chips.push(...e.cands.slice(0, 6).map(id => `<button class="chip" data-mon="${id}" aria-pressed="${id === e.mon}">${esc(monName(id))}</button>`));
+  if (e.editing && e.moves) chips.push(...[...e.moves, ...(e.newMove >= 0 ? [e.newMove] : [])].map(i => `<button class="chip ghost" data-move="${i}" title="Sửa">${esc(moveName(i))}${i === e.newMove ? ' · mới' : ''}</button>`));
   const boss = ['team', 'team_rate', 'team_fit'].includes(a.kind) && e.boss >= 0 ? `<div class="ask-row"><button class="chip" data-boss="${e.boss}" aria-expanded="${!!e.choosing}">vs ${esc(DATA.bosses[e.boss][1])} ▾</button></div>` +
     (e.choosing ? `<select class="ask-boss" aria-label="Boss cần chuẩn bị">${DATA.bosses.map((b, i) => `<option value="${i}"${i === e.boss ? ' selected' : ''}>${esc(b[1])} · ${esc(b[2] || b[0])}</option>`).join('')}</select>` : '') : '';
   const follow = e.mon != null && a.kind === 'moves'
     ? `<div class="ask-follow"><button class="btn flat" data-follow="items">Nên cầm item gì?</button><button class="btn flat" data-follow="team">Đội đã sẵn sàng chưa?</button></div>`
     : e.akind && FOLLOW[e.akind] ? `<div class="ask-follow">${FOLLOW[e.akind].filter(() => e.mon != null || ['team_rate', 'boss'].includes(e.akind)).map(([kk, label]) => `<button class="btn flat" data-follow="${kk}">${esc(label)}</button>`).join('')}</div>` : '';
   // what the app understood, with a one-tap correction
-  const head = e.akind ? `<div class="ask-head"><span class="ask-understood">${esc(understoodText(e.akind, e.parse, e.mon))}</span><button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Không phải ý này?</button></div>`
+  const head = a.kind === 'moves' && e.mon != null
+    ? `<div class="ask-head"><span class="ask-understood">${esc(KIND_LABEL.move + ' · ' + monName(e.mon))}</span><button class="linkbtn" data-edit aria-expanded="${!!e.editing}">Sửa</button></div>`
+    : e.akind ? `<div class="ask-head"><span class="ask-understood">${esc(understoodText(e.akind, e.parse, e.mon))}</span><button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Không phải ý này?</button></div>`
     + (e.notThis ? kindButtons(Object.keys(KIND_LABEL).filter(kk => kk !== e.akind)) : '') : '';
   return `<section class="box ask-card" data-k="${k}">${head}
     ${chips.length ? `<div class="ask-chips">${chips.join('')}</div>` : ''}${boss}
@@ -245,6 +248,7 @@ $('view-ask').addEventListener('click', e => {
     return askPush(kind === 'moves' && !(L && L.mon === id) ? { kind: 'info', text: `Gửi ảnh chiêu của ${monName(id)} bằng nút + để mình nói nên giữ chiêu nào.` } : kind === 'moves' ? moveEntry(id, L.moves, L.newMove, null) : itemsEntry(id));
   }
   if (!entry) return;
+  if (b.hasAttribute('data-edit')) { entry.editing = !entry.editing; return askShow(); }
   if (b.hasAttribute('data-not-this')) { entry.notThis = !entry.notThis; return askShow(); }
   if (b.dataset.kind) { entry.notThis = false; return askPush(askAnswer(b.dataset.kind, entry.parse ? { ...entry.parse, mon: entry.mon ?? entry.parse.mon } : { mons: [], mon: entry.mon, boss: -1, move: -1, type: -1, place: -1, notInGame: [] })); }
   if (b.dataset.follow && KIND_LABEL[b.dataset.follow]) {

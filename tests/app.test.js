@@ -412,8 +412,14 @@ test('Ask: a move photo gives the app\'s decision and reasons', async browser =>
   await photo(page, A_LINES);
   assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
   assert.ok(await lastCard(page).locator('.ask-reasons li').count() >= 2);
+  assert.strictEqual(await lastCard(page).locator('.ask-understood').textContent(), 'Chiêu · Axew');
+  assert.strictEqual(await lastCard(page).locator('[data-mon], [data-move]').count(), 0, 'candidates and moves wait behind Sửa');
+  await lastCard(page).locator('[data-edit]').click();
   assert.ok(await lastCard(page).locator('.ask-chips [data-mon]').count() >= 2, 'Axew and the other candidates');
+  assert.ok(await lastCard(page).locator('[data-move]').count() >= 4, 'the moves read');
   assert.strictEqual(await lastCard(page).locator('.ask-chips [data-mon][aria-pressed="true"]').textContent(), 'Axew');
+  await lastCard(page).locator('[data-edit]').click();
+  assert.strictEqual(await lastCard(page).locator('[data-mon], [data-move]').count(), 0, 'Sửa again hides them');
   await page.click('#tab-dex');
   await page.waitForSelector('body:not(.asking) #view-list:not([hidden])');
   assert.ok(await page.isVisible('#q'), 'the search field is back outside Ask');
@@ -440,9 +446,12 @@ test('Ask: choosing another candidate redoes the answer', async browser => {
   const { ctx, page } = await open(browser);
   await page.click('#tab-ask');
   await photo(page, A_LINES);
+  await lastCard(page).locator('[data-edit]').click();
   await lastCard(page).locator('.ask-chips [data-mon="612"]').click();
   await page.waitForSelector('#view-ask .ask-card [data-mon="612"][aria-pressed="true"]');
   assert.ok((await lastCard(page).locator('.ask-decision').textContent()).length > 0);
+  assert.strictEqual(await lastCard(page).locator('.ask-understood').textContent(), 'Chiêu · Haxorus');
+  assert.ok(await lastCard(page).locator('[data-mon]').count() >= 2, 'still open for a second fix');
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
@@ -675,7 +684,7 @@ test('Ask: a summary-screen photo gives advice for the team member who knows tho
   await page.waitForSelector('body.asking');
   await photo(page, ['Pokémon of same gender.', 'WAUUI Dragon Pulse', 'PP 10/10', 'NORMAU False Swipe', 'PP 40/40', 'DRAGON Dragon Claw', 'PP 15/15', 'Item', 'Lucky Egg']);
   assert.strictEqual(await lastCard(page).locator('.ask-pick').count(), 0, (await lastCard(page).textContent()));
-  assert.strictEqual(await lastCard(page).locator('.ask-chips [data-mon][aria-pressed="true"]').textContent(), 'Fraxure');
+  assert.strictEqual(await lastCard(page).locator('.ask-understood').textContent(), 'Chiêu · Fraxure');
   assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Chiêu yếu nhất: '));
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
@@ -778,6 +787,7 @@ test('review: a typed move after a photo of the moves uses those moves', async b
   await photo(page, A_LINES);
   await typed(page, 'should it learn dragon dance');
   assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
+  assert.ok((await lastCard(page).locator('.ask-understood').textContent()).startsWith('Chiêu · '));
   await ctx.close();
 });
 test('vi: "is axew good" shows the plain answer with bold labels', async browser => {
