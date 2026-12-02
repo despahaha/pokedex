@@ -108,7 +108,7 @@ const Understand = (() => {
     };
   }
 
-  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'item', 'catch', 'evolve', 'matchup', 'info'];
+  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info'];
 
   /* The kind of question: word weights, then the names found shift them. `sure` needs a clear winner backed by
      enough evidence; otherwise `choices` are offered (or the model picks among them). */
@@ -129,6 +129,9 @@ const Understand = (() => {
     if (n.move >= 0 && /\b(what level|level may|lv may|at what)\b/.test(padded)) score.info += 5;
     if (n.move >= 0 && /\bcan \w+ learn\b/.test(padded)) score.info += 5;
     if (n.place >= 0) score.catch += 3;
+    // a set of moves asked for without naming one; "Fraxure moves" alone means the same
+    if (score.moveset && n.move < 0) score.moveset += 4;
+    if (n.mon != null && n.move < 0 && fold(text).split(' ').length <= 3 && /\b(moves?|chieu)\b/.test(padded)) score.moveset += 6;
     if (n.type >= 0 && n.mon == null) score.matchup += 3;
     if (n.boss >= 0 || n.nextBoss) { score.boss += 2; score.level += score.level ? 2 : 0; }
     if (n.myTeam) { score.team_rate += 1; score.team_fit += 1; }

@@ -440,6 +440,55 @@ const Advise = (() => {
     return { kind: 'move', good, reasons, decision: good ? `${mv[0]} là chiêu tốt cho ${m.n}` : `${mv[0]} không đáng giữ chỗ trên ${m.n}` };
   }
 
+  /* moves that cost a turn or the user itself: never in a suggested set */
+  const RISKY = new Set(['Hyper Beam', 'Giga Impact', 'Blast Burn', 'Frenzy Plant', 'Hydro Cannon', 'Rock Wrecker', 'Roar of Time',
+    'Explosion', 'Self-Destruct', 'Selfdestruct', 'Memento', 'Final Gambit', 'Healing Wish', 'Lunar Dance',
+    'Dream Eater', 'Focus Punch', 'Last Resort', 'Snore', 'Belch', 'Synchronoise']);   // and moves that only work in some turns
+  /* Best moveset for X at a level, without a photo: its strongest attack of each own type, an attack that hits the
+     coming bosses hard, a move that boosts its attacking stat or Speed, then another attack of a new type. Only moves it
+     can have: level-up moves (its own or an earlier form's) up to `level`, and TMs. */
+  function moveset(data, { mon, level = 100, boss = -1 }) {
+    const m = byId(data, mon);
+    if (!m) return { kind: 'moveset', decision: 'Không tìm thấy Pokémon này', reasons: [], moves: [] };
+    const T = data.types, how = new Map();
+    // an earlier form only learns what it reaches before it evolves (Tepig never gets to Lv 43 as Tepig)
+    for (let p = m, cap = level, k = 0; p && k < 3; k++) {
+      for (const [lv, i] of p.lm) if (lv <= cap && !how.has(i)) how.set(i, p === m ? `Lv ${Math.max(1, lv)}` : `khi còn là ${p.n}, Lv ${Math.max(1, lv)}`);
+      const evo = /^Lv (\d+)/.exec(((p.m || [[]])[0] || [])[0] || '');
+      if (evo) cap = Math.min(cap, +evo[1]);
+      p = p.f && byId(data, p.f);
+    }
+    const bits = BigInt('0x' + (m.tm || '0'));
+    data.tms.forEach(([name, i], k) => { if (/^TM/.test(name) && (bits >> BigInt(k) & 1n) && !how.has(i)) how.set(i, name); });
+    const ctx = { ace: boss >= 0 ? bossAce(data, boss) : null, boss, strongest: 0 };
+    const usable = [...how.keys()].filter(i => !RISKY.has(data.moves[i][0]) && !(data.moves[i][6] || {}).k);
+    const attacks = usable.filter(i => data.moves[i][2] > 1 && data.moves[i][3] > 1 && (data.moves[i][4] || 100) >= 70);
+    // a TM has to be found first (and some come late): a level-up move is preferred unless the TM is much stronger
+    const score = i => scoreMove(data, m, i, ctx) * (/^TM/.test(how.get(i)) ? 0.7 : 1);
+    attacks.sort((a, b) => score(b) - score(a));
+    const picks = [], why = new Map(), typeOf = i => data.moves[i][1];
+    const take = (i, w) => { if (i != null && !picks.includes(i) && picks.length < 4) { picks.push(i); why.set(i, w); } };
+    for (const t of m.t) take(attacks.find(i => typeOf(i) === t), `chiêu ${vt(T[t])} mạnh nhất, cùng hệ nên mạnh thêm 1,5 lần`);
+    // coverage: the attack of a new type that hits the most coming bosses' main types hard
+    const mains = nextBosses(data, Math.max(0, boss)).map(i => [data.bosses[i][1], readyFor(data, [m], i).main]);
+    const hitBy = i => mains.filter(([, t]) => data.chart[typeOf(i)][t] >= 200).map(([n]) => n);
+    const cover = attacks.filter(i => !picks.some(j => typeOf(j) === typeOf(i)) && hitBy(i).length).sort((a, b) => hitBy(b).length - hitBy(a).length || score(b) - score(a))[0];
+    if (cover != null) take(cover, `đánh gấp đôi ${list(hitBy(cover))}`);
+    // a boost of its better attacking stat or Speed, the one raising more of them first
+    const { atk, spa, spe } = statSlots(data), mine = style(data, m) === 'physical' ? atk : spa;
+    const raises = i => ((data.moves[i][6] || {}).s || []).filter(([s, c]) => c > 0 && (s === mine || s === spe)).map(([s]) => s);
+    const boost = usable.filter(i => data.moves[i][2] === 1 && (data.moves[i][6] || {}).u && raises(i).length).sort((a, b) => raises(b).length - raises(a).length)[0];
+    if (boost != null) take(boost, `tăng ${list(raises(boost).map(s => V.stat(data.stats[s])))} trước, rồi các đòn sau mạnh hơn`);
+    for (const i of attacks) take(!picks.some(j => typeOf(j) === typeOf(i)) ? i : null, `chiêu ${vt(T[typeOf(i)])} để đánh thêm hệ khác`);
+    for (const i of attacks) take(i, `chiêu ${vt(T[typeOf(i)])} mạnh`);
+    const reasons = picks.map(i => `${data.moves[i][0]}: ${why.get(i)} (${how.get(i)})`);
+    // a stronger attack of its own type still to come
+    const best = Math.max(0, ...picks.filter(i => m.t.includes(typeOf(i))).map(i => scoreMove(data, m, i, ctx)));
+    const later = m.lm.filter(([lv, i]) => lv > level && data.moves[i][2] > 1 && m.t.includes(typeOf(i)) && !RISKY.has(data.moves[i][0]) && scoreMove(data, m, i, ctx) > best)[0];
+    reasons.push(V.say('tip', `tính cho khoảng Lv ${level}` + (later ? `; sẽ học ${data.moves[later[1]][0]}, mạnh hơn, ở Lv ${later[0]}` : '')));
+    return { kind: 'moveset', decision: `Bộ chiêu cho ${m.n}: ${picks.map(i => data.moves[i][0]).join(', ')}`, reasons, moves: picks };
+  }
+
   const rateText = (a, b) => b ? ` · ${a === b ? b : a + '–' + b}%` : '';
   const rowText = (data, r) => `${data.locs[r[0]]}: ${V.meth(data.meths[r[1]])}, ${lvText(r[2], r[3])}${rateText(r[4], r[5])}${r[6] ? ' · ' + V.note(r[6]) : ''}.`;
   /* Where to catch X: the earliest place first (lowest level), then up to three more, with method, levels and rate. */
@@ -631,6 +680,6 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, sourceNear, worth, finalForm, moveFor, howLearns, catchMon, rareAt, evolve, matchup: typeMatchups, info, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, sourceNear, worth, finalForm, moveFor, moveset, howLearns, catchMon, rareAt, evolve, matchup: typeMatchups, info, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;

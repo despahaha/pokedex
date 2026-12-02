@@ -790,6 +790,23 @@ test('vi: "is axew good" shows the plain answer with bold labels', async browser
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
+test('vi: best moves without a photo give a moveset; with a photo, the photo is judged', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'Fraxure best moves');
+  assert.strictEqual(await understood(page), 'Bộ chiêu · Fraxure');
+  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Bộ chiêu cho Fraxure: '));
+  await typed(page, 'Fraxure all move');
+  assert.ok((await lastCard(page).locator('.ask-decision').textContent()).startsWith('Bộ chiêu cho Fraxure: '));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+  const two = await open(browser);
+  await two.page.click('#tab-ask');
+  await photo(two.page, A_LINES);
+  await typed(two.page, 'axew best moves');
+  assert.strictEqual(await lastCard(two.page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
+  assert.deepStrictEqual(two.page.errors, []);
+  await two.ctx.close();
+});
 test('review: "help" offers the kinds of question', async browser => {
   const { ctx, page } = await askOpen(browser);
   await typed(page, 'help');

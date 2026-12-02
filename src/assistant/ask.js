@@ -12,13 +12,14 @@ const lastOf = () => ask.lasts[DATA.key] || null;
 
 /* the kinds of question the app answers itself (understand.js picks one), with their labels on the card */
 const KIND_LABEL = { team_rate: 'Chấm đội', team_fit: 'Hợp đội', worth: 'Có đáng nuôi', boss: 'Đánh boss', level: 'Level cần có', move: 'Chiêu',
-  item: 'Item', catch: 'Nơi bắt', evolve: 'Tiến hoá', matchup: 'Khắc hệ', info: 'Thông tin' };
+  moveset: 'Bộ chiêu', item: 'Item', catch: 'Nơi bắt', evolve: 'Tiến hoá', matchup: 'Khắc hệ', info: 'Thông tin' };
 const CAN = 'Mình trả lời được câu hỏi về chiêu, item, đội hình, nơi bắt, tiến hoá, khắc hệ và boss.';
-const NEEDS_MON = new Set(['worth', 'move', 'item', 'evolve', 'info']);
+const NEEDS_MON = new Set(['worth', 'move', 'moveset', 'item', 'evolve', 'info']);
 /* follow-up buttons under an answer: [kind to ask next, label] */
 const FOLLOW = { catch: [['worth', 'Có đáng nuôi không?'], ['team_fit', 'Có hợp đội không?']], worth: [['team_fit', 'Có hợp đội không?'], ['catch', 'Bắt ở đâu?']],
   team_rate: [['team_fit', 'Nên thêm con nào?']], team_fit: [['catch', 'Bắt ở đâu?'], ['worth', 'Có đáng nuôi không?']],
-  evolve: [['worth', 'Có đáng nuôi không?']], boss: [['team_rate', 'Chấm đội']], item: [['evolve', 'Khi nào tiến hoá?']] };
+  evolve: [['worth', 'Có đáng nuôi không?']], boss: [['team_rate', 'Chấm đội']], item: [['evolve', 'Khi nào tiến hoá?']],
+  moveset: [['item', 'Nên cầm item gì?'], ['evolve', 'Khi nào tiến hoá?']] };
 
 function answerHtml(e, k) {
   const a = e.answer;
@@ -175,7 +176,12 @@ function askAnswer(kind, p) {
       if (p.move >= 0 && L && L.mon === mon && L.moves.length) return L.moves.includes(p.move) ? moveEntry(mon, L.moves, -1, null) : moveEntry(mon, L.moves, p.move, null);
       if (p.move >= 0) return out(Advise.moveFor(DATA, { mon, move: p.move, boss }));
       if (L && L.mon === (known ? mon : L.mon) && L.moves.length) return moveEntry(L.mon, L.moves, L.newMove, null);
-      return { kind: 'info', text: `Gửi ảnh chiêu của ${monName(known ? mon : L && L.mon)} bằng nút + để mình nói nên giữ chiêu nào.` };
+      // no photo of its moves: suggest a whole set instead of asking for one
+      return askAnswer('moveset', { ...p, mon: known ? mon : L && L.mon });
+    case 'moveset':
+      // with its moves known from a photo, judge those four (and the new one); else a set for about its level
+      if (L && L.mon === mon && L.moves.length) return { ...moveEntry(mon, L.moves, L.newMove, null), akind: kind, parse: p };
+      return out(Advise.moveset(DATA, { mon, boss, level: Math.max(Advise.teamLevels(DATA, [mon])[0] || 0, boss >= 0 ? Math.max(...DATA.bosses[boss][5].map(x => x[1])) : 0) || 50 }));
     case 'item': return { ...itemsEntry(mon), akind: kind, parse: p };
     case 'catch':
       if (p.place >= 0 && (!known || /\b(rare|hiem|ti le)\b/.test(Understand.fold(p.text || '')))) return out(Advise.rareAt(DATA, { place: p.place }));

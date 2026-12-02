@@ -436,12 +436,12 @@
  },
  {
   "q": "excadrill nên lắp skill gì",
-  "kind": "move",
+  "kind": "moveset",
   "mon": "Excadrill"
  },
  {
   "q": "haxorus nen hoc chieu gi",
-  "kind": "move",
+  "kind": "moveset",
   "mon": "Haxorus"
  },
  {
@@ -555,5 +555,35 @@
   "q": "should i replace false swipe",
   "kind": "move",
   "move": "False Swipe"
+ },
+ {
+  "q": "Fraxure all move",
+  "kind": "moveset",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "Fraxure moves",
+  "kind": "moveset",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "Fraxure best moves",
+  "kind": "moveset",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "fraxure nen hoc chieu gi",
+  "kind": "moveset",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "chieu manh nhat cua fraxure",
+  "kind": "moveset",
+  "mon": "Fraxure"
+ },
+ {
+  "q": "best moveset for emboar",
+  "kind": "moveset",
+  "mon": "Emboar"
  }
 ]

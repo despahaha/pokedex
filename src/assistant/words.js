@@ -14,8 +14,11 @@ const Words = {
       ['danh', 2], ['dap', 2], ['ha', 1], ['the nao', 1], ['dung con gi', 2]],
     level: [['what level', 2], ['level should', 3], ['level cap', 3], ['level caps', 3], ['underleveled', 3], ['level bao nhieu', 3], ['lv bao nhieu', 3],
       ['can level', 3], ['cap do', 2]],
-    move: [['learn', 2], ['teach', 3], ['forget', 3], ['delete', 3], ['move', 2], ['moves', 1], ['moveset', 3], ['skill', 3], ['lap skill', 3],
-      ['hoc', 2], ['chieu', 3], ['quen', 3], ['bo chieu', 3]],
+    move: [['learn', 2], ['teach', 3], ['forget', 3], ['delete', 3], ['move', 2], ['moves', 1], ['skill', 3], ['lap skill', 3],
+      ['hoc', 2], ['chieu', 3], ['quen', 3], ['chieu nao', 2], ['change', 2]],
+    /* a whole set of moves for a Pokémon, without a photo (understand.js adds weight when no move is named) */
+    moveset: [['best moves', 4], ['best move', 3], ['best moveset', 4], ['moveset', 4], ['all moves', 4], ['all move', 4], ['strongest moves', 4],
+      ['strongest move', 3], ['good moves', 3], ['chieu manh nhat', 4], ['bo chieu', 3], ['hoc chieu gi', 3], ['chieu gi', 2], ['skill gi', 3]],
     item: [['hold', 4], ['holding', 4], ['held', 4], ['item', 4], ['items', 4], ['cam', 3], ['vat pham', 4], ['give', 1]],
     catch: [['where', 3], ['find', 3], ['catch', 3], ['get a', 2], ['get', 1], ['location', 3], ['rare', 3], ['spawn', 3], ['encounter', 2],
       ['bat', 3], ['o dau', 3], ['tim', 2], ['gap', 2], ['hiem', 3], ['ti le', 3], ['xuat hien', 3], ['how early', 3]],

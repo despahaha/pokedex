@@ -511,6 +511,25 @@ test('matchups and facts', () => {
   for (const a of all) assert.ok(!/\b(the|and|is|learns|weak|resists|Final form|Moves by level|Abilities)\b/.test(a.decision + ' ' + a.reasons.join(' ')), a.decision + ' | ' + a.reasons.join(' | '));
 });
 
+test('vi: best moveset for Fraxure at Lv 43', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const a = Advise.moveset(W, { mon: id('Fraxure'), level: 43, boss: 8 });
+  assert.strictEqual(a.kind, 'moveset');
+  assert.strictEqual(new Set(a.moves).size, 4);
+  const names = a.moves.map(i => W.moves[i][0]);
+  assert.ok(names.includes('Dragon Claw') && names.includes('Dragon Dance'), names.join());
+  assert.ok(!names.some(n => /Giga Impact|Hyper Beam|False Swipe|Guillotine/.test(n)), names.join());
+  const fr = W.mons.find(m => m.n === 'Fraxure'), ax = W.mons.find(m => m.n === 'Axew');
+  const bits = BigInt('0x' + fr.tm), tm = i => W.tms.some(([n, j], k) => j === i && /^TM/.test(n) && (bits >> BigInt(k) & 1n));
+  for (const i of a.moves) {
+    const lv = [...fr.lm, ...ax.lm].filter(([, k]) => k === i).map(([l]) => l);
+    assert.ok(lv.some(l => l <= 43) || tm(i), W.moves[i][0] + ' is learnable by Lv 43');
+  }
+  assert.strictEqual(a.decision, 'Bộ chiêu cho Fraxure: ' + names.join(', '));
+  assert.ok(a.reasons.length <= 5);
+  assert.ok(a.reasons.some(r => r.startsWith('💡 Mẹo:') && /Outrage/.test(r) && /Lv 60/.test(r)), JSON.stringify(a.reasons));
+  assert.ok(a.reasons.slice(0, 4).every((r, k) => r.startsWith(names[k] + ': ')), JSON.stringify(a.reasons));
+});
 test('review: a boss whose name is an English word (Will) only when meant', () => {
   const C = load('crystal');
   assert.strictEqual(C.bosses[Understand.parse(C, 'will my team beat clair', {}).boss][1], 'Clair');
