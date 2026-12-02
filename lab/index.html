@@ -61,6 +61,9 @@ img.prev{max-width:100%;border-radius:12px;margin-top:8px}
     <option value="Qwen3.5-0.8B-q4f16_1-MLC">Qwen 3.5 · 0.8B — nhanh, kém hơn (~0,6 GB)</option>
     <option value="Qwen3.5-4B-q4f16_1-MLC">Qwen 3.5 · 4B — giỏi hơn, có thể quá nặng (~2,5 GB)</option>
     <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen 2.5 · 3B — để so sánh</option>
+    <option value="gemma3-1b-it-q4f16_1-MLC">Gemma 3 · 1B — nhẹ nhất (~0,7 GB)</option>
+    <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 · 1B (~0,7 GB)</option>
+    <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen 2.5 · 1.5B (~0,9 GB)</option>
   </select>
   <div class="row"><button id="load">Tải AI</button><span id="load-s" class="sub" style="margin:0"></span></div>
   <div class="bar"><i id="bar"></i></div>
@@ -72,6 +75,14 @@ img.prev{max-width:100%;border-radius:12px;margin-top:8px}
   <div class="row"><button id="ask-free" disabled>Gửi</button><span id="speed" class="sub" style="margin:0"></span></div>
   <div id="ans" class="ans"></div>
   <div id="ai-log" class="log"></div>
+</div>
+
+<div class="card">
+  <h2>4 · Chẩn đoán tự động</h2>
+  <p class="sub" style="margin:0">Thử lần lượt 5 mô hình nhỏ (tổng tải ~2,7 GB, nên dùng Wi-Fi, mất khoảng 5–15 phút). Trang có thể tự tải lại vài lần — cứ để yên đến khi bảng hiện "Xong".</p>
+  <div class="row"><button id="diag-go">Bắt đầu</button><button id="diag-stop" class="ghost">Dừng</button><button id="diag-clear" class="ghost">Xoá kết quả</button></div>
+  <div id="diag-s" class="sub" style="margin:0"></div>
+  <div id="diag" class="log" style="color:var(--ink)"></div>
 </div>
 
 <script type="module">
@@ -221,12 +232,13 @@ Moves it learns later by level: ${next.join(', ') || 'unknown'}.`;
 
 /* ---------- 3. on-device chat model ---------- */
 let engine = null, webllm = null;
+const CTX = 2048; // the models default to 4096; half the conversation memory, still far more than one question needs
 const SYSTEM = 'You are the Pokémon assistant inside a Pokédex app. Answer in clear, friendly English, at most 6 sentences. Use only the FACTS given; never invent numbers or move names. If the facts include an app suggestion, explain it.';
 async function loadEngine() {
   const id = $('model').value, t = performance.now();
   webllm ||= await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/lib/index.js');
   try { await engine?.unload(); } catch (e) {}
-  engine = await webllm.CreateMLCEngine(id, { initProgressCallback: r => { $('bar').style.width = Math.round(r.progress * 100) + '%'; $('load-s').textContent = r.text.slice(0, 70); } });
+  engine = await webllm.CreateMLCEngine(id, { initProgressCallback: r => { $('bar').style.width = Math.round(r.progress * 100) + '%'; $('load-s').textContent = r.text.slice(0, 70); } }, { context_window_size: CTX });
   $('load-s').innerHTML = `<span class="ok">✓ Sẵn sàng sau ${((performance.now() - t) / 1000).toFixed(0)} s</span>`;
 }
 const buttons = on => { ['ask-demo', 'ask-free'].forEach(b => $(b).disabled = !on); $('ask-photo').disabled = !(on && photo && photo.moves.length); };
@@ -284,6 +296,84 @@ $('ask-free').onclick = async () => {
   if (photo?.mons[0]) { const d = await data(); ctx = facts(photo.mons[0], photo.moves, photo.newMove, d); }
   ask(q, ctx);
 };
+
+/* ---------- 4. automatic check: try each model from small to large, one page load per model ---------- */
+const LADDER = [
+  'gemma3-1b-it-q4f16_1-MLC',
+  'Llama-3.2-1B-Instruct-q4f16_1-MLC',
+  'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',
+  'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',
+  'Qwen3.5-2B-q4f16_1-MLC',
+];
+const KEY = 'lab-diag';
+const readDiag = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } };
+const saveDiag = st => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+function showDiag(st) {
+  if (!st) { $('diag').textContent = ''; $('diag-s').textContent = ''; return; }
+  $('diag').textContent = (st.device ? st.device + '\n\n' : '') + st.results.map((r, i) => `${i + 1}. ${r.id}\n   ${r.status === 'ok' ? '✓ chạy được' : r.status === 'running' ? '… đang thử' : '✗ ' + r.status}` +
+    (r.load != null ? ` · tải ${r.load}s` : '') + (r.first != null ? ` · chữ đầu ${r.first}s` : '') + (r.tps != null ? ` · ${r.tps} token/s` : '') +
+    (r.error ? `\n   lỗi: ${r.error}` : '') + (r.gpuAfter ? `\n   GPU sau đó: ${r.gpuAfter}` : '') + (r.text ? `\n   trả lời: "${r.text}"` : '')).join('\n');
+  $('diag-s').textContent = st.running ? `Đang thử ${Math.min(st.i + 1, LADDER.length)}/${LADDER.length}…` : (st.i >= LADDER.length ? 'Xong — chụp màn hình bảng này gửi lại nhé.' : 'Đã dừng.');
+}
+async function deviceLine() {
+  const a = navigator.gpu && await navigator.gpu.requestAdapter();
+  if (!a) return 'Không có WebGPU';
+  const inf = a.info || {};
+  return `${navigator.userAgent.match(/OS [\d_]+/)?.[0]?.replace(/_/g, '.') || ''} · GPU ${inf.vendor || '?'} ${inf.architecture || ''} · f16 ${a.features.has('shader-f16') ? 'có' : 'không'} · maxBuffer ${Math.round(a.limits.maxBufferSize / 1048576)}MB · maxStorage ${Math.round(a.limits.maxStorageBufferBindingSize / 1048576)}MB`;
+}
+async function gpuAlive() {
+  try { return (navigator.gpu && await navigator.gpu.requestAdapter()) ? 'vẫn còn' : 'MẤT (trang phải tải lại)'; } catch (e) { return 'lỗi ' + e.message; }
+}
+async function diagStep() {
+  const st = readDiag(); if (!st || !st.running) return;
+  if (st.i >= LADDER.length) { st.running = false; saveDiag(st); showDiag(st); return; }
+  const id = LADDER[st.i];
+  const prev = st.results[st.i];
+  if (prev && prev.status === 'running') {
+    // we are back after the page died in the middle of this model
+    prev.status = 'trang bị iOS tắt giữa chừng (thường là hết bộ nhớ)';
+    st.i++; saveDiag(st); showDiag(st); setTimeout(diagStep, 800); return;
+  }
+  const r = { id, status: 'running' }; st.results[st.i] = r; saveDiag(st); showDiag(st);
+  let eng = null;
+  try {
+    webllm ||= await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/lib/index.js');
+    const t0 = performance.now();
+    eng = await webllm.CreateMLCEngine(id, { initProgressCallback: p => { $('diag-s').textContent = `Đang thử ${st.i + 1}/${LADDER.length}: ${p.text.slice(0, 60)}`; } }, { context_window_size: CTX });
+    r.load = Math.round((performance.now() - t0) / 1000);
+    const d = await data();
+    const ix = n => d.moves.findIndex(m => m[0] === n);
+    const mv = ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw', 'Dragon Dance'].map(ix);
+    const t1 = performance.now(); let first = null, text = '';
+    const stream = await eng.chat.completions.create({
+      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: 'FACTS:\n' + facts(d.mons.find(m => m.n === 'Axew'), mv, mv[4], d) + '\n\nQUESTION: Axew wants to learn Dragon Dance. Should it, and which move should it forget?' }],
+      stream: true, stream_options: { include_usage: true }, temperature: 0.4, max_tokens: 120, extra_body: { enable_thinking: false },
+    });
+    for await (const c of stream) {
+      const piece = c.choices[0]?.delta?.content || '';
+      if (piece && first == null) first = Math.round((performance.now() - t1) / 100) / 10;
+      text += piece;
+      if (c.usage) r.tps = Math.round((c.usage.extra?.decode_tokens_per_s || 0) * 10) / 10;
+    }
+    r.first = first; r.text = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim().replace(/\s+/g, ' ').slice(0, 220);
+    r.status = 'ok';
+  } catch (e) {
+    r.status = 'lỗi'; r.error = String(e.message || e).slice(0, 160);
+    r.gpuAfter = await gpuAlive();
+  }
+  try { await eng?.unload(); } catch (e) {}
+  st.i++; saveDiag(st); showDiag(st);
+  // a fresh page for every model, so one model's leftovers (or a lost GPU) never spoil the next
+  setTimeout(() => { if (readDiag()?.running) location.reload(); }, 1500);
+}
+$('diag-go').onclick = async () => {
+  saveDiag({ running: true, i: 0, results: [], device: await deviceLine() });
+  diagStep();
+};
+$('diag-stop').onclick = () => { const st = readDiag(); if (st) { st.running = false; saveDiag(st); showDiag(st); } };
+$('diag-clear').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} showDiag(null); };
+showDiag(readDiag());
+if (readDiag()?.running) { $('diag').scrollIntoView(); setTimeout(diagStep, 1200); }
 </script>
 </body>
 </html>
