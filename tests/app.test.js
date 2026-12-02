@@ -467,7 +467,7 @@ test('Ask: a move screen from another game says the moves don\'t match', async b
   await pick(page, 'red');
   await page.click('#tab-ask');
   await photo(page, ['Dragon Claw X-Scissor', 'DRAGON PP 9/15', 'Night Slash Shadow Claw', 'DARK PP 10/15']);
-  assert.ok((await lastCard(page).textContent()).includes("don't match Red"));
+  assert.ok((await lastCard(page).textContent()).includes('không khớp với Red'));
   await lastCard(page).locator('[data-games]').click();
   await page.waitForSelector('#view-games:not([hidden])');
   assert.deepStrictEqual(page.errors, []);
@@ -488,7 +488,7 @@ test('Ask: a free question without the model says what the app can answer', asyn
   const { ctx, page } = await open(browser);
   await page.click('#tab-ask');
   await typed(page, 'is Axew cute?');
-  assert.ok((await lastCard(page).textContent()).includes('moves, items or your team'));
+  assert.ok((await lastCard(page).textContent()).includes('chiêu, item, đội hình'));
   assert.strictEqual(await page.locator('.ask-bubble').count(), 0);
   await ctx.close();
 });
@@ -499,7 +499,7 @@ test('Ask: with a model, a free question gets a reply marked May be wrong', asyn
   await typed(page, 'is Axew cute?');
   await page.waitForSelector('.ask-bubble.maybe');
   const t = await page.textContent('.ask-bubble.maybe');
-  assert.ok(t.includes('Yes!') && t.includes('May be wrong'));
+  assert.ok(t.includes('Yes!') && t.includes('Có thể sai'));
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
@@ -533,7 +533,7 @@ test('Ask: if the page died while loading the photo reader, photos go straight t
   await page.waitForSelector('body.asking');
   await page.setInputFiles('#ask-file', { name: 'a.png', mimeType: 'image/png', buffer: TINY_PNG });
   await page.waitForSelector('#view-ask .ask-pick');
-  assert.ok((await lastCard(page).textContent()).includes('stopped working on this phone'));
+  assert.ok((await lastCard(page).textContent()).includes('ngừng chạy trên máy này'));
   await ctx.close();
 });
 
@@ -628,7 +628,7 @@ test('review: "it" after switching games does not reuse the other game\'s Pokém
   await page.click('#tab-ask');
   await page.waitForSelector('body.asking');
   await typed(page, 'what should it hold?');
-  assert.strictEqual(await lastCard(page).locator('[data-which], .ask-chips').count() > 0 || (await lastCard(page).textContent()).includes('Which Pokémon'), true);
+  assert.strictEqual(await lastCard(page).locator('[data-which], .ask-chips').count() > 0 || (await lastCard(page).textContent()).includes('Con nào'), true);
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
@@ -665,7 +665,7 @@ test('Ask: an empty thread shows no instructions; the input holds an example', a
   await page.click('#tab-ask');
   await page.waitForSelector('body.asking');
   assert.strictEqual(await page.locator('#view-ask .box').count(), 0);
-  assert.strictEqual(await page.getAttribute('#ask-text', 'placeholder'), 'What should Fraxure hold?');
+  assert.strictEqual(await page.getAttribute('#ask-text', 'placeholder'), 'Fraxure nên cầm item gì?');
   await ctx.close();
 });
 
@@ -703,12 +703,12 @@ const understood = page => lastCard(page).locator('.ask-understood').textContent
 test('Ask brain: the owner\'s failed questions now get the right answer', async browser => {
   const { ctx, page } = await askOpen(browser);
   await typed(page, 'Should i replace wirh krookodile');
-  assert.strictEqual(await understood(page), 'Team fit · Krookodile');
+  assert.strictEqual(await understood(page), 'Hợp đội · Krookodile');
   assert.ok(/Krookodile/.test(await lastCard(page).locator('.ask-decision').textContent()));
   await typed(page, 'Rate my team and should i replace one with krookodile');
-  assert.strictEqual(await understood(page), 'Team fit · Krookodile');
+  assert.strictEqual(await understood(page), 'Hợp đội · Krookodile');
   await typed(page, 'Look thourgh my team rate if i shou');
-  assert.strictEqual(await understood(page), 'Rate my team');
+  assert.strictEqual(await understood(page), 'Chấm đội');
   assert.ok(/[✓⚠]/.test(await lastCard(page).locator('.ask-decision').textContent()));
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
@@ -716,7 +716,7 @@ test('Ask brain: the owner\'s failed questions now get the right answer', async 
 test('Ask brain: Vietnamese without diacritics', async browser => {
   const { ctx, page } = await askOpen(browser);
   await typed(page, 'bat krookodile o dau');
-  assert.strictEqual(await understood(page), 'Where to catch · Krookodile');
+  assert.strictEqual(await understood(page), 'Nơi bắt · Krookodile');
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
@@ -727,7 +727,7 @@ test('Ask brain: Not this? switches the kind with the same names', async browser
   const n = await page.locator('#view-ask .ask-card').count();
   await lastCard(page).locator('[data-kind="evolve"]').click();
   await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
-  assert.strictEqual(await understood(page), 'Evolution · Krookodile');
+  assert.strictEqual(await understood(page), 'Tiến hoá · Krookodile');
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
@@ -742,13 +742,13 @@ test('Ask brain: with a stub model, an unsure question uses its choice', async b
   const { ctx, page } = await askOpen(browser);
   await page.evaluate(() => { window.__pdxLlm = { ready: true, classify: async () => 'team_rate', ask: async () => 'x' }; });
   await typed(page, 'rate');
-  assert.strictEqual(await understood(page), 'Rate my team');
+  assert.strictEqual(await understood(page), 'Chấm đội');
   await ctx.close();
 });
 test('Ask brain: a Pokémon from another game', async browser => {
   const { ctx, page } = await askOpen(browser);
   await typed(page, 'where to catch greninja');
-  assert.ok((await lastCard(page).textContent()).includes("Greninja isn't in White"));
+  assert.ok((await lastCard(page).textContent()).includes('Greninja không có trong White'));
   await ctx.close();
 });
 

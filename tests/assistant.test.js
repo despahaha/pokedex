@@ -52,6 +52,20 @@ test('held items follow the generation', () => {
 });
 
 let Advise = null;
+let Vi;
+try { Vi = require('../src/assistant/vi.js'); } catch (e) { Vi = new Proxy({}, { get: () => { throw new Error('src/assistant/vi.js missing'); } }); }
+test('vi: Vietnamese type names, stat words and evolution methods', () => {
+  assert.strictEqual(Vi.types(['Ice', 'Dragon']), 'hệ Băng và Rồng');
+  assert.strictEqual(Vi.types(['Ground']), 'hệ Đất');
+  assert.strictEqual(Vi.attack(147), 'đánh cực mạnh');
+  assert.strictEqual(Vi.attack(95), 'đánh khá mạnh');
+  assert.strictEqual(Vi.speed(97), 'khá nhanh');
+  assert.strictEqual(Vi.speed(40), 'chậm');
+  assert.strictEqual(Vi.method('Use Dusk Stone'), 'dùng Dusk Stone');
+  assert.strictEqual(Vi.method('Level up · high friendship (220+), at night'), 'lên level · khi rất thân, ban đêm');
+  assert.strictEqual(Vi.method('Trade · holding Metal Coat'), 'trao đổi · cầm Metal Coat');
+  assert.strictEqual(Vi.say('good', 'Iris'), '👍 Mạnh khi gặp: Iris');
+});
 try { Advise = require('../src/assistant/advise.js'); } catch (e) { Advise = new Proxy({}, { get: () => { throw new Error('src/assistant/advise.js missing'); } }); }
 const axew = W => W.mons.find(m => m.n === 'Axew');
 test('photo A: learn Dragon Dance, forget Scary Face', () => {
