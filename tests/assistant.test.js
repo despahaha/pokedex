@@ -416,6 +416,24 @@ test('move typed: a weak off-type move for a strong attacker', () => {
   assert.strictEqual(a.decision, "Tail Whip isn't worth a slot on Emboar");
 });
 
+test('where to catch: wild, evolved-only, the other version', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const a = Advise.catchMon(W, { mon: id('Sandile') });
+  assert.strictEqual(a.kind, 'catch');
+  assert.strictEqual(a.decision, 'Sandile: Route 4 (Lv 15–18)');
+  assert.ok(a.reasons.some(r => /Relic Castle/.test(r) && /%/.test(r)));
+  assert.strictEqual(Advise.catchMon(W, { mon: id('Krookodile') }).decision, 'Krookodile: evolve Krokorok at Lv 40');
+  const ex = W.mons.find(m => m.bo);
+  assert.strictEqual(Advise.catchMon(W, { mon: ex.i }).decision, `${ex.n} is only in ${ex.bo}`);
+});
+test('rare on Route 6', () => {
+  const W = load('white'), a = Advise.rareAt(W, { place: W.locs.indexOf('Route 6') });
+  assert.strictEqual(a.kind, 'catch');
+  assert.ok(a.decision.startsWith('Rare at Route 6: '), a.decision);
+  for (const n of ['Politoed', 'Unfezant', 'Leavanny']) assert.ok(a.decision.includes(n), n);
+  assert.ok(!a.decision.includes('Audino'));
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');

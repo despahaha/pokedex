@@ -377,6 +377,42 @@ const Advise = (() => {
     return { kind: 'move', good, reasons, decision: good ? `${mv[0]} is a good move for ${m.n}` : `${mv[0]} isn't worth a slot on ${m.n}` };
   }
 
+  const lvText = (lo, hi) => `Lv ${lo}${hi > lo ? '–' + hi : ''}`;
+  const rateText = (a, b) => b ? ` · ${a === b ? b : a + '–' + b}%` : '';
+  /* Where to catch X: the earliest place first (lowest level), then up to three more, with method, levels and rate. */
+  function catchMon(data, { mon }) {
+    const m = byId(data, mon);
+    if (!m) return { kind: 'catch', decision: 'Pokémon not found', reasons: [] };
+    if (m.e && m.e.length) {
+      const rows = m.e.slice().sort((x, y) => x[2] - y[2] || x[0] - y[0]);
+      const first = rows[0];
+      return { kind: 'catch', decision: `${m.n}: ${data.locs[first[0]]} (${lvText(first[2], first[3])})`,
+        reasons: rows.slice(0, 4).map(r => `${data.locs[r[0]]}: ${data.meths[r[1]]}, ${lvText(r[2], r[3])}${rateText(r[4], r[5])}${r[6] ? ' · ' + r[6] : ''}.`) };
+    }
+    const pre = m.f && byId(data, m.f);
+    // only in the other version: say so, unless an earlier form can be caught here
+    if (m.bo && !(pre && firstMet(data, pre).lv != null)) return { kind: 'catch', decision: `${m.n} is only in ${m.bo}`, reasons: [`Trade for it from ${m.bo}.`] };
+    if (pre) {
+      const how = (m.m || [['', '']])[0];
+      const preWhere = pre.e && pre.e.length ? catchMon(data, { mon: pre.i }).decision.replace(/^[^:]+: /, '') : null;
+      return { kind: 'catch', decision: `${m.n}: evolve ${pre.n} ${/^Lv /.test(how[0]) ? 'at ' + how[0] : '(' + how[1] + ')'}`,
+        reasons: [`${m.n} isn't found in the wild in ${data.name}.`, preWhere ? `${pre.n} is found at ${preWhere}.` : `${pre.n} ${whereFrom(data, pre)}.`] };
+    }
+    if (m.bo) return { kind: 'catch', decision: `${m.n} is only in ${m.bo}`, reasons: [`Trade for it from ${m.bo}.`] };
+    return { kind: 'catch', decision: `${m.n} isn't found in the wild in ${data.name}`, reasons: ['It may come from an event, a gift or a trade.'] };
+  }
+  /* What's rare at a place: rates of 10% or less, and one-off encounters, rarest first. */
+  function rareAt(data, { place }) {
+    const name = data.locs[place];
+    const rows = data.mons.flatMap(m => (m.e || []).filter(e => e[0] === place).map(e => [m, e]));
+    const rare = rows.filter(([, e]) => e[5] <= 10).sort((x, y) => x[1][5] - y[1][5]);
+    const seen = new Set(), names = [];
+    for (const [m] of rare) if (!seen.has(m.i)) { seen.add(m.i); names.push(m.n); }
+    if (!names.length) return { kind: 'catch', decision: `Nothing rare at ${name}`, reasons: [`Everything at ${name} turns up more than 10% of the time.`] };
+    return { kind: 'catch', decision: `Rare at ${name}: ${names.slice(0, 5).join(', ')}`,
+      reasons: rare.slice(0, 6).map(([m, e]) => `${m.n}: ${data.meths[e[1]]}, ${lvText(e[2], e[3])}${e[5] ? rateText(e[4], e[5]) : ' · once only'}${e[6] ? ' · ' + e[6] : ''}.`) };
+  }
+
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
@@ -444,6 +480,6 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, moveFor, howLearns, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, moveFor, howLearns, catchMon, rareAt, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;
