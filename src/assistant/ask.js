@@ -10,21 +10,47 @@ const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss(), levels: ask.
 /* "it": the last Pokémon asked about in this game (move indexes belong to one game's move list) */
 const lastOf = () => ask.lasts[DATA.key] || null;
 
+/* the kinds of question the app answers itself (understand.js picks one), with their labels on the card */
+const KIND_LABEL = { team_rate: 'Rate my team', team_fit: 'Team fit', worth: 'Worth training', boss: 'Boss', level: 'Level', move: 'Move',
+  item: 'Item', catch: 'Where to catch', evolve: 'Evolution', matchup: 'Matchups', info: 'Facts' };
+const NEEDS_MON = new Set(['worth', 'move', 'item', 'evolve', 'info']);
+/* follow-up buttons under an answer: [kind to ask next, label] */
+const FOLLOW = { catch: [['worth', 'Is it worth training?'], ['team_fit', 'Does it fit my team?']], worth: [['team_fit', 'Does it fit my team?'], ['catch', 'Where to catch it?']],
+  team_rate: [['team_fit', 'Who should I add?']], team_fit: [['catch', 'Where to catch it?'], ['worth', 'Is it worth training?']],
+  evolve: [['worth', 'Is it worth training?']], boss: [['team_rate', 'Rate my team']], item: [['evolve', 'When does it evolve?']] };
+
 function answerHtml(e, k) {
   const a = e.answer;
   const chips = [];
   if (e.read) chips.push(...e.read.map(([id, nick]) => `<span class="chip ghost">${esc(id != null ? monName(id) : nick)}${id != null && nick ? ` (${esc(nick)})` : id == null ? ' (?)' : ''}</span>`));
   if (e.cands && e.cands.length) chips.push(...e.cands.slice(0, 6).map(id => `<button class="chip" data-mon="${id}" aria-pressed="${id === e.mon}">${esc(monName(id))}</button>`));
   if (e.moves) chips.push(...[...e.moves, ...(e.newMove >= 0 ? [e.newMove] : [])].map(i => `<button class="chip ghost" data-move="${i}" title="Change">${esc(moveName(i))}${i === e.newMove ? ' · new' : ''}</button>`));
-  const boss = a.kind === 'team' && e.boss >= 0 ? `<div class="ask-row"><button class="chip" data-boss="${e.boss}" aria-expanded="${!!e.choosing}">vs ${esc(DATA.bosses[e.boss][1])} ▾</button></div>` +
+  const boss = ['team', 'team_rate', 'team_fit'].includes(a.kind) && e.boss >= 0 ? `<div class="ask-row"><button class="chip" data-boss="${e.boss}" aria-expanded="${!!e.choosing}">vs ${esc(DATA.bosses[e.boss][1])} ▾</button></div>` +
     (e.choosing ? `<select class="ask-boss" aria-label="Boss to prepare for">${DATA.bosses.map((b, i) => `<option value="${i}"${i === e.boss ? ' selected' : ''}>${esc(b[1])} · ${esc(b[2] || b[0])}</option>`).join('')}</select>` : '') : '';
   const follow = e.mon != null && a.kind === 'moves'
-    ? `<div class="ask-follow"><button class="btn flat" data-follow="items">What should it hold?</button><button class="btn flat" data-follow="team">Is my team ready?</button></div>` : '';
-  return `<section class="box ask-card" data-k="${k}">
+    ? `<div class="ask-follow"><button class="btn flat" data-follow="items">What should it hold?</button><button class="btn flat" data-follow="team">Is my team ready?</button></div>`
+    : e.akind && FOLLOW[e.akind] ? `<div class="ask-follow">${FOLLOW[e.akind].filter(() => e.mon != null || ['team_rate', 'boss'].includes(e.akind)).map(([kk, label]) => `<button class="btn flat" data-follow="${kk}">${esc(label)}</button>`).join('')}</div>` : '';
+  // what the app understood, with a one-tap correction
+  const head = e.akind ? `<div class="ask-head"><span class="ask-understood">${esc(understoodText(e.akind, e.parse, e.mon))}</span><button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Not this?</button></div>`
+    + (e.notThis ? kindButtons(Object.keys(KIND_LABEL).filter(kk => kk !== e.akind)) : '') : '';
+  return `<section class="box ask-card" data-k="${k}">${head}
     ${chips.length ? `<div class="ask-chips">${chips.join('')}</div>` : ''}${boss}
     <div class="ask-decision">${esc(a.decision)}</div>
     <ul class="ask-reasons">${a.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
     ${a.later && a.later.length ? `<p class="note">Learns later: ${esc(a.later.join(', '))}.</p>` : ''}${follow}</section>`;
+}
+const kindButtons = kinds => `<div class="ask-chips">${kinds.map(kk => `<button class="chip" data-kind="${kk}">${esc(KIND_LABEL[kk])}</button>`).join('')}</div>`;
+/* "Team fit · Krookodile": the kind and the names it was answered for */
+function understoodText(kind, p, mon) {
+  const parts = [];
+  const m = mon ?? p.mon;
+  if (m != null && kind !== 'team_rate' && !(kind === 'catch' && p.place >= 0 && p.mon == null)) parts.push(monName(m));
+  if (kind === 'worth' || kind === 'matchup') { const o = p.mons.find(x => x !== m); if (o != null) parts.push(monName(o)); }
+  if (['boss', 'level'].includes(kind) && p.boss >= 0) parts.push(DATA.bosses[p.boss][1]);
+  if (kind === 'catch' && p.place >= 0 && p.mon == null) parts.push(LOCS[p.place]);
+  if (kind === 'matchup' && m == null && p.type >= 0) parts.push(T[p.type]);
+  if (['move', 'info'].includes(kind) && p.move >= 0) parts.push(moveName(p.move));
+  return [KIND_LABEL[kind], ...parts].join(' · ');
 }
 function pickHtml(e, k) {
   const mons = M.slice().sort((x, y) => (party.has(y.i) - party.has(x.i)) || x.n.localeCompare(y.n));
@@ -45,6 +71,7 @@ function entryHtml(e, k) {
   if (e.kind === 'which') return `<section class="box ask-card" data-k="${k}"><p class="note">Which Pokémon?</p><div class="ask-chips">${
     [...party].map(id => `<button class="chip" data-which="${id}">${esc(monName(id))}</button>`).join('') ||
     '<span class="note">Name it in your question, e.g. “what should Axew hold?”</span>'}</div></section>`;
+  if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">Did you mean…</p>${kindButtons(e.choices)}</section>`;
   if (e.kind === 'info') return `<section class="box ask-card"><p>${esc(e.text)}</p>${e.games ? '<button class="btn flat" data-games>Change game</button>' : ''}</section>`;
   return answerHtml(e, k);
 }
@@ -114,23 +141,61 @@ async function askPhoto(file) {
   catch (err) { pickFrom('Something went wrong with these moves. Check them below:'); }
 }
 
+/* The answer for one kind of question and what was found in it (a parse from Understand.parse), as a thread entry. */
+function askAnswer(kind, p) {
+  const team = [...party], mon = p.mon;
+  const known = mon != null && byId.has(mon);
+  if (mon == null && p.notInGame && p.notInGame.length && (NEEDS_MON.has(kind) || kind === 'catch' || kind === 'team_fit'))
+    return { kind: 'info', text: `${p.notInGame[0]} isn't in ${DATA.name}.` };
+  if (NEEDS_MON.has(kind) && !known && !(kind === 'move' && p.move < 0 && lastOf())) return { kind: 'which', for: kind, parse: p };
+  const L = lastOf();
+  if (known) ask.lasts[DATA.key] = L && L.mon === mon ? L : { mon, moves: [], newMove: -1 };
+  const out = (answer, extra = {}) => ({ kind: 'answer', akind: kind, parse: p, mon: known ? mon : null, answer, ...extra });
+  const boss = askBoss();
+  switch (kind) {
+    case 'team_rate': return out(Advise.rateTeam(DATA, { team, caught: [...caught], boss }), { boss, team });
+    case 'team_fit': return out(Advise.teamFit(DATA, { team, caught: [...caught], boss: p.boss >= 0 ? p.boss : boss, mon: known ? mon : null }), { boss: p.boss >= 0 ? p.boss : boss, team });
+    case 'worth': return out(Advise.worth(DATA, { mon, other: p.mons.find(x => x !== mon) ?? null, boss }));
+    case 'boss': return out(Advise.beatBoss(DATA, { boss: p.boss >= 0 ? p.boss : boss, team, caught: [...caught] }));
+    case 'level': return out(Advise.levelFor(DATA, { boss: p.boss >= 0 ? p.boss : boss, levels: ask.levels[DATA.key] || Advise.teamLevels(DATA, team) }));
+    case 'move':
+      if (p.move >= 0) return out(Advise.moveFor(DATA, { mon, move: p.move, boss }));
+      if (L && L.mon === (known ? mon : L.mon) && L.moves.length) return moveEntry(L.mon, L.moves, L.newMove, null);
+      return { kind: 'info', text: `Add a photo of ${monName(known ? mon : L && L.mon)}'s moves with + and I'll tell you what to keep.` };
+    case 'item': return { ...itemsEntry(mon), akind: kind, parse: p };
+    case 'catch':
+      if (p.place >= 0 && (!known || /\b(rare|hiem|ti le)\b/.test(Understand.fold(p.text || '')))) return out(Advise.rareAt(DATA, { place: p.place }));
+      if (!known) return { kind: 'which', for: kind, parse: p };
+      return out(Advise.catchMon(DATA, { mon }));
+    case 'evolve': return out(Advise.evolve(DATA, { mon }));
+    case 'matchup': return out(Advise.matchup(DATA, { mon: known ? mon : null, type: p.type, other: p.mons.find(x => x !== mon) ?? null }));
+    case 'info': return out(Advise.info(DATA, { mon, move: p.move }));
+  }
+  return { kind: 'info', text: 'I can answer questions about moves, items or your team, where to catch, evolutions, matchups and bosses.' };
+}
+
 async function askText(text) {
   if (!text.trim() || ask.busy) return;
   askPush({ kind: 'you', text });
-  const r = Advise.route(DATA, text, { lastMon: lastOf() ? lastOf().mon : null });
-  if (r.kind === 'which') return askPush({ kind: 'which', for: /hold|item/i.test(text) ? 'items' : 'moves' });
-  if (r.kind === 'items') return askPush(itemsEntry(r.mon));
-  if (r.kind === 'team') { if (r.boss >= 0) store('boss:' + DATA.key, String(r.boss)); return askPush(teamEntry()); }
-  if (r.kind === 'moves') {
-    if (lastOf() && lastOf().mon === r.mon) return askPush(moveEntry(r.mon, lastOf().moves, lastOf().newMove, null));
-    return askPush({ kind: 'info', text: `Add a photo of ${monName(r.mon)}'s moves with + and I'll tell you what to keep.` });
+  const p = { ...Understand.parse(DATA, text, { lastMon: lastOf() ? lastOf().mon : null, team: [...party] }), text };
+  if (p.kind !== 'other' && p.sure) return askPush(askAnswer(p.kind, p));
+  if (p.kind !== 'other' && Model.ready()) {
+    // the app isn't sure: the model picks the kind from the app's short list (names stay the app's)
+    ask.busy = true;
+    const wait = askPush({ kind: 'wait', text: 'Thinking…' });
+    const found = [p.mon != null && 'Pokémon: ' + monName(p.mon), p.boss >= 0 && 'boss: ' + DATA.bosses[p.boss][1], p.myTeam && 'my team'].filter(Boolean).join('; ');
+    const pick = await Model.classify(text, found, p.choices);
+    askDrop(wait);
+    ask.busy = false;
+    if (pick) return askPush(askAnswer(pick, p));
   }
-  if (!Model.ready()) return askPush({ kind: 'info', text: 'I can answer questions about moves, items or your team. For anything else, download the assistant in Options → Assistant.' });
+  if (p.kind !== 'other') return askPush({ kind: 'didyoumean', choices: p.choices, parse: p });
+  if (!Model.ready()) return askPush({ kind: 'info', text: 'I can answer questions about moves, items or your team, where to catch, evolutions, matchups and bosses. For anything else, download the assistant in Options → Assistant.' });
   ask.busy = true;
   const wait = askPush({ kind: 'wait', text: 'Thinking…' });
   const last = askThread().slice().reverse().find(e => e.kind === 'answer');
   let reply;
-  try { reply = await Model.ask(Advise.facts(DATA, last ? last.answer : null, { mon: r.mon, team: [...party], boss: askBoss() }), text); }
+  try { reply = await Model.ask(Advise.facts(DATA, last ? last.answer : null, { mon: p.mon, team: [...party], boss: askBoss() }), text); }
   catch (err) { reply = null; }
   askDrop(wait);
   ask.busy = false;
@@ -148,8 +213,18 @@ $('view-ask').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.hasAttribute('data-games')) return go('games');
-  if (b.dataset.which) { const id = +b.dataset.which; const kind = entry && entry.for; const L = lastOf(); return askPush(kind === 'moves' && !(L && L.mon === id) ? { kind: 'info', text: `Add a photo of ${monName(id)}'s moves with + and I'll tell you what to keep.` } : kind === 'moves' ? moveEntry(id, L.moves, L.newMove, null) : itemsEntry(id)); }
+  if (b.dataset.which) {
+    const id = +b.dataset.which, kind = entry && entry.for, L = lastOf();
+    if (entry && entry.parse) return askPush(askAnswer(kind, { ...entry.parse, mon: id, mons: [id, ...entry.parse.mons.filter(x => x !== id)] }));
+    return askPush(kind === 'moves' && !(L && L.mon === id) ? { kind: 'info', text: `Add a photo of ${monName(id)}'s moves with + and I'll tell you what to keep.` } : kind === 'moves' ? moveEntry(id, L.moves, L.newMove, null) : itemsEntry(id));
+  }
   if (!entry) return;
+  if (b.hasAttribute('data-not-this')) { entry.notThis = !entry.notThis; return askShow(); }
+  if (b.dataset.kind) { entry.notThis = false; return askPush(askAnswer(b.dataset.kind, entry.parse ? { ...entry.parse, mon: entry.mon ?? entry.parse.mon } : { mons: [], mon: entry.mon, boss: -1, move: -1, type: -1, place: -1, notInGame: [] })); }
+  if (b.dataset.follow && KIND_LABEL[b.dataset.follow]) {
+    const base = entry.parse || { mons: [], boss: -1, move: -1, type: -1, place: -1, notInGame: [] };
+    return askPush(askAnswer(b.dataset.follow, { ...base, mon: entry.mon, mons: entry.mon != null ? [entry.mon] : [], place: -1 }));
+  }
   if (b.dataset.mon) { Object.assign(entry, moveEntry(+b.dataset.mon, entry.moves, entry.newMove, entry.cands)); return askShow(); }
   if (b.dataset.move) { askPush({ kind: 'pick', text: 'Fix the Pokémon or moves, then ask again:', mon: entry.mon, moves: entry.moves, newMove: entry.newMove }); return; }
   if (b.dataset.follow === 'items') return askPush(itemsEntry(entry.mon));
@@ -166,7 +241,7 @@ $('view-ask').addEventListener('change', e => {
   if (!e.target.classList.contains('ask-boss')) return;
   const card = e.target.closest('[data-k]'), entry = askThread()[+card.dataset.k];
   store('boss:' + DATA.key, e.target.value);
-  Object.assign(entry, teamEntry(entry.team || [...party], +e.target.value), { choosing: false });
+  Object.assign(entry, entry.akind ? askAnswer(entry.akind, { ...entry.parse, boss: +e.target.value }) : teamEntry(entry.team || [...party], +e.target.value), { choosing: false });
   askShow();
 });
 /* the claude.ai copy cannot load the photo reader or the model */

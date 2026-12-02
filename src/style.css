@@ -338,3 +338,6 @@ body.asking .composer { display: flex; }
 .ask-boss { margin-bottom: 10px; }
 .ask-bubble { border: 1px dashed var(--mute); }
 .ask-bubble p:first-child { margin: 0 0 6px; }
+.ask-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ask-understood { font-size: 13px; color: var(--mute); font-weight: 600; }
+.linkbtn { border: 0; background: none; color: var(--blue); font-size: 13px; font-weight: 600; padding: 4px 0; }

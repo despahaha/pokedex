@@ -112,6 +112,7 @@ const Understand = (() => {
     const score = Object.fromEntries(KINDS.map(k => [k, 0]));
     for (const k of KINDS) for (const [w, v] of W.kinds[k] || []) if (padded.includes(' ' + w + ' ')) score[k] += v;
     const team = ctx.team || [];
+    const fitWords = score.team_fit;                          // swap / replace / add / fit … in the words themselves
     const stranger = n.mons.find(id => !team.includes(id));
     const two = n.mons.length >= 2;
     // what the names say
@@ -123,7 +124,8 @@ const Understand = (() => {
     if (n.boss >= 0 || n.nextBoss) { score.boss += 2; score.level += score.level ? 2 : 0; }
     if (n.myTeam) { score.team_rate += 1; score.team_fit += 1; }
     if (n.myTeam && (score.team_fit >= 3 || stranger != null && score.team_fit >= 2)) score.team_fit += 3;
-    if (two && n.mons.some(id => team.includes(id)) && stranger != null) score.team_fit += 3;
+    if (fitWords && two && n.mons.some(id => team.includes(id)) && stranger != null) score.team_fit += 3;
+    if (stranger != null && score.team_fit >= 2) score.team_fit += 2;   // "should I replace with Krookodile" 
     if (two && !n.mons.some(id => team.includes(id))) score.worth += 2;
     if (/\bfinal\b|dang cuoi/.test(padded)) score.worth += 3;
     if (score.evolve && /\b(what level|level|lv|when|khi nao|bao nhieu|may)\b/.test(padded)) score.evolve += 2;
@@ -138,7 +140,9 @@ const Understand = (() => {
     if (kind !== 'other' && !choices.includes(kind)) choices.unshift(kind);
     // for a team question the Pokémon asked about is the one not on the team
     const mon = kind === 'team_fit' && stranger != null ? stranger : n.mon;
-    return { ...n, mon, kind, sure, choices: choices.length ? choices : ['team_rate', 'catch', 'item', 'evolve'], score };
+    // always offer a few kinds to pick from, the likely ones first
+    for (const k of ['team_rate', 'catch', 'item', 'evolve', 'worth']) if (choices.length < 4 && !choices.includes(k)) choices.push(k);
+    return { ...n, mon, kind, sure, choices, score };
   }
 
   return { fold, names, parse, KINDS, _editDist: editDist };

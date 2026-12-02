@@ -691,6 +691,67 @@ test('the model picks the kind only when asked, and only from the choices', asyn
   await ctx.close();
 });
 
+/* ---- Ask brain: free questions ---- */
+const OWNER = { game: 'white', 'party:white': '[561,534,537,500,604,611]' };
+const askOpen = async (browser, extra = {}) => {
+  const r = await open(browser, { storage: { ...OWNER, ...extra } });
+  await r.page.click('#tab-ask');
+  await r.page.waitForSelector('body.asking');
+  return r;
+};
+const understood = page => lastCard(page).locator('.ask-understood').textContent();
+test('Ask brain: the owner\'s failed questions now get the right answer', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'Should i replace wirh krookodile');
+  assert.strictEqual(await understood(page), 'Team fit · Krookodile');
+  assert.ok(/Krookodile/.test(await lastCard(page).locator('.ask-decision').textContent()));
+  await typed(page, 'Rate my team and should i replace one with krookodile');
+  assert.strictEqual(await understood(page), 'Team fit · Krookodile');
+  await typed(page, 'Look thourgh my team rate if i shou');
+  assert.strictEqual(await understood(page), 'Rate my team');
+  assert.ok(/[✓⚠]/.test(await lastCard(page).locator('.ask-decision').textContent()));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask brain: Vietnamese without diacritics', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'bat krookodile o dau');
+  assert.strictEqual(await understood(page), 'Where to catch · Krookodile');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask brain: Not this? switches the kind with the same names', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'where can i catch krookodile');
+  await lastCard(page).locator('[data-not-this]').click();
+  const n = await page.locator('#view-ask .ask-card').count();
+  await lastCard(page).locator('[data-kind="evolve"]').click();
+  await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
+  assert.strictEqual(await understood(page), 'Evolution · Krookodile');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask brain: an unsure question shows Did you mean buttons', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'rate');
+  assert.ok(await lastCard(page).locator('[data-kind]').count() >= 2);
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').count(), 0);
+  await ctx.close();
+});
+test('Ask brain: with a stub model, an unsure question uses its choice', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await page.evaluate(() => { window.__pdxLlm = { ready: true, classify: async () => 'team_rate', ask: async () => 'x' }; });
+  await typed(page, 'rate');
+  assert.strictEqual(await understood(page), 'Rate my team');
+  await ctx.close();
+});
+test('Ask brain: a Pokémon from another game', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'where to catch greninja');
+  assert.ok((await lastCard(page).textContent()).includes("Greninja isn't in White"));
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

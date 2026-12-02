@@ -333,6 +333,10 @@ test('vague questions are not sure', () => {
   const W = load('white');
   for (const q of ['help', '?', 'rate', 'pokemon']) assert.strictEqual(Understand.parse(W, q, {}).sure, false, q);
   assert.ok(Understand.parse(W, 'rate', {}).choices.includes('team_rate'));
+  assert.ok(Understand.parse(W, 'rate', {}).choices.length >= 3, 'enough choices to pick from');
+  const team = { team: [561, 534, 537, 500, 604, 611] };
+  for (const q of ['Should i replace wirh krookodile', 'Rate my team and should i replace one with krookodile', 'Look thourgh my team rate if i shou', 'bat krookodile o dau'])
+    assert.strictEqual(Understand.parse(W, q, team).sure, true, q);
 });
 
 test('next bosses skip the other starter gyms', () => {
