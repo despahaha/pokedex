@@ -537,6 +537,69 @@ test('Ask: if the page died while loading the photo reader, photos go straight t
   await ctx.close();
 });
 
+/* ---- Options → Assistant (the optional chat model, stubbed through window.__pdxLlm) ---- */
+const assistantBox = async page => { await page.click('#open-more'); await page.waitForSelector('#assistant-box #assistant-msg'); await page.waitForFunction(() => !/Checking/.test(document.getElementById('assistant-msg').textContent)); };
+test('opening the app never loads the assistant\'s library or the photo reader', async browser => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(() => localStorage.setItem('game', 'white'));
+  const page = await ctx.newPage(), heavy = [];
+  page.on('request', r => { if (/web-llm|onnxruntime|opencv|ocr-models|ocr-glue/.test(r.url())) heavy.push(r.url()); });
+  await page.goto(URL); await page.waitForSelector('#list .row');
+  await page.click('#tab-ask'); await page.waitForSelector('body.asking');
+  await page.waitForTimeout(1500);
+  assert.deepStrictEqual(heavy, []);
+  await ctx.close();
+});
+test('Options → Assistant without WebGPU says so, and Ask still works', async browser => {
+  const { ctx, page } = await open(browser);
+  await assistantBox(page);
+  const box = await page.textContent('#assistant-box');
+  assert.ok(/can.t run the assistant/i.test(box), box);
+  assert.ok(box.includes('Built with Llama'));
+  assert.strictEqual(await page.locator('#assistant-dl').count(), 0);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Options → Assistant: download, progress and remove (stubbed model)', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.evaluate(() => { window.__pdxLlm = { supported: true, downloaded: false, download: async p => { p(0.5); p(1); }, remove: async () => {}, ask: async () => 'ok' }; });
+  await assistantBox(page);
+  assert.ok((await page.textContent('#assistant-dl')).includes('Download assistant (~0.7 GB'));
+  await page.click('#assistant-dl');
+  await page.waitForFunction(() => /Ready/.test(document.getElementById('assistant-msg').textContent));
+  assert.ok(await page.evaluate(() => Model.ready()), 'free questions now go to the model');
+  await page.click('#assistant-rm');
+  await page.waitForSelector('#assistant-dl');
+  assert.ok(!(await page.evaluate(() => Model.ready())));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('a page that died while loading the model switches the assistant off until Try again', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', 'assistant-loading': '1' } });
+  await page.evaluate(() => { window.__pdxLlm = { supported: true, downloaded: true, ask: async () => 'ok' }; });
+  assert.ok(!(await page.evaluate(() => Model.ready())), 'switched off');
+  await assistantBox(page);
+  assert.ok((await page.textContent('#assistant-msg')).includes('switched off'));
+  await page.click('#assistant-retry');
+  await page.waitForFunction(() => !/switched off/.test(document.getElementById('assistant-msg').textContent));
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('assistant-loading')), null);
+  assert.ok(await page.evaluate(() => Model.ready()));
+  await ctx.close();
+});
+test('a failed download leaves Ask working', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.evaluate(() => { window.__pdxLlm = { supported: true, downloaded: false, download: async () => { throw new Error('Network lost'); } }; });
+  await assistantBox(page);
+  await page.click('#assistant-dl');
+  await page.waitForFunction(() => /Network lost/.test(document.getElementById('assistant-msg').textContent));
+  assert.strictEqual(await page.locator('#assistant-dl').count(), 1, 'can try the download again');
+  await page.click('#tab-ask');
+  await photo(page, A_LINES);
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Learn Dragon Dance · forget Scary Face');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

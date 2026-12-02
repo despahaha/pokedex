@@ -472,11 +472,17 @@ function renderMore() {
       <textarea class="code" id="widget-out" readonly aria-label="Text to copy" hidden></textarea>
       <p class="status" id="widget-msg" role="status"></p>
       <p class="note">The widget keeps its own copy of the team. After you change your team here, copy the team code again and replace the Parameter.</p></section>
+    <section class="box" id="assistant-box"><h2><span class="ico">▶</span>Assistant</h2>
+      <p class="note">An optional AI that runs on this phone and answers follow-up questions in Ask. The app’s own advice works without it. Its replies are marked “May be wrong”.</p>
+      <div id="assistant-body"></div>
+      <p class="status" id="assistant-msg" role="status">Checking this phone…</p>
+      <p class="note">Safari and the Home Screen app keep separate copies. Built with Llama.</p></section>
     <section class="box"><h2><span class="ico">▶</span>About the data</h2>
       <p class="note">Everything follows the rules of ${esc(DATA.name)}: its ${T.length} types${T.includes('Fairy') ? '' : ' (no Fairy yet)'}, base stats, ${DATA.gen >= 3 ? 'abilities, ' : ''}move power and category, ${machineWord()}, evolution methods and where to catch each Pokémon.</p>
       <p class="note">Game data comes from PokeAPI. Boss teams${DATA.key === 'white' ? ' and the White Forest list' : ''} come from Pokémon Database. Swarms and other special events may be missing, and moves use their current English names.</p>
       <p class="note">${DATA.sprite ? 'Pokémon pictures are the sprites of this game\'s era, loaded from the PokeAPI sprite collection when you view them and kept on this device for offline use. They are © The Pokémon Company. When a picture cannot load, a simple drawn mascot is shown instead.' : 'The pixel pictures are original mascots drawn from each Pokémon\'s body shape, colour and type. They are not the game\'s sprites; use “Sprites ↗” on a Pokémon\'s page to see those.'}</p></section>`;
   optMsg = '';
+  fillAssistant();
 }
 
 function renderTypes() {
