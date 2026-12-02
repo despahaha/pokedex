@@ -107,6 +107,31 @@ const Advise = (() => {
     return { kind: 'moves', decision, reasons: reasons.filter(Boolean).map(r => r + '.').slice(0, 4), learn, forget, keep: best, later };
   }
 
-  return { moves, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  /* What should it hold? Two or three items from data.items (only those that exist in this game), best first. */
+  function items(data, { mon, moves: known = [] }) {
+    if (!data.items.length) return { kind: 'items', decision: `No held items in ${data.name}`, items: [],
+      reasons: [`Pokémon cannot hold items in ${data.name}; held items arrived in the next generation.`] };
+    const find = (kind, type = -1) => data.items.find(it => it[1] === kind && (type < 0 || it[2] === type));
+    const kids = data.mons.filter(m => m.f === mon.i);
+    const { atk, spa, spe } = statSlots(data);
+    const def = data.stats.indexOf('Defense'), spd = data.stats.indexOf('Sp. Def');
+    const picks = [];
+    // the booster for its best attack of its own type, else for its first type
+    const ctx = { ace: null, strongest: 0 };
+    const own = known.filter(i => data.moves[i][2] > 1 && mon.t.includes(data.moves[i][1]))
+      .sort((a, b) => scoreMove(data, mon, b, ctx) - scoreMove(data, mon, a, ctx));
+    const boostType = own.length ? data.moves[own[0]][1] : mon.t[0];
+    const booster = find('boost', boostType);
+    if (booster) picks.push([booster, own.length ? `${booster[3].replace(/\.$/, '')}, like ${data.moves[own[0]][0]}.` : booster[3]]);
+    if (kids.length && find('eviolite')) picks.push([find('eviolite'), find('eviolite')[3]]);
+    const bulk = mon.s[0] + mon.s[def] + (spd >= 0 ? mon.s[spd] : mon.s[spa]);
+    if (mon.s[spe] < 60 && bulk > mon.s[atk] + mon.s[spa] && find('leftovers')) picks.push([find('leftovers'), find('leftovers')[3]]);
+    if (kids.some(k => /friendship/i.test(JSON.stringify(k.m || []))) && find('soothe-bell')) picks.push([find('soothe-bell'), find('soothe-bell')[3]]);
+    if (find('lucky-egg')) picks.push([find('lucky-egg'), find('lucky-egg')[3]]);
+    const top = picks.slice(0, 3);
+    return { kind: 'items', decision: `Hold ${top[0][0][0]}`, items: top.map(p => p[0][0]), reasons: top.map(p => p[1]) };
+  }
+
+  return { moves, items, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;

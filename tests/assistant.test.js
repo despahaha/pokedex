@@ -139,6 +139,33 @@ test('which Pokémon: a name read, then team member, then lowest stage', () => {
   assert.strictEqual(Read.guessMons(W, all, { lines: ['Fraxure', ...A] })[0], id('Fraxure'));
 });
 
+test('Axew in White: Dragon Fang and Eviolite', () => {
+  const W = load('white'), a = Advise.items(W, { mon: axew(W), moves: ['Dragon Claw', 'Slash'].map(n => mv(W, n)) });
+  assert.strictEqual(a.kind, 'items');
+  assert.deepStrictEqual(a.items.slice(0, 2).sort(), ['Dragon Fang', 'Eviolite']);
+  assert.ok(a.items.length >= 2 && a.items.length <= 3);
+  assert.strictEqual(a.decision, `Hold ${a.items[0]}`);
+  assert.strictEqual(a.reasons.length, a.items.length);
+});
+test('a fully evolved Pokémon never gets Eviolite', () => {
+  const W = load('white'), a = Advise.items(W, { mon: W.mons.find(m => m.n === 'Haxorus') });
+  assert.ok(!a.items.includes('Eviolite'));
+  assert.ok(a.items.includes('Dragon Fang'));
+});
+test('Red has no held items', () => {
+  const R = load('red'), a = Advise.items(R, { mon: R.mons.find(m => m.n === 'Pikachu') });
+  assert.deepStrictEqual(a.items, []);
+  assert.strictEqual(a.decision, 'No held items in Red');
+});
+test('FireRed: no Eviolite yet', () => {
+  const F = load('firered'), a = Advise.items(F, { mon: F.mons.find(m => m.n === 'Charmeleon') });
+  assert.ok(!a.items.includes('Eviolite') && a.items.includes('Charcoal'));
+});
+test('a friendship evolution suggests Soothe Bell', () => {
+  const W = load('white'), a = Advise.items(W, { mon: W.mons.find(m => m.n === 'Woobat') });
+  assert.ok(a.items.includes('Soothe Bell'));
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try { fn(); console.log('ok   ', name); }
