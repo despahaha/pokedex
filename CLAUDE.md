@@ -19,7 +19,7 @@ Là một PWA tĩnh, chạy trên GitHub Pages: https://despahaha.github.io/poke
 | `src/page.html` | Khung trang và toàn bộ logic (HTML, JS). **Sửa ở đây.** |
 | `src/style.css` | Toàn bộ kiểu dáng; bộ dựng chèn vào chỗ `/*STYLE*/` |
 | `src/sprites.js` | Bộ vẽ linh vật pixel dự phòng (dùng khi hình thật không tải được), chèn vào chỗ `/*SPRITES*/` |
-| `src/assistant/` | Tab Ask: `advise.js` (gợi ý chiêu, item, đội hình, hiểu câu gõ), `read.js` (ghép chữ đọc từ ảnh với tên chiêu/Pokémon của game), `photo.js` (đọc ảnh), `model.js` (AI tuỳ chọn + mục Options → Assistant), `ask.js` (giao diện). Bộ dựng chèn cả năm file vào chỗ `/*ASSISTANT*/` |
+| `src/assistant/` | Tab Ask: `advise.js` (11 loại câu trả lời, app tự tính), `understand.js` (hiểu câu gõ: tìm tên trong dữ liệu game, đoán loại câu), `words.js` (từ khoá Anh/Việt, tên hệ tiếng Việt, tên gọi khác), `read.js` (ghép chữ đọc từ ảnh), `photo.js` (đọc ảnh), `model.js` (AI tuỳ chọn + Options → Assistant), `ask.js` (giao diện). Bộ dựng chèn các file này vào chỗ `/*ASSISTANT*/` |
 | `src/items.py` | Danh sách item cầm được, đời xuất hiện và một câu mô tả do mình tự viết |
 | `assistant/ocr-glue.js` | Phần nối của bộ đọc chữ PaddleOCR (`@gutenye/ocr-browser@1.4.9`, đóng gói bằng esbuild, cách đóng gói ghi ở đầu file). Commit sẵn |
 | `src/fetch_data.sh` | Tải CSV về `src/data/` (thư mục này không commit) |
@@ -28,6 +28,7 @@ Là một PWA tĩnh, chạy trên GitHub Pages: https://despahaha.github.io/poke
 | `tests/app.test.js` | Bộ kiểm tra tự động chạy trên bản đã dựng |
 | `tests/widget.test.js` | Kiểm tra logic của script widget với API Scriptable giả lập |
 | `tests/assistant.test.js` | Kiểm tra dữ liệu và lời khuyên của tab Ask, không cần trình duyệt |
+| `tests/questions.json` | Bộ câu hỏi mẫu (Anh, Việt có dấu và không dấu) kèm loại câu và tên đúng; mọi câu phải được hiểu đúng |
 | `widget/pokedex-widget.js` | Script widget cho ứng dụng Scriptable |
 | `index.html`, `sw.js`, `manifest.webmanifest`, `data/`, `widget-data/`, `widget.json` | **File sinh ra, không sửa tay.** Mỗi lần dựng sẽ bị ghi đè |
 | `fonts/`, `fonts.css`, `icons/` | Tài nguyên tĩnh, commit sẵn |
@@ -88,6 +89,7 @@ GitHub Pages phục vụ nhánh `main`, thư mục gốc. Đẩy lên `main` là
   - Đọc ảnh: thu nhỏ còn 1280 px (ảnh gốc iPhone làm bộ đọc hết bộ nhớ), PaddleOCR trong trình duyệt, tải ~40 MB lần đầu từ jsDelivr với phiên bản cố định: `onnxruntime-web@1.31.1`, `@techstark/opencv-js@4.9.0-release.3`, `@gutenye/ocr-models@1.4.2` (import map ở đầu `page.html`). Ảnh không bao giờ được lưu hay gửi đi.
   - AI tuỳ chọn: `Llama-3.2-1B-Instruct-q4f16_1-MLC` qua `@mlc-ai/web-llm@0.2.88`, bộ nhớ hội thoại 2048. Đây là mô hình duy nhất chạy ổn định trên iPhone 16 Pro Max khi thử (Gemma 3 1B, Qwen 3.5 2B và các bản 3B làm sập trang; Qwen 2.5 1.5B lúc chạy lúc sập). Tải trong Options → Assistant (~0,7 GB). Có dòng "Built with Llama" theo giấy phép Llama 3.2.
   - Chống sập: trước khi tải bộ đọc hoặc mô hình, app ghi dấu `assistant-reading` / `assistant-loading`; nếu trang chết giữa chừng thì lần mở sau tự tắt phần đó (nút "Try again" trong Options). Mở app không bao giờ tải thư viện AI hay bộ đọc; một câu hỏi không bao giờ tự tải lại 0,7 GB.
+  - **Hiểu câu gõ** (chủ repo chốt hướng C1 ngày 2026-12-02, thiết kế ở `docs/superpowers/specs/2026-12-02-ask-brain-design.md`, nghiên cứu ở `docs/superpowers/research/2026-12-02-player-questions.md`): `Understand.parse` tìm tên Pokémon, boss, chiêu, hệ, địa điểm **trong dữ liệu của game** (chịu lỗi gõ, tiếng Việt không dấu, tên Nhật cũ, "nó"), rồi đoán 1 trong 11 loại câu bằng trọng số từ khoá: chấm đội, hợp đội, đáng nuôi, đánh boss, level, chiêu, item, nơi bắt/con hiếm, tiến hoá, khắc hệ, thông tin. **Tên luôn lấy từ dữ liệu, không bao giờ từ AI.** Khi không chắc, AI (nếu đã tải) chỉ chọn loại câu trong danh sách; không có AI thì hiện nút "Did you mean…". Thẻ trả lời có dòng "app hiểu là…" và nút "Not this?". Thêm câu mới vào `tests/questions.json` khi sửa từ khoá. Đo AI 1B làm việc hiểu câu: 16/30 đúng hết, nên không dùng AI cho việc đó.
   - Kiểm tra: `tests/assistant.test.js` dùng chữ đã đọc được từ hai ảnh thật của chủ repo (Axew, Dragon Dance và Taunt); `tests/app.test.js` thay bộ đọc và AI bằng `window.__pdxOcr` / `window.__pdxLlm`, riêng một bài chạy bộ đọc thật (cần mạng tới jsDelivr).
 - **Widget màn hình chính** chạy qua ứng dụng Scriptable. Script nằm ở `widget/pokedex-widget.js` (sửa trực tiếp file này); nó đọc game từ mã đội (hoặc tiền tố `firered:` khi gõ tên, mặc định White) rồi tải `widget-data/<game>.json`. Widget cài trước khi có nhiều game vẫn đọc `widget.json` (bản sao của White). Script **chưa được chạy trên Scriptable thật**: `tests/widget.test.js` chỉ chạy nó với một bản giả lập API.
 
@@ -98,7 +100,7 @@ GitHub Pages phục vụ nhánh `main`, thư mục gốc. Đẩy lên `main` là
 - Chưa có chiêu học qua trứng (egg moves) và Move Tutor.
 - Ứng dụng phụ thuộc máy chủ hình của PokeAPI; nếu kho đó đổi đường dẫn thì hình quay về linh vật cho tới khi sửa `src/games.py` / `src/build.py`.
 - Dạng thay thế (Rotom, Deoxys, dạng Alola/Galar…) chưa được tách thành mục riêng.
-- **Tab Ask**: ảnh màn hình đội đọc được tên và một phần level (level nào của con nào thì không biết); biệt danh được ghép với con trong Team (★) không có trong ảnh, chỉ khi số biệt danh bằng số con còn thiếu. Ảnh đội không tự lưu thành Team. Mới thử đọc ảnh với màn hình học chiêu và màn hình đội của Black/White; câu "replaced with…" của các đời khác chưa thử. Hiệu ứng chiêu trạng thái lấy từ `move_meta` của PokeAPI, không chia theo đời. Chỉ mới thử AI và bộ đọc trên iPhone 16 Pro Max. Item không kèm nơi tìm.
+- **Tab Ask**: ảnh màn hình đội đọc được tên và một phần level (level nào của con nào thì không biết); biệt danh được ghép với con trong Team (★) không có trong ảnh, chỉ khi số biệt danh bằng số con còn thiếu. Ảnh đội không tự lưu thành Team. Hiểu câu: không có chỗ nhặt item/TM/HM, cốt truyện đi đâu tiếp, chiêu của boss; đặc tính chỉ tính Levitate trong câu khắc hệ. Mới thử đọc ảnh với màn hình học chiêu và màn hình đội của Black/White; câu "replaced with…" của các đời khác chưa thử. Hiệu ứng chiêu trạng thái lấy từ `move_meta` của PokeAPI, không chia theo đời. Chỉ mới thử AI và bộ đọc trên iPhone 16 Pro Max. Item không kèm nơi tìm.
 
 ## Kế hoạch
 
