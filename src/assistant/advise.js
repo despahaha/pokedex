@@ -446,6 +446,55 @@ const Advise = (() => {
     return { kind: 'evolve', reasons, decision: byLevel ? `${m.n} evolves at Lv ${byLevel[1]} into ${y.n}` : `${m.n} evolves into ${y.n}: ${how[1]}` };
   }
 
+  /* Type matchups: what X is weak to; what hits type T hard; X against Y. */
+  function typeMatchups(data, { mon = null, type = -1, other = null }) {
+    const T = data.types, m = mon != null && byId(data, mon), o = other != null && byId(data, other);
+    const defend = ts => T.map((_, a) => [a, ts.reduce((p, d) => p * data.chart[a][d] / 100, 1)]);
+    const named = (rows, f) => rows.filter(([, v]) => f(v)).map(([a, v]) => T[a] + (v >= 4 ? ' (×4)' : v > 0 && v <= 0.25 ? ' (×¼)' : ''));
+    if (m && o) {
+      const mo = mult(data, m.t, o.t), om = mult(data, o.t, m.t);
+      const edge = mo > om ? m.n : om > mo ? o.n : null;
+      return { kind: 'matchup', decision: `${m.n} vs ${o.n}: ${edge ? edge + ' has the edge' : 'even on types'}`,
+        reasons: [`${m.n}'s types hit ${o.n} ×${mo}.`, `${o.n}'s types hit ${m.n} ×${om}.`] };
+    }
+    if (m) {
+      // Levitate (when it is the only ability) makes Ground moves miss
+      const lev = (m.a || []).length && m.a.every(([i]) => data.abil[i] === 'Levitate') && T.includes('Ground');
+      const rows = defend(m.t).map(([a, v]) => [a, lev && T[a] === 'Ground' ? 0 : v]), weak = named(rows, v => v >= 2);
+      return { kind: 'matchup', decision: weak.length ? `${m.n} is weak to ${list(weak)}` : `${m.n} has no type weaknesses`,
+        reasons: [named(rows, v => v > 0 && v < 1).length ? `Resists ${list(named(rows, v => v > 0 && v < 1))}.` : 'Resists nothing.',
+          ...(named(rows, v => v === 0).length ? [`Immune to ${list(named(rows, v => v === 0))}${lev ? ' (Levitate: Ground moves miss it)' : ''}.`] : []),
+          `Its own types hit ${list(T.filter((_, d) => m.t.some(a => data.chart[a][d] >= 200))) || 'nothing'} hard.`] };
+    }
+    if (type >= 0) {
+      const by = named(defend([type]), v => v >= 2), hits = T.filter((_, d) => data.chart[type][d] >= 200);
+      return { kind: 'matchup', decision: `Hit ${T[type]} with ${list(by)}`,
+        reasons: [`${T[type]} moves hit ${list(hits) || 'nothing'} hard.`, `${T[type]} resists ${list(named(defend([type]), v => v > 0 && v < 1)) || 'nothing'}.`] };
+    }
+    return { kind: 'matchup', decision: 'Which Pokémon or type?', reasons: ['Name a Pokémon or a type, e.g. "what is Seismitoad weak to".'] };
+  }
+  /* Facts: types, stats, abilities, evolution; with a move, how (or whether) it learns it. */
+  function info(data, { mon, move = -1 }) {
+    const m = byId(data, mon);
+    if (!m) return { kind: 'info', decision: 'Pokémon not found', reasons: [] };
+    if (move >= 0) {
+      const how = howLearns(data, m, move), name = data.moves[move][0];
+      const lv = /at Lv (\d+)$/.exec(how || '');
+      return { kind: 'info', reasons: [how ? `${m.n} ${how}.` : `It isn't in ${m.n}'s level-up moves or TMs in ${data.name}.`],
+        decision: !how ? `${m.n} can't learn ${name} in ${data.name}` : /^learns it at/.test(how) ? `${m.n} learns ${name} at Lv ${lv[1]}`
+          : /from (\S+)/.test(how) ? `${m.n} learns ${name} from ${/from (\S+)/.exec(how)[1]}` : `${m.n} ${how.replace('it', name)}` };
+    }
+    const T = data.types, { form } = finalForm(data, m);
+    const abil = (m.a || []).map(([i, h]) => data.abil[i] + (h ? ' (hidden)' : ''));
+    const from = Math.max(1, +(/^Lv (\d+)/.exec((m.m || [['']])[0][0]) || [0, 1])[1]);
+    const later = m.lm.filter(([lv]) => lv >= from && lv > 1).slice(0, 8).map(([lv, i]) => `Lv ${lv} ${data.moves[i][0]}`);
+    return { kind: 'info', decision: `${m.n}: ${m.t.map(t => T[t]).join('/')} · base total ${total(m)}`, reasons: [
+      data.stats.map((n, i) => `${n} ${m.s[i]}`).join(' · ') + '.',
+      ...(abil.length ? [`Abilities: ${abil.join(', ')}.`] : []),
+      form !== m ? `Final form: ${form.n}.` : (m.f ? `Final form (from ${byId(data, m.f).n}).` : 'Does not evolve.'),
+      ...(later.length ? [`Moves by level: ${later.join(', ')}.`] : [])] };
+  }
+
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
@@ -513,6 +562,6 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, moveFor, howLearns, catchMon, rareAt, evolve, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, moveFor, howLearns, catchMon, rareAt, evolve, matchup: typeMatchups, info, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;

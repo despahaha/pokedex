@@ -446,6 +446,21 @@ test('evolve: Drilbur should wait for Earthquake; Lampent learns before the ston
   assert.strictEqual(Advise.evolve(W, { mon: id('Haxorus') }).decision, "Haxorus doesn't evolve");
 });
 
+test('matchups and facts', () => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const s = Advise.matchup(W, { mon: id('Seismitoad') });
+  assert.strictEqual(s.kind, 'matchup');
+  assert.strictEqual(s.decision, 'Seismitoad is weak to Grass (×4)');
+  assert.ok(Advise.matchup(W, { type: W.types.indexOf('Dragon') }).decision.startsWith('Hit Dragon with '));
+  const f = Advise.info(W, { mon: id('Fraxure'), move: mv(W, 'Outrage') });
+  assert.strictEqual(f.kind, 'info');
+  assert.strictEqual(f.decision, 'Fraxure learns Outrage at Lv 60');
+  assert.ok(Advise.info(W, { mon: id('Eelektross') }).reasons.some(r => /Levitate/.test(r)));
+  const e = Advise.matchup(W, { mon: id('Eelektross') });
+  assert.strictEqual(e.decision, 'Eelektross has no type weaknesses', 'Levitate: Ground moves miss it');
+  assert.ok(e.reasons.some(r => /Levitate/.test(r)));
+});
+
 /* the service worker, run with a stand-in for the browser's caches */
 function runSW() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
