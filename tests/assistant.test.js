@@ -96,6 +96,49 @@ test('a move that hits the next boss super-effectively is called out', () => {
   assert.ok(vs.reasons.length <= 4);
 });
 
+let Read = null;
+try { Read = require('../src/assistant/read.js'); } catch (e) { Read = new Proxy({}, { get: () => { throw new Error('src/assistant/read.js missing'); } }); }
+/* text PaddleOCR read from the owner's two photos (White, Axew), 2026-12-02 */
+const A = ['Should a move be deleted and', 'replaced with Dragon Dance?', 'Scary Face Slash', 'UPP10/10 NORMALPP19/20', 'False Swipe Dragon Cla', 'MALPP40/40 DRAGONPP9/15', 'Dragon Dance'];
+const B = ['Dragon Dance Slash', 'PP19/20 SRL PP20/20', 'False Swipe Dragon Claw', 'PP40/40 DRAGON PP14/15', 'Taunt'];
+const names = (W, ids) => ids.map(i => W.moves[i][0]);
+test('photo A: four moves and the new one, no false Withdraw or Rain Dance', () => {
+  const W = load('white'), r = Read.moveScreen(W, A);
+  assert.strictEqual(r.kind, 'replace');
+  assert.deepStrictEqual(names(W, r.moves), ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw']);
+  assert.strictEqual(W.moves[r.newMove][0], 'Dragon Dance');
+});
+test('photo B: the fifth box is the new move', () => {
+  const W = load('white'), r = Read.moveScreen(W, B);
+  assert.strictEqual(r.kind, 'replace');
+  assert.deepStrictEqual(names(W, r.moves), ['Dragon Dance', 'Slash', 'False Swipe', 'Dragon Claw']);
+  assert.strictEqual(W.moves[r.newMove][0], 'Taunt');
+});
+test('a move list of four', () => {
+  const W = load('white'), r = Read.moveScreen(W, B.slice(0, 4));
+  assert.strictEqual(r.kind, 'list');
+  assert.strictEqual(r.newMove, -1);
+  assert.strictEqual(r.moves.length, 4);
+});
+test('nothing readable', () => {
+  assert.deepStrictEqual(Read.moveScreen(load('white'), ['PP 10/10', 'qwzx']), { moves: [], newMove: -1, kind: 'none' });
+  assert.strictEqual(Read.looksLikeMoveScreen(['qwzx']), false);
+  assert.strictEqual(Read.looksLikeMoveScreen(B), true);
+});
+test('a Gen V move read while Red is selected is not used', () => {
+  const R = load('red'), r = Read.moveScreen(R, ['Dragon Claw Slash', 'Leer Bite']);
+  assert.ok(!names(R, r.moves).includes('Dragon Claw'));
+  assert.ok(names(R, r.moves).includes('Slash'));
+});
+test('which Pokémon: a name read, then team member, then lowest stage', () => {
+  const W = load('white'), r = Read.moveScreen(W, A);
+  const all = [...r.moves, r.newMove];
+  const id = n => W.mons.find(m => m.n === n).i;
+  assert.deepStrictEqual(Read.guessMons(W, all).slice(0, 3), [id('Axew'), id('Fraxure'), id('Haxorus')]);
+  assert.strictEqual(Read.guessMons(W, all, { team: [id('Haxorus')] })[0], id('Haxorus'));
+  assert.strictEqual(Read.guessMons(W, all, { lines: ['Fraxure', ...A] })[0], id('Fraxure'));
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try { fn(); console.log('ok   ', name); }
