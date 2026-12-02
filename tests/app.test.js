@@ -681,6 +681,16 @@ test('Ask: a summary-screen photo gives advice for the team member who knows tho
   await ctx.close();
 });
 
+test('the model picks the kind only when asked, and only from the choices', async browser => {
+  const { ctx, page } = await open(browser);
+  assert.strictEqual(await page.evaluate(() => Model.classify('rate', '', ['team_rate', 'catch'])), null, 'no model: no guess');
+  await page.evaluate(() => { window.__pdxLlm = { ready: true, classify: async (q, n, c) => c[1] }; });
+  assert.strictEqual(await page.evaluate(() => Model.classify('rate', '', ['team_rate', 'catch'])), 'catch');
+  await page.evaluate(() => { window.__pdxLlm = { ready: true, classify: async () => 'something else' }; });
+  assert.strictEqual(await page.evaluate(() => Model.classify('rate', '', ['team_rate', 'catch'])), null, 'an answer outside the choices is ignored');
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

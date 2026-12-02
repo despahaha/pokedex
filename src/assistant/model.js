@@ -56,6 +56,28 @@ const Model = {
     }
     this.flag(false); this.have = false;
   },
+  /* When the app can't tell what kind of question it is: the model picks one of `choices` (a JSON schema allows nothing
+     else); `names` says what the app already found, so the model never has to supply names. null when there is no model
+     or the pick is not one of the choices. */
+  async classify(question, names, choices) {
+    if (!this.ready() || !choices.length) return null;
+    let pick = null;
+    try {
+      const s = this.stub('classify');
+      if (s) pick = await s(question, names, choices);
+      else {
+        const engine = await this.load();
+        const r = await engine.chat.completions.create({
+          messages: [{ role: 'system', content: 'Pick the kind of Pokémon question. Answer with JSON only. Kinds: ' + choices.join(', ') + '.' },
+            { role: 'user', content: question + (names ? '\n(Found: ' + names + ')' : '') }],
+          temperature: 0, max_tokens: 20,
+          response_format: { type: 'json_object', schema: JSON.stringify({ type: 'object', properties: { kind: { type: 'string', enum: choices } }, required: ['kind'] }) },
+        });
+        pick = JSON.parse(r.choices[0].message.content).kind;
+      }
+    } catch (e) { return null; }
+    return choices.includes(pick) ? pick : null;
+  },
   /* the model's reply, cleaned of tags and of any copy of the prompt's headings */
   clean(text) {
     return text.replace(/<[^>]*>/g, ' ').split('\n').filter(l => !/^\s*(APP DECISION|FACTS|REASONS|QUESTION)\b/i.test(l))

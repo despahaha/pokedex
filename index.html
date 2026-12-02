@@ -1216,6 +1216,337 @@ const Advise = (() => {
   /* how one Pokémon fares against a boss's team: its types hitting them, minus their types hitting it */
   const matchup = (data, mon, foes) => foes.reduce((s, f) => s + lg(mult(data, mon.t, f.t)) - lg(mult(data, f.t, mon.t)), 0);
 
+  /* The boss and the ones after it, in story order; a boss at the same place as the one before is a
+     starter-dependent alternative (Cilan / Chili / Cress) and is skipped. */
+  function nextBosses(data, from, n = 3) {
+    const out = [];
+    for (let i = Math.max(0, from); i < data.bosses.length && out.length < n; i++)
+      if (!out.length || data.bosses[i][2] !== data.bosses[out[out.length - 1]][2]) out.push(i);
+    return out;
+  }
+  /* the boss's main type, who on the team hits it hard, who takes double from it, and whether that is enough */
+  function readyFor(data, members, boss) {
+    const b = data.bosses[boss], foes = b[5].map(([id]) => byId(data, id)).filter(Boolean);
+    const main = b[4] >= 0 ? b[4] : (bossAce(data, boss) || foes[0]).t[0];
+    const hits = members.filter(m => mult(data, m.t, [main]) >= 2), weak = members.filter(m => mult(data, [main], m.t) >= 2);
+    return { b, foes, main, hits, weak, ready: hits.length > 0 && weak.length * 2 <= members.length };
+  }
+
+  /* Rate my team: the next three bosses, ready or risky, and what the team shares or lacks. */
+  function rateTeam(data, { team: ids = [], caught = [], boss = 0 }) {
+    const members = ids.map(id => byId(data, id)).filter(Boolean);
+    if (!members.length) return { kind: 'team_rate', decision: 'Add your team first', perBoss: [], reasons: ['Mark your team with ☆ Team on each Pokémon’s page, or send a photo of your party with +.'] };
+    const T = data.types, bosses = nextBosses(data, Math.max(0, boss));
+    const checks = bosses.map(i => ({ boss: i, ...readyFor(data, members, i) }));
+    const reasons = [];
+    for (const c of checks.filter(c => !c.ready))
+      reasons.push(c.hits.length ? `${c.b[1]} (${T[c.main]}): ${list(c.weak.map(m => m.n))} take double damage, and only ${list(c.hits.map(m => m.n))} ${c.hits.length > 1 ? 'hit' : 'hits'} back hard.`
+        : `${c.b[1]} (${T[c.main]}): nobody on your team hits ${T[c.main]}-type Pokémon super-effectively.`);
+    // the attacking type the most members take double from; on a tie, a coming boss's own type, then any type its team has
+    const near = t => checks.some(c => c.main === t) ? 2 : checks.some(c => c.foes.some(f => f.t.includes(t))) ? 1 : 0;
+    const shared = T.map((_, t) => [t, members.filter(m => mult(data, [t], m.t) >= 2)])
+      .sort((x, y) => y[1].length - x[1].length || near(y[0]) - near(x[0]))[0];
+    if (shared && shared[1].length >= 2) {
+      const who = checks.filter(c => c.main === shared[0]).map(c => c.b[1]);
+      reasons.push(`Shared weakness: ${list(shared[1].map(m => m.n))} ${shared[1].length > 2 ? 'all' : 'both'} take double damage from ${T[shared[0]]} moves${who.length ? ` — ${list(who)} ${who.length > 1 ? 'use' : 'uses'} ${T[shared[0]]} types` : ''}.`);
+    }
+    const same = members.flatMap((a, i) => members.slice(i + 1).filter(b => a.t.join() === b.t.join()).map(b => [a, b]))[0];
+    if (same) reasons.push(`${same[0].n} and ${same[1].n} have the same types, so they cover the same ground.`);
+    const allFoes = checks.flatMap(c => c.foes);
+    const weakest = members.slice().sort((x, y) => matchup(data, x, allFoes) - matchup(data, y, allFoes))[0];
+    if (members.length > 1) reasons.push(`${weakest.n} helps least against ${list(checks.map(c => c.b[1]))}.`);
+    if (reasons.length < 2) reasons.unshift(`Every one of the next ${checks.length} bosses has someone on your team who hits it hard.`);
+    return { kind: 'team_rate', decision: checks.map(c => `${c.b[1]} ${c.ready ? '✓' : '⚠'}`).join(' · '), perBoss: checks.map(c => ({ boss: c.boss, ready: c.ready })), reasons: reasons.slice(0, 6) };
+  }
+
+  const aceLevel = b => Math.max(...b[5].map(x => x[1]));
+  /* How to beat a boss: its team and types, who on my team (then in my caught list) hits them hard, who is at risk. */
+  function beatBoss(data, { boss, team: ids = [], caught = [] }) {
+    const b = data.bosses[boss];
+    if (!b) return { kind: 'boss', boss, decision: 'No boss found', reasons: [`Pick a boss from the Bosses tab of ${data.name}.`] };
+    const T = data.types, foes = b[5].map(([id, lv]) => [byId(data, id), lv]).filter(([m]) => m);
+    const types = [...new Set(foes.flatMap(([m]) => m.t))].slice(0, 3).map(t => T[t]);
+    const members = ids.map(id => byId(data, id)).filter(Boolean);
+    const reasons = [`${b[1]}'s team: ${foes.map(([m, lv]) => `${m.n} Lv ${lv}`).join(', ')}.`];
+    const beats = m => foes.filter(([f]) => mult(data, m.t, f.t) >= 2).map(([f]) => f.n);
+    const risk = m => foes.filter(([f]) => mult(data, f.t, m.t) >= 2).map(([f]) => f.n);
+    const good = members.filter(m => beats(m).length).sort((x, y) => beats(y).length - beats(x).length);
+    if (good.length) reasons.push(...good.slice(0, 3).map(m => `${m.n} hits ${list([...new Set(beats(m))])} super-effectively.`));
+    else {
+      const spare = caught.map(id => byId(data, id)).filter(m => m && !ids.includes(m.i) && beats(m).length).sort((x, y) => beats(y).length - beats(x).length)[0];
+      reasons.push(`Nobody on your team hits ${b[1]}'s Pokémon super-effectively` + (spare ? `; ${spare.n} from your caught list does (${list([...new Set(beats(spare))])}).` : '.'));
+    }
+    const atRisk = members.filter(m => risk(m).length);
+    if (atRisk.length) reasons.push(`At risk: ${list(atRisk.slice(0, 3).map(m => m.n))} ${atRisk.length > 1 ? 'take' : 'takes'} double damage from ${list([...new Set(atRisk.slice(0, 3).flatMap(risk))])}.`);
+    reasons.push(`Aim for about Lv ${aceLevel(b)}.`);
+    return { kind: 'boss', boss, decision: `${b[1]} uses ${types.join(' / ')}, up to Lv ${aceLevel(b)}`, reasons };
+  }
+  /* What level to aim for: the boss's strongest Pokémon. */
+  function levelFor(data, { boss, levels = [] }) {
+    const b = data.bosses[boss];
+    if (!b) return { kind: 'level', decision: 'No boss found', reasons: [] };
+    const lv = b[5].map(x => x[1]), top = Math.max(...levels);
+    return { kind: 'level', decision: `Aim for about Lv ${aceLevel(b)} for ${b[1]}`, reasons: [
+      `${b[1]}'s Pokémon are Lv ${Math.min(...lv)}${Math.min(...lv) === aceLevel(b) ? '' : `–${aceLevel(b)}`}.`,
+      levels.length ? (top >= aceLevel(b) ? `Your strongest is about Lv ${top}: you are there.` : `Your strongest is about Lv ${top}: about ${aceLevel(b) - top} levels to go.`) : 'Send a photo of your party with + so I can see your levels.'] };
+  }
+
+  /* Where a Pokémon comes from in this game, as a phrase that follows its name: the earliest wild place, the form it
+     evolves from, or the other version. */
+  function whereFrom(data, m) {
+    if (m.e && m.e.length) { const e = m.e.slice().sort((x, y) => x[2] - y[2])[0]; return `is found at ${data.locs[e[0]]} (Lv ${e[2]}${e[3] > e[2] ? '–' + e[3] : ''})`; }
+    const pre = m.f && byId(data, m.f);
+    if (pre) return `evolves from ${pre.n} ${/^Lv /.test((m.m || [[]])[0][0] || '') ? 'at ' + m.m[0][0] : '(' + ((m.m || [['', '']])[0][1] || 'see its page') + ')'}`;
+    if (m.bo) return `is only in ${m.bo}`;
+    return `isn't found in the wild in ${data.name}`;
+  }
+  /* Does X fit my team: X against each member over the next three bosses. Without X, today's suggestion. */
+  function teamFit(data, { team: ids = [], caught = [], boss = 0, mon = null }) {
+    if (mon == null) return { ...team(data, { team: ids, caught, boss }), kind: 'team_fit' };
+    const x = byId(data, mon);
+    if (!x) return { kind: 'team_fit', decision: 'Pokémon not found', reasons: [], swapOut: null, swapIn: null };
+    if (ids.includes(mon)) return { kind: 'team_fit', decision: `${x.n} is already on your team`, reasons: [`Ask "rate my team" to see how the team does against the next bosses.`], swapOut: null, swapIn: null };
+    const members = ids.map(id => byId(data, id)).filter(Boolean);
+    const bosses = nextBosses(data, Math.max(0, boss)), foes = bosses.flatMap(i => data.bosses[i][5].map(([id]) => byId(data, id)).filter(Boolean));
+    const score = m => matchup(data, m, foes);
+    const hits = [...new Set(foes.filter(f => mult(data, x.t, f.t) >= 2).map(f => f.n))];
+    const hurt = [...new Set(foes.filter(f => mult(data, f.t, x.t) >= 2).map(f => f.n))];
+    const names = list(bosses.map(i => data.bosses[i][1]));
+    const reasons = [hits.length ? `${x.n} hits ${list(hits.slice(0, 4))} super-effectively (${names}).` : `${x.n} hits nothing super-effectively in ${names}.`];
+    if (hurt.length) reasons.push(`It takes double damage from ${list(hurt.slice(0, 4))}.`);
+    reasons.push(`${x.n} ${whereFrom(data, x)}.`);
+    const worst = members.slice().sort((p, q) => score(p) - score(q))[0];
+    if (members.length < 6) {
+      const adds = hits.length > 0 && score(x) >= (worst ? score(worst) : -Infinity);
+      return { kind: 'team_fit', decision: adds || !members.length ? `${x.n} fits as a ${['1st', '2nd', '3rd', '4th', '5th', '6th'][members.length]} member` : `Keep your team: ${x.n} isn't better than anyone`, reasons, swapOut: null, swapIn: adds ? x.i : null };
+    }
+    if (score(x) > score(worst) + 0.5) {
+      reasons.splice(1, 0, `${worst.n} fares worst on your team against ${names}.`);
+      return { kind: 'team_fit', decision: `Swap ${worst.n} for ${x.n}`, reasons, swapOut: worst.i, swapIn: x.i };
+    }
+    return { kind: 'team_fit', decision: `Keep your team: ${x.n} isn't better than anyone`, reasons, swapOut: null, swapIn: null };
+  }
+
+  /* The form it ends up as, following the first evolution each time, with the steps to get there. */
+  function finalForm(data, m) {
+    const steps = [];
+    let cur = m;
+    for (let k = 0; k < 3; k++) {
+      const next = data.mons.find(x => x.f === cur.i);
+      if (!next) break;
+      steps.push([next, (next.m || [['', '']])[0]]);
+      cur = next;
+    }
+    return { form: cur, steps };
+  }
+  const total = m => m.s.reduce((a, c) => a + c, 0);
+  /* the form of its line met earliest in the wild (itself or an earlier form) and that level, or nulls */
+  function firstMet(data, m) {
+    let lv = null, who = null;
+    for (let p = m, k = 0; p && k < 3; p = p.f && byId(data, p.f), k++)
+      if (p.e && p.e.length) { const l = Math.min(...p.e.map(r => r[2] || 99)); if (lv == null || l <= lv) { lv = l; who = p; } }
+    return { lv, who };
+  }
+  /* Is X worth training: availability, typing against the bosses still ahead, stats, Speed, and its best attack of its
+     own type and when it comes — the in-game criteria experienced players use. */
+  function worthScore(data, m, boss) {
+    const T = data.types, { form, steps } = finalForm(data, m), { atk, spa, spe } = statSlots(data);
+    const ahead = data.bosses.map((b, i) => i).filter(i => i >= boss && !/post-game|rematch/i.test(data.bosses[i][0] + data.bosses[i][2]));
+    const mains = ahead.map(i => [i, readyFor(data, [form], i).main]);
+    const helps = mains.filter(([, t]) => mult(data, form.t, [t]) >= 2).map(([i]) => data.bosses[i][1]);
+    const fears = mains.filter(([, t]) => mult(data, [t], form.t) >= 2).map(([i]) => data.bosses[i][1]);
+    // available now if it is met at about the level of the boss ahead; met far above it means a later area
+    const { lv: met, who: metAs } = firstMet(data, m), here = aceLevel(data.bosses[boss] || data.bosses[data.bosses.length - 1]);
+    const ahead2 = data.bosses[nextBosses(data, boss, 3).pop()] || data.bosses[boss];
+    const now = met != null && met <= here + 2, soon = met != null && !now && met <= aceLevel(ahead2) + 2;
+    const own = [...form.lm, ...(m.lm || [])].filter(([, i]) => data.moves[i][2] > 1 && form.t.includes(data.moves[i][1]) && data.moves[i][3] >= 70)
+      .sort((x, y) => x[0] - y[0])[0];
+    const better = Math.max(form.s[atk], form.s[spa]);
+    let score = 0;
+    score += now ? 2 : soon ? 1 : 0;
+    score += Math.max(-2, Math.min(3, helps.length - fears.length));
+    score += total(form) >= 500 ? 2 : total(form) >= 440 ? 1 : 0;
+    score += form.s[spe] >= 90 ? 1 : form.s[spe] < 50 ? -1 : 0;
+    score += better >= 100 ? 1 : better < 60 ? -2 : 0;          // it has to be able to hit hard
+    score += own && own[0] <= 40 ? 1 : 0;
+    const reasons = [];
+    const how = steps.map(([, h]) => /^Lv /.test(h[0]) ? h[0] : h[1]);
+    reasons.push(steps.length ? `Becomes ${form.n} (${how.length > 1 ? 'evolves at ' + list(how) : /^Lv /.test(how[0]) ? 'at ' + how[0] : how[0]}): base total ${total(form)}, Speed ${form.s[spe]}.`
+      : `Base total ${total(form)}, Speed ${form.s[spe]}.`);
+    if (helps.length) reasons.push(`Hits ${list(helps.slice(0, 4))}${helps.length > 4 ? ` and ${helps.length - 4} more` : ''} hard.`);
+    if (fears.length) reasons.push(`Struggles against ${list(fears.slice(0, 3))}.`);
+    const src = metAs || m;
+    reasons.push(`${src.n} ${whereFrom(data, src)}${now ? ', so it can help right away' : met != null && !soon ? ' — that is later in the game than where you are' : ''}.`);
+    if (own) reasons.push(`Its strong ${T[data.moves[own[1]][1]]} move ${data.moves[own[1]][0]} comes at Lv ${own[0]}.`);
+    return { score, reasons, form };
+  }
+  function worth(data, { mon, other = null, boss = 0 }) {
+    const m = byId(data, mon);
+    if (!m) return { kind: 'worth', decision: 'Pokémon not found', reasons: [], verdict: 'skip' };
+    const a = worthScore(data, m, Math.max(0, boss));
+    if (other != null && byId(data, other)) {
+      const o = byId(data, other), b = worthScore(data, o, Math.max(0, boss));
+      const [win, lose, wa, wb] = a.score >= b.score ? [m, o, a, b] : [o, m, b, a];
+      return { kind: 'worth', decision: `${win.n} over ${lose.n}`, verdict: a.score >= b.score ? 'good' : 'ok',
+        reasons: [`${win.n}: ${wa.reasons[0]}`, `${lose.n}: ${wb.reasons[0]}`, ...wa.reasons.slice(1, 3).map(r => `${win.n}: ${r}`)] };
+    }
+    const verdict = a.score >= 5 ? 'good' : a.score >= 3 ? 'ok' : 'skip';
+    return { kind: 'worth', verdict, reasons: a.reasons.slice(0, 5),
+      decision: verdict === 'good' ? `Worth training: ${m.n}` : verdict === 'ok' ? `OK: ${m.n}` : `Skip ${m.n}` };
+  }
+
+  /* How this Pokémon learns a move: its own level-up list, an earlier form's (it may already know it), or a TM/HM. */
+  function howLearns(data, m, idx) {
+    const own = m.lm.find(([, i]) => i === idx);
+    if (own) return own[0] > 1 ? `learns it at Lv ${own[0]}` : 'knows it from the start';
+    const bits = BigInt('0x' + (m.tm || '0'));
+    const tm = data.tms.findIndex(([, i], k) => i === idx && (bits >> BigInt(k) & 1n));
+    if (tm >= 0) return `learns it from ${data.tms[tm][0]}`;
+    for (let p = m.f && byId(data, m.f), k = 0; p && k < 3; p = p.f && byId(data, p.f), k++) {
+      const l = p.lm.find(([, i]) => i === idx);
+      if (l) return `can learn it as ${p.n} at Lv ${l[0]}`;
+    }
+    return null;
+  }
+  /* Should X learn move M (typed, no photo): M against X's best attack of its own level-up moves. */
+  function moveFor(data, { mon, move, boss = -1 }) {
+    const m = byId(data, mon), mv = data.moves[move];
+    if (!m || !mv) return { kind: 'move', decision: 'Pokémon or move not found', reasons: [], good: false };
+    const how = howLearns(data, m, move);
+    if (!how) return { kind: 'move', good: false, decision: `${m.n} can't learn ${mv[0]} in ${data.name}`,
+      reasons: [`It isn't in ${m.n}'s level-up moves or ${data.name}'s TMs for it.`] };
+    const ace = boss >= 0 ? bossAce(data, boss) : null;
+    const ctx = { ace, boss, strongest: 0 };
+    // compare with what it can have by now: level-up attacks up to the boss ahead (or up to this move's level)
+    const ownLv = (m.lm.find(([, i]) => i === move) || [100])[0];
+    const cap = boss >= 0 ? aceLevel(data.bosses[boss]) + 2 : ownLv;
+    const attacks = [...new Set([...m.lm.filter(([lv]) => lv <= cap).map(([, i]) => i), move])].filter(i => data.moves[i][2] > 1);
+    ctx.strongest = Math.max(40, ...attacks.map(i => scoreMove(data, m, i, ctx)));
+    const score = scoreMove(data, m, move, ctx);
+    const good = score >= ctx.strongest * 0.7;
+    const reasons = [why(data, m, move, ctx) + '.', `${m.n} ${how}.`];
+    reasons.push('Send a photo of its moves with + to see which one to replace.');
+    return { kind: 'move', good, reasons, decision: good ? `${mv[0]} is a good move for ${m.n}` : `${mv[0]} isn't worth a slot on ${m.n}` };
+  }
+
+  const lvText = (lo, hi) => `Lv ${lo}${hi > lo ? '–' + hi : ''}`;
+  const rateText = (a, b) => b ? ` · ${a === b ? b : a + '–' + b}%` : '';
+  /* Where to catch X: the earliest place first (lowest level), then up to three more, with method, levels and rate. */
+  function catchMon(data, { mon }) {
+    const m = byId(data, mon);
+    if (!m) return { kind: 'catch', decision: 'Pokémon not found', reasons: [] };
+    if (m.e && m.e.length) {
+      const rows = m.e.slice().sort((x, y) => x[2] - y[2] || x[0] - y[0]);
+      const first = rows[0];
+      return { kind: 'catch', decision: `${m.n}: ${data.locs[first[0]]} (${lvText(first[2], first[3])})`,
+        reasons: rows.slice(0, 4).map(r => `${data.locs[r[0]]}: ${data.meths[r[1]]}, ${lvText(r[2], r[3])}${rateText(r[4], r[5])}${r[6] ? ' · ' + r[6] : ''}.`) };
+    }
+    const pre = m.f && byId(data, m.f);
+    // only in the other version: say so, unless an earlier form can be caught here
+    if (m.bo && !(pre && firstMet(data, pre).lv != null)) return { kind: 'catch', decision: `${m.n} is only in ${m.bo}`, reasons: [`Trade for it from ${m.bo}.`] };
+    if (pre) {
+      const how = (m.m || [['', '']])[0];
+      const preWhere = pre.e && pre.e.length ? catchMon(data, { mon: pre.i }).decision.replace(/^[^:]+: /, '') : null;
+      return { kind: 'catch', decision: `${m.n}: evolve ${pre.n} ${/^Lv /.test(how[0]) ? 'at ' + how[0] : '(' + how[1] + ')'}`,
+        reasons: [`${m.n} isn't found in the wild in ${data.name}.`, preWhere ? `${pre.n} is found at ${preWhere}.` : `${pre.n} ${whereFrom(data, pre)}.`] };
+    }
+    if (m.bo) return { kind: 'catch', decision: `${m.n} is only in ${m.bo}`, reasons: [`Trade for it from ${m.bo}.`] };
+    return { kind: 'catch', decision: `${m.n} isn't found in the wild in ${data.name}`, reasons: ['It may come from an event, a gift or a trade.'] };
+  }
+  /* What's rare at a place: rates of 10% or less, and one-off encounters, rarest first. */
+  function rareAt(data, { place }) {
+    const name = data.locs[place];
+    const rows = data.mons.flatMap(m => (m.e || []).filter(e => e[0] === place).map(e => [m, e]));
+    const rare = rows.filter(([, e]) => e[5] <= 10).sort((x, y) => x[1][5] - y[1][5]);
+    const seen = new Set(), names = [];
+    for (const [m] of rare) if (!seen.has(m.i)) { seen.add(m.i); names.push(m.n); }
+    if (!names.length) return { kind: 'catch', decision: `Nothing rare at ${name}`, reasons: [`Everything at ${name} turns up more than 10% of the time.`] };
+    return { kind: 'catch', decision: `Rare at ${name}: ${names.slice(0, 5).join(', ')}`,
+      reasons: rare.slice(0, 6).map(([m, e]) => `${m.n}: ${data.meths[e[1]]}, ${lvText(e[2], e[3])}${e[5] ? rateText(e[4], e[5]) : ' · once only'}${e[6] ? ' · ' + e[6] : ''}.`) };
+  }
+
+  /* When and how X evolves, and whether to wait: moves it learns sooner than its evolution does, or (stone, trade,
+     friendship) good moves it would never learn by level after evolving. */
+  function evolve(data, { mon }) {
+    const m = byId(data, mon);
+    if (!m) return { kind: 'evolve', decision: 'Pokémon not found', reasons: [] };
+    const kids = data.mons.filter(x => x.f === m.i);
+    if (!kids.length) {
+      const pre = m.f && byId(data, m.f);
+      return { kind: 'evolve', decision: `${m.n} doesn't evolve`, reasons: [pre ? `It is the final form: ${pre.n} evolves into it (${(m.m || [['', '?']])[0][1]}).` : `${m.n} has no evolutions.`] };
+    }
+    const y = kids[0], how = (y.m || [['', '']])[0], byLevel = /^Lv (\d+)/.exec(how[0]);
+    const good = i => { const v = data.moves[i]; return v[2] > 1 ? v[3] >= 60 : !!(v[6] && v[6].u && v[6].s); };
+    const at = (who, i) => (who.lm.find(([, k]) => k === i) || [null])[0];
+    const reasons = [];
+    if (byLevel) {
+      const n = +byLevel[1];
+      // only waits worth making: a few levels past the evolution level
+      const wait = m.lm.filter(([lv, i]) => lv >= n && lv <= n + 8 && good(i) && (at(y, i) == null || at(y, i) > lv))
+        .slice(0, 2).map(([lv, i]) => `Wait until Lv ${lv} to learn ${data.moves[i][0]} earlier${at(y, i) ? ` (${y.n} learns it at Lv ${at(y, i)})` : ` (${y.n} never learns it by level)`}.`);
+      reasons.push(...wait);
+      if (!wait.length) reasons.push(`Nothing is lost by evolving at Lv ${n}.`);
+    } else {
+      // moves it can reach soon in this form (within 15 levels of becoming it, or of being met)
+      const since = (/^Lv (\d+)/.exec((m.m || [['']])[0][0]) || [])[1] || firstMet(data, m).lv || 1;
+      const lost = m.lm.filter(([lv, i]) => lv > 1 && lv <= +since + 15 && good(i) && at(y, i) == null).slice(-2)
+        .map(([lv, i]) => `${data.moves[i][0]} (Lv ${lv})`);
+      reasons.push(lost.length ? `${y.n} stops learning moves by level after evolving: learn ${list(lost)} first.` : `${y.n} keeps learning its moves by level, so evolve whenever you like.`);
+    }
+    reasons.push(`Base total ${total(m)} → ${total(y)}.`);
+    if (kids.length > 1) reasons.push(`It can also become ${list(kids.slice(1).map(k => `${k.n} (${(k.m || [['', '?']])[0][1]})`))}.`);
+    return { kind: 'evolve', reasons, decision: byLevel ? `${m.n} evolves at Lv ${byLevel[1]} into ${y.n}` : `${m.n} evolves into ${y.n}: ${how[1]}` };
+  }
+
+  /* Type matchups: what X is weak to; what hits type T hard; X against Y. */
+  function typeMatchups(data, { mon = null, type = -1, other = null }) {
+    const T = data.types, m = mon != null && byId(data, mon), o = other != null && byId(data, other);
+    const defend = ts => T.map((_, a) => [a, ts.reduce((p, d) => p * data.chart[a][d] / 100, 1)]);
+    const named = (rows, f) => rows.filter(([, v]) => f(v)).map(([a, v]) => T[a] + (v >= 4 ? ' (×4)' : v > 0 && v <= 0.25 ? ' (×¼)' : ''));
+    if (m && o) {
+      const mo = mult(data, m.t, o.t), om = mult(data, o.t, m.t);
+      const edge = mo > om ? m.n : om > mo ? o.n : null;
+      return { kind: 'matchup', decision: `${m.n} vs ${o.n}: ${edge ? edge + ' has the edge' : 'even on types'}`,
+        reasons: [`${m.n}'s types hit ${o.n} ×${mo}.`, `${o.n}'s types hit ${m.n} ×${om}.`] };
+    }
+    if (m) {
+      // Levitate (when it is the only ability) makes Ground moves miss
+      const lev = (m.a || []).length && m.a.every(([i]) => data.abil[i] === 'Levitate') && T.includes('Ground');
+      const rows = defend(m.t).map(([a, v]) => [a, lev && T[a] === 'Ground' ? 0 : v]), weak = named(rows, v => v >= 2);
+      return { kind: 'matchup', decision: weak.length ? `${m.n} is weak to ${list(weak)}` : `${m.n} has no type weaknesses`,
+        reasons: [named(rows, v => v > 0 && v < 1).length ? `Resists ${list(named(rows, v => v > 0 && v < 1))}.` : 'Resists nothing.',
+          ...(named(rows, v => v === 0).length ? [`Immune to ${list(named(rows, v => v === 0))}${lev ? ' (Levitate: Ground moves miss it)' : ''}.`] : []),
+          `Its own types hit ${list(T.filter((_, d) => m.t.some(a => data.chart[a][d] >= 200))) || 'nothing'} hard.`] };
+    }
+    if (type >= 0) {
+      const by = named(defend([type]), v => v >= 2), hits = T.filter((_, d) => data.chart[type][d] >= 200);
+      return { kind: 'matchup', decision: `Hit ${T[type]} with ${list(by)}`,
+        reasons: [`${T[type]} moves hit ${list(hits) || 'nothing'} hard.`, `${T[type]} resists ${list(named(defend([type]), v => v > 0 && v < 1)) || 'nothing'}.`] };
+    }
+    return { kind: 'matchup', decision: 'Which Pokémon or type?', reasons: ['Name a Pokémon or a type, e.g. "what is Seismitoad weak to".'] };
+  }
+  /* Facts: types, stats, abilities, evolution; with a move, how (or whether) it learns it. */
+  function info(data, { mon, move = -1 }) {
+    const m = byId(data, mon);
+    if (!m) return { kind: 'info', decision: 'Pokémon not found', reasons: [] };
+    if (move >= 0) {
+      const how = howLearns(data, m, move), name = data.moves[move][0];
+      const lv = /at Lv (\d+)$/.exec(how || '');
+      return { kind: 'info', reasons: [how ? `${m.n} ${how}.` : `It isn't in ${m.n}'s level-up moves or TMs in ${data.name}.`],
+        decision: !how ? `${m.n} can't learn ${name} in ${data.name}` : /^learns it at/.test(how) ? `${m.n} learns ${name} at Lv ${lv[1]}`
+          : /from (\S+)/.test(how) ? `${m.n} learns ${name} from ${/from (\S+)/.exec(how)[1]}` : `${m.n} ${how.replace('it', name)}` };
+    }
+    const T = data.types, { form } = finalForm(data, m);
+    const abil = (m.a || []).map(([i, h]) => data.abil[i] + (h ? ' (hidden)' : ''));
+    const from = Math.max(1, +(/^Lv (\d+)/.exec((m.m || [['']])[0][0]) || [0, 1])[1]);
+    const later = m.lm.filter(([lv]) => lv >= from && lv > 1).slice(0, 8).map(([lv, i]) => `Lv ${lv} ${data.moves[i][0]}`);
+    return { kind: 'info', decision: `${m.n}: ${m.t.map(t => T[t]).join('/')} · base total ${total(m)}`, reasons: [
+      data.stats.map((n, i) => `${n} ${m.s[i]}`).join(' · ') + '.',
+      ...(abil.length ? [`Abilities: ${abil.join(', ')}.`] : []),
+      form !== m ? `Final form: ${form.n}.` : (m.f ? `Final form (from ${byId(data, m.f).n}).` : 'Does not evolve.'),
+      ...(later.length ? [`Moves by level: ${later.join(', ')}.`] : [])] };
+  }
+
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */
   function team(data, { team: ids = [], caught = [], boss = -1 }) {
     const b = data.bosses[boss], members = ids.map(id => byId(data, id)).filter(Boolean);
@@ -1283,7 +1614,7 @@ const Advise = (() => {
     ].filter(Boolean).join('\n');
   }
 
-  return { moves, items, nextBoss, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
+  return { moves, items, nextBoss, nextBosses, rateTeam, beatBoss, levelFor, teamFit, whereFrom, worth, finalForm, moveFor, howLearns, catchMon, rareAt, evolve, matchup: typeMatchups, info, teamLevels, team, route, facts, _scoreMove: scoreMove, _style: style, _statSlots: statSlots, _bossAce: bossAce, _hitsHard: hitsHard };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Advise;
 
@@ -1694,6 +2025,28 @@ const Model = {
       await (await this.webllm()).deleteModelAllInfoInCache(LLM_ID);
     }
     this.flag(false); this.have = false;
+  },
+  /* When the app can't tell what kind of question it is: the model picks one of `choices` (a JSON schema allows nothing
+     else); `names` says what the app already found, so the model never has to supply names. null when there is no model
+     or the pick is not one of the choices. */
+  async classify(question, names, choices) {
+    if (!this.ready() || !choices.length) return null;
+    let pick = null;
+    try {
+      const s = this.stub('classify');
+      if (s) pick = await s(question, names, choices);
+      else {
+        const engine = await this.load();
+        const r = await engine.chat.completions.create({
+          messages: [{ role: 'system', content: 'Pick the kind of Pokémon question. Answer with JSON only. Kinds: ' + choices.join(', ') + '.' },
+            { role: 'user', content: question + (names ? '\n(Found: ' + names + ')' : '') }],
+          temperature: 0, max_tokens: 20,
+          response_format: { type: 'json_object', schema: JSON.stringify({ type: 'object', properties: { kind: { type: 'string', enum: choices } }, required: ['kind'] }) },
+        });
+        pick = JSON.parse(r.choices[0].message.content).kind;
+      }
+    } catch (e) { return null; }
+    return choices.includes(pick) ? pick : null;
   },
   /* the model's reply, cleaned of tags and of any copy of the prompt's headings */
   clean(text) {
