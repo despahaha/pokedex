@@ -24,10 +24,12 @@ const Vi = (() => {
     return String(text)
       .replace(/^Level (\d+)/, 'lên Lv $1')
       .replace(/Level up/g, 'lên level')
-      .replace(/high friendship \(220\+\)/g, 'khi rất thân')
-      .replace(/, daytime/g, ', ban ngày').replace(/, at night/g, ', ban đêm')
-      .replace(/^Use /, 'dùng ').replace(/^Trade/, 'trao đổi')
-      .replace(/holding /g, 'cầm ').replace(/knowing /g, 'biết chiêu ')
+      .replace(/high friendship \(\d+\+\)/g, 'khi rất thân').replace(/high affection/g, 'khi rất quý bạn').replace(/high Beauty/g, 'khi Beauty cao')
+      .replace(/([,·]) daytime/g, '$1 ban ngày').replace(/([,·]) at night/g, '$1 ban đêm').replace(/while it rains/g, 'khi trời mưa')
+      .replace(/^Use /, 'dùng ').replace(/^Trade for /, 'trao đổi lấy ').replace(/^Trade/, 'trao đổi')
+      .replace(/holding the console upside down/, 'cầm máy lộn ngược').replace(/holding /g, 'cầm ')
+      .replace(/knowing an? (\w+) move/g, (_, t) => 'biết một chiêu hệ ' + type(t)).replace(/knowing /g, 'biết chiêu ')
+      .replace(/with an? (\w+) Pokémon in the party/, (_, t) => 'có một Pokémon hệ ' + type(t) + ' trong đội')
       .replace(/with (.+) in the party/, 'có $1 trong đội').replace(/· at /g, '· tại ')
       .replace(/female only/, 'chỉ con cái').replace(/male only/, 'chỉ con đực')
       .replace(/random, cannot be chosen/, 'ngẫu nhiên');
@@ -41,13 +43,26 @@ const Vi = (() => {
     'Headbutt trees': 'húc cây (Headbutt)', 'Headbutt trees (rare)': 'húc cây (Headbutt, hiếm)', 'Headbutt trees (common)': 'húc cây (Headbutt)',
     'Roaming (grass)': 'đi lang thang (cỏ)', 'Roaming (water)': 'đi lang thang (nước)', 'Honey tree': 'cây mật',
     'Seen in the overworld': 'thấy trên bản đồ', 'Seen on the water': 'thấy trên mặt nước', 'Flying overhead': 'bay trên trời',
-    'Rare overworld spawn': 'hiếm, thấy trên bản đồ', 'SOS battle': 'gọi đồng đội (SOS)', 'Berry tree': 'cây berry',
-    'Wandering in the overworld': 'đi lang thang trên bản đồ', 'Wandering on the water': 'đi lang thang trên mặt nước' };
+    'Rare overworld spawn': 'hiếm, thấy trên bản đồ', 'Berry tree': 'cây berry',
+    'Wandering in the overworld': 'đi lang thang trên bản đồ', 'Wandering on the water': 'đi lang thang trên mặt nước',
+    'Max Raid battle': 'trận Max Raid', 'Dynamax Adventure': 'chuyến Dynamax Adventure', 'Bubbling fishing spot': 'câu ở chỗ nước sủi bọt',
+    'Hidden Grotto': 'trong Hidden Grotto', 'Yellow flowers': 'hoa vàng', 'Purple flowers': 'hoa tím', 'Red flowers': 'hoa đỏ',
+    'Encountering 5 Pokemon within grass, flowers, or within a cave': 'gặp liên tiếp 5 Pokémon trong cỏ, hoa hoặc hang',
+    'Island Scan': 'dùng Island Scan', 'SOS battle': 'gọi đồng đội (SOS)', 'SOS Battle from bubbling spots': 'gọi đồng đội (SOS) ở chỗ nước sủi bọt',
+    'Rough terrain': 'địa hình gồ ghề', 'Popping out of the ground': 'chui lên từ mặt đất', 'Chases you in the water': 'đuổi theo bạn dưới nước',
+    'Rare spawn in the sky': 'hiếm, bay trên trời', 'Rare spawn on the water': 'hiếm, trên mặt nước', 'Diving in seaweed': 'lặn ở chỗ rong biển',
+    'Using Devon Scope': 'dùng Devon Scope', 'Wake with the Poké Flute': 'đánh thức bằng Poké Flute', 'Fishing in a Feebas Tile': 'câu ở ô có Feebas',
+    'Using the Squirt Bottle on a Sudowoodo': 'tưới Sudowoodo bằng Squirt Bottle', 'Using the Wailmer Pail on a Sudowoodo': 'tưới Sudowoodo bằng Wailmer Pail',
+    'Ambushed by a Wild Pokemon from a Trash Can': 'nhảy ra từ thùng rác', 'Ambushed by a Wild Pokemon from a Rustling Bush': 'nhảy ra từ bụi cây rung',
+    'Ambushed by a Wild Pokemon from the Ceiling of a Cave': 'rơi xuống từ trần hang', 'Ambushed by a Wild Pokemon from the Ground': 'chui lên từ mặt đất',
+    'Ambushed by a Wild Pokemon from the Sky': 'lao xuống từ trên trời' };
   const meth = t => METH[t] || t;
   const TIME = { Morning: 'sáng', Day: 'ngày', Night: 'đêm', Monday: 'Thứ Hai', Tuesday: 'Thứ Ba', Wednesday: 'Thứ Tư', Thursday: 'Thứ Năm',
     Friday: 'Thứ Sáu', Saturday: 'Thứ Bảy', Sunday: 'Chủ Nhật', Spring: 'xuân', Summer: 'hạ', Autumn: 'thu', Winter: 'đông' };
   /* an encounter's condition: times, days, seasons and swarms in Vietnamese; the rare story conditions as in the game */
   const note = t => String(t).split(' · ').map(p => p === 'During a swarm' ? 'khi có bầy (swarm)'
+    : /^The current time is between (\S+) and (\S+) only$/.test(p) ? p.replace(/^The current time is between (\S+) and (\S+) only$/, 'chỉ từ $1 đến $2')
+    : /^The current minute is between (\S+) and (\S+) only$/.test(p) ? p.replace(/^The current minute is between (\S+) and (\S+) only$/, 'chỉ khi phút từ $1 đến $2')
     : /^[A-Z][a-z]+(, [A-Z][a-z]+)* only$/.test(p) && p.replace(/ only$/, '').split(', ').every(w => TIME[w])
       ? 'chỉ ' + p.replace(/ only$/, '').split(', ').map(w => TIME[w]).join(', ') : p).join(' · ');
   return { TYPES, type, stat, meth, note, types, list, attack, speed, LABEL, line, say, method };

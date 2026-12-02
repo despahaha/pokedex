@@ -125,6 +125,8 @@ const Understand = (() => {
     const two = n.mons.length >= 2;
     // what the names say
     if (n.move >= 0 && !(n.typeLike && score.move === 0)) score.move += 2;
+    // "is Dragon Claw good on Fraxure" judges the move, not the Pokémon
+    if (n.move >= 0 && !n.typeLike && /\bgood\b/.test(padded)) { score.worth -= 3; score.move += 2; }
     if (n.move >= 0 && /\b(replace|forget|delete|quen|bo)\b/.test(padded)) score.move += 3;   // "should I replace False Swipe" 
     if (n.move >= 0 && /\b(what level|level may|lv may|at what)\b/.test(padded)) score.info += 5;
     if (n.move >= 0 && /\bcan \w+ learn\b/.test(padded)) score.info += 5;

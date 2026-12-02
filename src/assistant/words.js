@@ -7,7 +7,7 @@ const Words = {
     team_rate: [['rate', 2], ['rating', 2], ['review', 2], ['danh gia', 3], ['cham', 2], ['how good is my team', 3], ['is my team good', 3],
       ['look through my team', 2], ['look thourgh my team', 2], ['my team', 1], ['doi hinh', 1]],
     team_fit: [['swap', 3], ['replace', 2], ['switch', 2], ['add', 2], ['put', 2], ['fit', 3], ['fits', 3], ['6th', 3], ['sixth', 3], ['slot', 2],
-      ['team member', 2], ['in my team', 2], ['to my team', 2], ['thay', 2], ['them', 2], ['hop', 3], ['vao doi', 3], ['ghep', 2], ['should i add', 3], ['who should i add', 5], ['who to add', 5]],
+      ['team member', 2], ['member', 2], ['in my team', 2], ['to my team', 2], ['thay', 2], ['them', 2], ['hop', 3], ['vao doi', 3], ['ghep', 2], ['should i add', 3], ['who should i add', 5], ['who to add', 5]],
     worth: [['worth', 3], ['any good', 3], ['viable', 3], ['should i train', 3], ['should i use', 3], ['keep', 1], ['vs', 3], ['or', 1],
       ['better', 1], ['final evolution', 3], ['final form', 3], ['dang cuoi', 3], ['nuoi', 3], ['manh khong', 3], ['co manh', 3], ['tot khong', 3], ['good', 3]],
     boss: [['beat', 3], ['defeat', 3], ['how to beat', 3], ['ready for', 3], ['ready', 1], ['use', 1], ['uses', 2], ['leader', 2], ['gym', 1],

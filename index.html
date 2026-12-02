@@ -1080,10 +1080,12 @@ const Vi = (() => {
     return String(text)
       .replace(/^Level (\d+)/, 'lên Lv $1')
       .replace(/Level up/g, 'lên level')
-      .replace(/high friendship \(220\+\)/g, 'khi rất thân')
-      .replace(/, daytime/g, ', ban ngày').replace(/, at night/g, ', ban đêm')
-      .replace(/^Use /, 'dùng ').replace(/^Trade/, 'trao đổi')
-      .replace(/holding /g, 'cầm ').replace(/knowing /g, 'biết chiêu ')
+      .replace(/high friendship \(\d+\+\)/g, 'khi rất thân').replace(/high affection/g, 'khi rất quý bạn').replace(/high Beauty/g, 'khi Beauty cao')
+      .replace(/([,·]) daytime/g, '$1 ban ngày').replace(/([,·]) at night/g, '$1 ban đêm').replace(/while it rains/g, 'khi trời mưa')
+      .replace(/^Use /, 'dùng ').replace(/^Trade for /, 'trao đổi lấy ').replace(/^Trade/, 'trao đổi')
+      .replace(/holding the console upside down/, 'cầm máy lộn ngược').replace(/holding /g, 'cầm ')
+      .replace(/knowing an? (\w+) move/g, (_, t) => 'biết một chiêu hệ ' + type(t)).replace(/knowing /g, 'biết chiêu ')
+      .replace(/with an? (\w+) Pokémon in the party/, (_, t) => 'có một Pokémon hệ ' + type(t) + ' trong đội')
       .replace(/with (.+) in the party/, 'có $1 trong đội').replace(/· at /g, '· tại ')
       .replace(/female only/, 'chỉ con cái').replace(/male only/, 'chỉ con đực')
       .replace(/random, cannot be chosen/, 'ngẫu nhiên');
@@ -1097,13 +1099,26 @@ const Vi = (() => {
     'Headbutt trees': 'húc cây (Headbutt)', 'Headbutt trees (rare)': 'húc cây (Headbutt, hiếm)', 'Headbutt trees (common)': 'húc cây (Headbutt)',
     'Roaming (grass)': 'đi lang thang (cỏ)', 'Roaming (water)': 'đi lang thang (nước)', 'Honey tree': 'cây mật',
     'Seen in the overworld': 'thấy trên bản đồ', 'Seen on the water': 'thấy trên mặt nước', 'Flying overhead': 'bay trên trời',
-    'Rare overworld spawn': 'hiếm, thấy trên bản đồ', 'SOS battle': 'gọi đồng đội (SOS)', 'Berry tree': 'cây berry',
-    'Wandering in the overworld': 'đi lang thang trên bản đồ', 'Wandering on the water': 'đi lang thang trên mặt nước' };
+    'Rare overworld spawn': 'hiếm, thấy trên bản đồ', 'Berry tree': 'cây berry',
+    'Wandering in the overworld': 'đi lang thang trên bản đồ', 'Wandering on the water': 'đi lang thang trên mặt nước',
+    'Max Raid battle': 'trận Max Raid', 'Dynamax Adventure': 'chuyến Dynamax Adventure', 'Bubbling fishing spot': 'câu ở chỗ nước sủi bọt',
+    'Hidden Grotto': 'trong Hidden Grotto', 'Yellow flowers': 'hoa vàng', 'Purple flowers': 'hoa tím', 'Red flowers': 'hoa đỏ',
+    'Encountering 5 Pokemon within grass, flowers, or within a cave': 'gặp liên tiếp 5 Pokémon trong cỏ, hoa hoặc hang',
+    'Island Scan': 'dùng Island Scan', 'SOS battle': 'gọi đồng đội (SOS)', 'SOS Battle from bubbling spots': 'gọi đồng đội (SOS) ở chỗ nước sủi bọt',
+    'Rough terrain': 'địa hình gồ ghề', 'Popping out of the ground': 'chui lên từ mặt đất', 'Chases you in the water': 'đuổi theo bạn dưới nước',
+    'Rare spawn in the sky': 'hiếm, bay trên trời', 'Rare spawn on the water': 'hiếm, trên mặt nước', 'Diving in seaweed': 'lặn ở chỗ rong biển',
+    'Using Devon Scope': 'dùng Devon Scope', 'Wake with the Poké Flute': 'đánh thức bằng Poké Flute', 'Fishing in a Feebas Tile': 'câu ở ô có Feebas',
+    'Using the Squirt Bottle on a Sudowoodo': 'tưới Sudowoodo bằng Squirt Bottle', 'Using the Wailmer Pail on a Sudowoodo': 'tưới Sudowoodo bằng Wailmer Pail',
+    'Ambushed by a Wild Pokemon from a Trash Can': 'nhảy ra từ thùng rác', 'Ambushed by a Wild Pokemon from a Rustling Bush': 'nhảy ra từ bụi cây rung',
+    'Ambushed by a Wild Pokemon from the Ceiling of a Cave': 'rơi xuống từ trần hang', 'Ambushed by a Wild Pokemon from the Ground': 'chui lên từ mặt đất',
+    'Ambushed by a Wild Pokemon from the Sky': 'lao xuống từ trên trời' };
   const meth = t => METH[t] || t;
   const TIME = { Morning: 'sáng', Day: 'ngày', Night: 'đêm', Monday: 'Thứ Hai', Tuesday: 'Thứ Ba', Wednesday: 'Thứ Tư', Thursday: 'Thứ Năm',
     Friday: 'Thứ Sáu', Saturday: 'Thứ Bảy', Sunday: 'Chủ Nhật', Spring: 'xuân', Summer: 'hạ', Autumn: 'thu', Winter: 'đông' };
   /* an encounter's condition: times, days, seasons and swarms in Vietnamese; the rare story conditions as in the game */
   const note = t => String(t).split(' · ').map(p => p === 'During a swarm' ? 'khi có bầy (swarm)'
+    : /^The current time is between (\S+) and (\S+) only$/.test(p) ? p.replace(/^The current time is between (\S+) and (\S+) only$/, 'chỉ từ $1 đến $2')
+    : /^The current minute is between (\S+) and (\S+) only$/.test(p) ? p.replace(/^The current minute is between (\S+) and (\S+) only$/, 'chỉ khi phút từ $1 đến $2')
     : /^[A-Z][a-z]+(, [A-Z][a-z]+)* only$/.test(p) && p.replace(/ only$/, '').split(', ').every(w => TIME[w])
       ? 'chỉ ' + p.replace(/ only$/, '').split(', ').map(w => TIME[w]).join(', ') : p).join(' · ');
   return { TYPES, type, stat, meth, note, types, list, attack, speed, LABEL, line, say, method };
@@ -1420,8 +1435,9 @@ const Advise = (() => {
     const vsWho = named || (members.length >= 6 ? worst : null);
     const swap = vsWho && score(x) > score(vsWho) + 0.5;
     const reasons = [];
-    reasons.push(strong.length ? V.say('good', list(strong.map(p => `${p.name} (đánh gấp đôi ${p.hit} con)`)) + (swap ? `. ${vsWho.n} ${named ? `đấu kém hơn ${x.n}` : 'là con đấu kém nhất đội'} trước ${names}.` : ''))
-      : `${x.n} không đánh gấp đôi con nào của ${names}.`);
+    const worse = swap ? `${vsWho.n} ${named ? `đấu kém hơn ${x.n}` : 'là con đấu kém nhất đội'} trước ${names}.` : '';
+    reasons.push(strong.length ? V.say('good', list(strong.map(p => `${p.name} (đánh gấp đôi ${p.hit} con)`)) + (worse ? '. ' + worse : ''))
+      : `${x.n} không đánh gấp đôi con nào của ${names}` + (worse ? `, nhưng ${worse}` : '.'));
     if (fear.length) reasons.push(V.say('care', fear.join('; ')));
     reasons.push(whereLine(data, x, boss));
     const twin = members.find(p => p.t.some(t => x.t.includes(t)));
@@ -1485,13 +1501,19 @@ const Advise = (() => {
     const last = steps.length ? steps[steps.length - 1][1] : null;
     const stats = `${V.attack(better)} và ${V.speed(form.s[spe])}`;
     reasons.push(steps.length ? `${m.n} tiến hoá thành ${form.n} (${/^Lv /.test(last[0]) ? last[0] : V.method(last[1])}), ${stats}.` : `${m.n} ${stats}.`);
-    // a boss it both hits hard and fears (Dragon against Dragon) is explained once, as a risk
-    const mirror = i => mirrorOf(data, form, readyFor(data, [form], i).foes).length && helpsAt.some(([j]) => j === i);
-    const good = helpsAt.filter(([i]) => !mirror(i)).map(([i]) => data.bosses[i][1]);
-    if (good.length) reasons.push(V.say('good', list(good.slice(0, 4)) + (good.length > 4 ? ` và ${good.length - 4} boss khác` : '')));
+    // a boss it both hits hard and fears is explained once, as a risk: Dragon against Dragon, or Bug against Psychic
+    // while Psychic hits its Poison side
+    const both = i => helpsAt.some(([j]) => j === i) && fearsAt.some(([j]) => j === i);
+    const mirror = i => both(i) && mirrorOf(data, form, readyFor(data, [form], i).foes).length;
+    const good = helpsAt.filter(([i]) => !both(i)).map(([i]) => data.bosses[i][1]);
+    if (good.length) reasons.push(V.say('good', list([...good.slice(0, 4), ...(good.length > 4 ? [`${good.length - 4} boss khác`] : [])])));
     const mirrored = fearsAt.filter(([i]) => mirror(i)).map(([i]) => i);
     const care = mirrored.length ? [`${list(mirrored.map(i => data.bosses[i][1]))}: ${mirrorText(mirrorOf(data, form, readyFor(data, [form], mirrored[0]).foes)[0])}`] : [];
-    const plain = fearsAt.filter(([i]) => !mirror(i)).slice(0, 3);
+    for (const [i, t] of fearsAt.filter(([i]) => both(i) && !mirror(i))) {
+      const by = form.t.find(a => data.chart[a][t] >= 200);
+      care.push(`${data.bosses[i][1]}: ${vt(T[by])} đánh gấp đôi ${vt(T[t])}, nhưng ${vt(T[t])} cũng đánh gấp đôi ${form.n}, nên cố ra đòn trước`);
+    }
+    const plain = fearsAt.filter(([i]) => !both(i)).slice(0, 3);
     if (plain.length) care.push(`${list(plain.map(([i, t]) => `${data.bosses[i][1]} (${vt(T[t])})`))} đánh ${form.n} gấp đôi`);
     if (care.length) reasons.push(V.say('care', care.join('; ')));
     const src = metAs || m, row = metAs && wild(data, metAs).sort((x, y) => x[2] - y[2])[0];
@@ -1598,6 +1620,8 @@ const Advise = (() => {
     const best = Math.max(0, ...picks.filter(i => m.t.includes(typeOf(i))).map(i => scoreMove(data, m, i, ctx)));
     const later = m.lm.filter(([lv, i]) => lv > level && data.moves[i][2] > 1 && m.t.includes(typeOf(i)) && !RISKY.has(data.moves[i][0]) && scoreMove(data, m, i, ctx) > best)[0];
     reasons.push(V.say('tip', `tính cho khoảng Lv ${level}` + (later ? `; sẽ học ${data.moves[later[1]][0]}, mạnh hơn, ở Lv ${later[0]}` : '')));
+    if (!picks.length) return { kind: 'moveset', decision: `${m.n} không có chiêu tấn công nào để gợi ý`, moves: [],
+      reasons: [`${m.n} chiến đấu theo cách riêng; hãy giữ các chiêu nó tự học.`] };
     return { kind: 'moveset', decision: `Bộ chiêu cho ${m.n}: ${picks.map(i => data.moves[i][0]).join(', ')}`, reasons, moves: picks };
   }
 
@@ -1915,7 +1939,7 @@ const Words = {
     team_rate: [['rate', 2], ['rating', 2], ['review', 2], ['danh gia', 3], ['cham', 2], ['how good is my team', 3], ['is my team good', 3],
       ['look through my team', 2], ['look thourgh my team', 2], ['my team', 1], ['doi hinh', 1]],
     team_fit: [['swap', 3], ['replace', 2], ['switch', 2], ['add', 2], ['put', 2], ['fit', 3], ['fits', 3], ['6th', 3], ['sixth', 3], ['slot', 2],
-      ['team member', 2], ['in my team', 2], ['to my team', 2], ['thay', 2], ['them', 2], ['hop', 3], ['vao doi', 3], ['ghep', 2], ['should i add', 3], ['who should i add', 5], ['who to add', 5]],
+      ['team member', 2], ['member', 2], ['in my team', 2], ['to my team', 2], ['thay', 2], ['them', 2], ['hop', 3], ['vao doi', 3], ['ghep', 2], ['should i add', 3], ['who should i add', 5], ['who to add', 5]],
     worth: [['worth', 3], ['any good', 3], ['viable', 3], ['should i train', 3], ['should i use', 3], ['keep', 1], ['vs', 3], ['or', 1],
       ['better', 1], ['final evolution', 3], ['final form', 3], ['dang cuoi', 3], ['nuoi', 3], ['manh khong', 3], ['co manh', 3], ['tot khong', 3], ['good', 3]],
     boss: [['beat', 3], ['defeat', 3], ['how to beat', 3], ['ready for', 3], ['ready', 1], ['use', 1], ['uses', 2], ['leader', 2], ['gym', 1],
@@ -2095,6 +2119,8 @@ const Understand = (() => {
     const two = n.mons.length >= 2;
     // what the names say
     if (n.move >= 0 && !(n.typeLike && score.move === 0)) score.move += 2;
+    // "is Dragon Claw good on Fraxure" judges the move, not the Pokémon
+    if (n.move >= 0 && !n.typeLike && /\bgood\b/.test(padded)) { score.worth -= 3; score.move += 2; }
     if (n.move >= 0 && /\b(replace|forget|delete|quen|bo)\b/.test(padded)) score.move += 3;   // "should I replace False Swipe" 
     if (n.move >= 0 && /\b(what level|level may|lv may|at what)\b/.test(padded)) score.info += 5;
     if (n.move >= 0 && /\bcan \w+ learn\b/.test(padded)) score.info += 5;
@@ -2368,7 +2394,7 @@ function understoodText(kind, p, mon) {
   if (kind === 'worth' || kind === 'matchup') { const o = p.mons.find(x => x !== m); if (o != null) parts.push(monName(o)); }
   if (['boss', 'level', 'team_rate', 'team_fit'].includes(kind) && p.boss >= 0) parts.push(DATA.bosses[p.boss][1]);
   if (kind === 'catch' && p.place >= 0 && p.mon == null) parts.push(LOCS[p.place]);
-  if (kind === 'matchup' && m == null && p.type >= 0) parts.push(T[p.type]);
+  if (kind === 'matchup' && m == null && p.type >= 0) parts.push(Vi.type(T[p.type]));
   if (['move', 'info'].includes(kind) && p.move >= 0) parts.push(moveName(p.move));
   return [KIND_LABEL[kind], ...parts].join(' · ');
 }

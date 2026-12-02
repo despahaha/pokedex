@@ -585,5 +585,28 @@
   "q": "best moveset for emboar",
   "kind": "moveset",
   "mon": "Emboar"
+ },
+ {
+  "q": "is dragon claw good on fraxure",
+  "kind": "move",
+  "mon": "Fraxure",
+  "move": "Dragon Claw"
+ },
+ {
+  "q": "is surf good for fraxure",
+  "kind": "move",
+  "mon": "Fraxure",
+  "move": "Surf"
+ },
+ {
+  "q": "is taunt good on fraxure",
+  "kind": "move",
+  "mon": "Fraxure",
+  "move": "Taunt"
+ },
+ {
+  "q": "Is Fraxure a good sixth member",
+  "kind": "team_fit",
+  "mon": "Fraxure"
  }
 ]

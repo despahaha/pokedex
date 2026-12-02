@@ -807,6 +807,12 @@ test('vi: best moves without a photo give a moveset; with a photo, the photo is 
   assert.deepStrictEqual(two.page.errors, []);
   await two.ctx.close();
 });
+test('final review: the understood line names a type in Vietnamese', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'what beats dragon');
+  assert.strictEqual(await understood(page), 'Khắc hệ · Rồng');
+  await ctx.close();
+});
 test('review: "help" offers the kinds of question', async browser => {
   const { ctx, page } = await askOpen(browser);
   await typed(page, 'help');

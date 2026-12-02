@@ -55,7 +55,7 @@ function understoodText(kind, p, mon) {
   if (kind === 'worth' || kind === 'matchup') { const o = p.mons.find(x => x !== m); if (o != null) parts.push(monName(o)); }
   if (['boss', 'level', 'team_rate', 'team_fit'].includes(kind) && p.boss >= 0) parts.push(DATA.bosses[p.boss][1]);
   if (kind === 'catch' && p.place >= 0 && p.mon == null) parts.push(LOCS[p.place]);
-  if (kind === 'matchup' && m == null && p.type >= 0) parts.push(T[p.type]);
+  if (kind === 'matchup' && m == null && p.type >= 0) parts.push(Vi.type(T[p.type]));
   if (['move', 'info'].includes(kind) && p.move >= 0) parts.push(moveName(p.move));
   return [KIND_LABEL[kind], ...parts].join(' · ');
 }

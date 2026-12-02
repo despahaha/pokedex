@@ -530,6 +530,43 @@ test('vi: best moveset for Fraxure at Lv 43', () => {
   assert.ok(a.reasons.some(r => r.startsWith('💡 Mẹo:') && /Outrage/.test(r) && /Lv 60/.test(r)), JSON.stringify(a.reasons));
   assert.ok(a.reasons.slice(0, 4).every((r, k) => r.startsWith(names[k] + ': ')), JSON.stringify(a.reasons));
 });
+test('final review: evolution methods, ways to meet and times in Vietnamese', () => {
+  assert.strictEqual(Vi.method('Level up · high friendship (160+), at night'), 'lên level · khi rất thân, ban đêm');
+  assert.strictEqual(Vi.method('Level up · high affection, knowing a Fairy move'), 'lên level · khi rất quý bạn, biết một chiêu hệ Tiên');
+  assert.strictEqual(Vi.method('Level 50 · while it rains'), 'lên Lv 50 · khi trời mưa');
+  assert.strictEqual(Vi.method('Level 39 · at night'), 'lên Lv 39 · ban đêm');
+  assert.strictEqual(Vi.method('Level 39 · daytime'), 'lên Lv 39 · ban ngày');
+  assert.strictEqual(Vi.method('Trade for Shelmet'), 'trao đổi lấy Shelmet');
+  assert.strictEqual(Vi.method('Level 32 · with a Dark Pokémon in the party'), 'lên Lv 32 · có một Pokémon hệ Bóng Tối trong đội');
+  assert.strictEqual(Vi.method('Level up · high Beauty'), 'lên level · khi Beauty cao');
+  for (const m of ['Max Raid battle', 'Bubbling fishing spot', 'Red flowers', 'Encountering 5 Pokemon within grass, flowers, or within a cave', 'SOS Battle from bubbling spots', 'Rough terrain', 'Ambushed by a Wild Pokemon from the Sky', 'Diving in seaweed'])
+    assert.ok(!/^[A-Z]/.test(Vi.meth(m)) || /^(Max|SOS)/.test(Vi.meth(m)) === false && false, m + ' → ' + Vi.meth(m));
+  assert.strictEqual(Vi.meth('Max Raid battle'), 'trận Max Raid');
+  assert.strictEqual(Vi.note('The current time is between 04:00 and 19:59 only'), 'chỉ từ 04:00 đến 19:59');
+  assert.strictEqual(Vi.note('The current minute is between 20 and 39 only'), 'chỉ khi phút từ 20 đến 39');
+});
+test('final review: a boss is never both a strength and an unexplained risk', () => {
+  const W = load('white');
+  for (const m of W.mons) for (const boss of [0, 8]) {
+    const r = Advise.worth(W, { mon: m.i, boss }).reasons;
+    const good = (r.find(x => x.startsWith('👍')) || '').slice(17), care = r.find(x => x.startsWith('⚠️')) || '';
+    for (const b of W.bosses.map(b => b[1])) if (good.includes(b)) assert.ok(!care.includes(b), `${m.n}: ${b} in both\n${r.join('\n')}`);
+  }
+  const bee = Advise.worth(W, { mon: W.mons.find(m => m.n === 'Beedrill').i, boss: 0 }).reasons.join('\n');
+  assert.ok(/Caitlin: hệ Bọ đánh gấp đôi hệ Tâm Linh, nhưng hệ Tâm Linh cũng đánh gấp đôi Beedrill/.test(bee), bee);
+});
+test('final review: a swap always says who does worse', () => {
+  const W = load('white'), team = [561, 534, 537, 500, 604, 611];
+  for (const m of W.mons) {
+    const a = Advise.teamFit(W, { team, boss: 3, mon: m.i });
+    if (a.decision.startsWith('Nên đổi ')) assert.ok(a.reasons.some(r => /kém/.test(r)), a.decision + '\n' + a.reasons.join('\n'));
+  }
+});
+test('final review: a Pokémon with no attacks to suggest gets a full sentence', () => {
+  const W = load('white');
+  for (const m of W.mons) assert.ok(!/: $/.test(Advise.moveset(W, { mon: m.i, level: 43, boss: 8 }).decision), m.n);
+  assert.ok(!/: $/.test(Advise.moveset(W, { mon: W.mons.find(m => m.n === 'Ditto').i, level: 43 }).decision));
+});
 test('review: a boss whose name is an English word (Will) only when meant', () => {
   const C = load('crystal');
   assert.strictEqual(C.bosses[Understand.parse(C, 'will my team beat clair', {}).boss][1], 'Clair');

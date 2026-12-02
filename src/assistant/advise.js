@@ -308,8 +308,9 @@ const Advise = (() => {
     const vsWho = named || (members.length >= 6 ? worst : null);
     const swap = vsWho && score(x) > score(vsWho) + 0.5;
     const reasons = [];
-    reasons.push(strong.length ? V.say('good', list(strong.map(p => `${p.name} (đánh gấp đôi ${p.hit} con)`)) + (swap ? `. ${vsWho.n} ${named ? `đấu kém hơn ${x.n}` : 'là con đấu kém nhất đội'} trước ${names}.` : ''))
-      : `${x.n} không đánh gấp đôi con nào của ${names}.`);
+    const worse = swap ? `${vsWho.n} ${named ? `đấu kém hơn ${x.n}` : 'là con đấu kém nhất đội'} trước ${names}.` : '';
+    reasons.push(strong.length ? V.say('good', list(strong.map(p => `${p.name} (đánh gấp đôi ${p.hit} con)`)) + (worse ? '. ' + worse : ''))
+      : `${x.n} không đánh gấp đôi con nào của ${names}` + (worse ? `, nhưng ${worse}` : '.'));
     if (fear.length) reasons.push(V.say('care', fear.join('; ')));
     reasons.push(whereLine(data, x, boss));
     const twin = members.find(p => p.t.some(t => x.t.includes(t)));
@@ -373,13 +374,19 @@ const Advise = (() => {
     const last = steps.length ? steps[steps.length - 1][1] : null;
     const stats = `${V.attack(better)} và ${V.speed(form.s[spe])}`;
     reasons.push(steps.length ? `${m.n} tiến hoá thành ${form.n} (${/^Lv /.test(last[0]) ? last[0] : V.method(last[1])}), ${stats}.` : `${m.n} ${stats}.`);
-    // a boss it both hits hard and fears (Dragon against Dragon) is explained once, as a risk
-    const mirror = i => mirrorOf(data, form, readyFor(data, [form], i).foes).length && helpsAt.some(([j]) => j === i);
-    const good = helpsAt.filter(([i]) => !mirror(i)).map(([i]) => data.bosses[i][1]);
-    if (good.length) reasons.push(V.say('good', list(good.slice(0, 4)) + (good.length > 4 ? ` và ${good.length - 4} boss khác` : '')));
+    // a boss it both hits hard and fears is explained once, as a risk: Dragon against Dragon, or Bug against Psychic
+    // while Psychic hits its Poison side
+    const both = i => helpsAt.some(([j]) => j === i) && fearsAt.some(([j]) => j === i);
+    const mirror = i => both(i) && mirrorOf(data, form, readyFor(data, [form], i).foes).length;
+    const good = helpsAt.filter(([i]) => !both(i)).map(([i]) => data.bosses[i][1]);
+    if (good.length) reasons.push(V.say('good', list([...good.slice(0, 4), ...(good.length > 4 ? [`${good.length - 4} boss khác`] : [])])));
     const mirrored = fearsAt.filter(([i]) => mirror(i)).map(([i]) => i);
     const care = mirrored.length ? [`${list(mirrored.map(i => data.bosses[i][1]))}: ${mirrorText(mirrorOf(data, form, readyFor(data, [form], mirrored[0]).foes)[0])}`] : [];
-    const plain = fearsAt.filter(([i]) => !mirror(i)).slice(0, 3);
+    for (const [i, t] of fearsAt.filter(([i]) => both(i) && !mirror(i))) {
+      const by = form.t.find(a => data.chart[a][t] >= 200);
+      care.push(`${data.bosses[i][1]}: ${vt(T[by])} đánh gấp đôi ${vt(T[t])}, nhưng ${vt(T[t])} cũng đánh gấp đôi ${form.n}, nên cố ra đòn trước`);
+    }
+    const plain = fearsAt.filter(([i]) => !both(i)).slice(0, 3);
     if (plain.length) care.push(`${list(plain.map(([i, t]) => `${data.bosses[i][1]} (${vt(T[t])})`))} đánh ${form.n} gấp đôi`);
     if (care.length) reasons.push(V.say('care', care.join('; ')));
     const src = metAs || m, row = metAs && wild(data, metAs).sort((x, y) => x[2] - y[2])[0];
@@ -486,6 +493,8 @@ const Advise = (() => {
     const best = Math.max(0, ...picks.filter(i => m.t.includes(typeOf(i))).map(i => scoreMove(data, m, i, ctx)));
     const later = m.lm.filter(([lv, i]) => lv > level && data.moves[i][2] > 1 && m.t.includes(typeOf(i)) && !RISKY.has(data.moves[i][0]) && scoreMove(data, m, i, ctx) > best)[0];
     reasons.push(V.say('tip', `tính cho khoảng Lv ${level}` + (later ? `; sẽ học ${data.moves[later[1]][0]}, mạnh hơn, ở Lv ${later[0]}` : '')));
+    if (!picks.length) return { kind: 'moveset', decision: `${m.n} không có chiêu tấn công nào để gợi ý`, moves: [],
+      reasons: [`${m.n} chiến đấu theo cách riêng; hãy giữ các chiêu nó tự học.`] };
     return { kind: 'moveset', decision: `Bộ chiêu cho ${m.n}: ${picks.map(i => data.moves[i][0]).join(', ')}`, reasons, moves: picks };
   }
 
