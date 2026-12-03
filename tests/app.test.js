@@ -482,6 +482,22 @@ test('Ask: a move screen from another game says the moves don\'t match', async b
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
+const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
+test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await photo(page, FIRERED_LINES);
+  const text = await lastCard(page).textContent();
+  assert.ok(text.includes('FireRed') && text.includes('bạn đang chọn White'), text);
+  const n = await page.locator('#view-ask .ask-card').count();
+  await lastCard(page).locator('[data-switch="firered"]').click();
+  await page.waitForFunction(() => DATA.key === 'firered' && [...document.querySelectorAll('#view-ask .ask-card')].some(c => c.querySelector('.ask-decision')));
+  assert.ok(/^(Học Slash|Giữ nguyên chiêu)/.test(await lastCard(page).locator('.ask-decision').textContent()));
+  assert.strictEqual(await lastCard(page).locator('.ask-understood').textContent(), 'Chiêu · Charizard');
+  assert.ok(await page.isVisible('#view-ask'), 'still on Ask');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 test('Ask: a typed question without a Pokémon asks which one', async browser => {
   const { ctx, page } = await open(browser, { storage: { game: 'white', 'party:white': '[610]' } });
   await page.click('#tab-ask');

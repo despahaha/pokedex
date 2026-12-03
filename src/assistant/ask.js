@@ -87,6 +87,8 @@ function entryHtml(e, k) {
   if (e.kind === 'wait') return `<div class="ask-wait note" role="status">${esc(e.text)}</div>`;
   if (e.kind === 'bubble') return `<section class="box ask-card ask-bubble maybe"><p>${esc(e.text)}</p><p class="note">Trợ lý · Có thể sai</p></section>`;
   if (e.kind === 'pick') return pickHtml(e, k);
+  if (e.kind === 'switch') return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text)}</p><div class="ask-chips">${
+    e.games.map(g => `<button class="chip" data-switch="${g}">Đổi sang ${esc(gameOf(g).n)}</button>`).join('')}</div></section>`;
   if (e.kind === 'which') return `<section class="box ask-card" data-k="${k}"><p class="note">Con nào?</p><div class="ask-chips">${
     [...party].map(id => `<button class="chip" data-which="${id}">${esc(monName(id))}</button>`).join('') ||
     '<span class="note">Ghi tên nó trong câu hỏi, ví dụ “Axew nên cầm item gì?”</span>'}</div></section>`;
@@ -139,9 +141,29 @@ async function askPhoto(file) {
   let lines = null, why = '';
   if (Photo.broken) why = 'Đọc ảnh đã ngừng chạy trên máy này. Hãy chọn Pokémon và chiêu của nó:';
   else try { lines = await Photo.read(file); } catch (err) { why = 'Mình không đọc được ảnh này. Hãy chọn Pokémon và chiêu của nó:'; }
+  // a screen from another generation (Gen III "KNOWN MOVES" while White is selected): offer the games it fits
+  const gen = lines ? Read.screenGen(lines) : 0;
+  const fits = gen && gen !== DATA.gen ? await otherGames(lines, gen) : [];
   askDrop(wait);
   ask.busy = false;
   if (!lines) return askPush({ kind: 'pick', text: why, mon: lastOf() ? lastOf().mon : [...party][0] });
+  ask.lines = lines;     // kept for this visit only, to answer again after switching game
+  if (fits.length) return askPush({ kind: 'switch', games: fits, text: `Ảnh này giống ${Vi.list(fits.map(k => gameOf(k).n))}, bạn đang chọn ${gameOf(DATA.key).n}.` });
+  answerLines(lines);
+}
+/* the games of generation `gen` (other than the selected one) where a Pokémon learns the moves read */
+async function otherGames(lines, gen) {
+  const out = [];
+  for (const g of GAMES.filter(g => g.gen === gen && g.k !== DATA.key)) {
+    try {
+      const D = await loadGame(g.k), r = Read.moveScreen(D, lines), all = r.newMove >= 0 ? [...r.moves, r.newMove] : r.moves;
+      if (all.length >= 3 && Read.guessMons(D, all, { lines }).length) out.push(g.k);
+    } catch (e) {}     // offline and not downloaded yet: skip it
+  }
+  return out;
+}
+/* the answer for the text read from a photo, in the selected game */
+function answerLines(lines) {
   const r = Read.moveScreen(DATA, lines);
   const all = r.newMove >= 0 ? [...r.moves, r.newMove] : r.moves;
   const pickFrom = text => askPush({ kind: 'pick', text, moves: r.moves, newMove: r.newMove, mon: (Read.guessMons(DATA, all, { team: [...party], lines })[0]) ?? [...party][0] });
@@ -246,11 +268,20 @@ $('ask-text').addEventListener('keydown', e => { if (e.key === 'Enter') { e.prev
 $('ask-text').addEventListener('focus', ride);
 $('ask-text').addEventListener('blur', () => setTimeout(ride, 60));
 $('ask-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) askPhoto(f); });
-$('view-ask').addEventListener('click', e => {
+$('view-ask').addEventListener('click', async e => {
   const card = e.target.closest('[data-k]'), entry = card ? askThread()[+card.dataset.k] : null;
   const b = e.target.closest('button');
   if (!b) return;
   if (b.hasAttribute('data-games')) return go('games');
+  if (b.dataset.switch) {
+    // switch game without leaving Ask, then answer the same photo there
+    const key = b.dataset.switch;
+    try { setGame(await loadGame(key)); }
+    catch (err) { return askPush({ kind: 'info', text: `Chưa tải được ${gameOf(key).n}. Hãy kết nối mạng một lần rồi thử lại.` }); }
+    askPush({ kind: 'info', text: `Đã đổi sang ${gameOf(key).n}.` });
+    if (ask.lines) answerLines(ask.lines);
+    return;
+  }
   if (b.dataset.which) {
     const id = +b.dataset.which, kind = entry && entry.for, L = lastOf();
     if (entry && entry.parse) return askPush(askAnswer(kind, { ...entry.parse, mon: id, mons: [id, ...entry.parse.mons.filter(x => x !== id)] }));
