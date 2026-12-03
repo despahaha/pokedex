@@ -466,7 +466,7 @@ page = page.replace('/*SPRITES*/', open(SRC + 'sprites.js', encoding='utf-8').re
 # the assistant (Ask tab): advice and photo matching are plain functions shared with tests/assistant.test.js
 page = page.replace('/*I18N*/', open(SRC + 'i18n.js', encoding='utf-8').read())
 page = page.replace('/*ASSISTANT*/', '\n'.join(open(SRC + 'assistant/' + f, encoding='utf-8').read()
-                                              for f in ('vi.js', 'advise.js', 'read.js', 'words.js', 'understand.js', 'photo.js', 'model.js', 'ask.js')))
+                                              for f in ('vi.js', 'en.js', 'say.js', 'advise.js', 'read.js', 'words.js', 'understand.js', 'photo.js', 'model.js', 'ask.js')))
 page = page.replace('/*WIDGET*/', json.dumps(widget_js, ensure_ascii=False).replace('</', '<\\/'))
 
 # claude.ai copy: one game built in, and no outside images (they are blocked there), so the drawn mascots show.

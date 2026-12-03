@@ -52,6 +52,32 @@ test('held items follow the generation', () => {
 });
 
 let Advise = null;
+let En, Say;
+try { En = require('../src/assistant/en.js'); Say = require('../src/assistant/say.js'); } catch (e) { En = Say = new Proxy({}, { get: () => { throw new Error('src/assistant/en.js or say.js missing'); } }); }
+test('en: English answer words match the Vietnamese helpers', () => {
+  assert.strictEqual(En.types(['Ice']), 'Ice type');
+  assert.strictEqual(En.types(['Ice', 'Dragon']), 'Ice and Dragon types');
+  assert.strictEqual(En.attack(147), 'hits very hard');
+  assert.strictEqual(En.attack(115), 'hits hard');
+  assert.strictEqual(En.attack(95), 'hits fairly hard');
+  assert.strictEqual(En.attack(70), 'hits weakly');
+  assert.strictEqual(En.speed(97), 'is fairly fast');
+  assert.strictEqual(En.speed(40), 'is slow');
+  assert.strictEqual(En.say('good', 'Iris'), '👍 Strong against: Iris');
+  assert.strictEqual(En.say('care', 'x'), '⚠️ Watch out: x');
+  assert.strictEqual(En.say('where', 'x'), '📍 Catch at: x');
+  assert.strictEqual(En.say('tip', 'x'), '💡 Tip: x');
+  assert.strictEqual(En.list(['A', 'B', 'C']), 'A, B and C');
+  assert.strictEqual(En.method('Use Dusk Stone'), 'Use Dusk Stone');
+  for (const k of Object.keys(Vi)) assert.ok(k in En, 'En has ' + k);
+});
+test('say: one sentence table, two languages, same placeholders', () => {
+  const holes = x => (String(x).match(/\{\w+\}/g) || []).sort().join();
+  for (const [k, [en, vi]] of Object.entries(Say.TABLE)) { assert.ok(en && vi, k); assert.strictEqual(holes(en), holes(vi), k); }
+  Say.lang = 'en'; assert.strictEqual(Say.words(), En); assert.strictEqual(Say.s('decision.hold', { item: 'Leftovers' }), 'Hold Leftovers');
+  Say.lang = 'vi'; assert.strictEqual(Say.words(), Vi); assert.strictEqual(Say.s('decision.hold', { item: 'Leftovers' }), 'Cầm Leftovers');
+  assert.throws(() => Say.s('no.such.key'));
+});
 let I18n;
 try { I18n = require('../src/i18n.js'); } catch (e) { I18n = new Proxy({}, { get: () => { throw new Error('src/i18n.js missing'); } }); }
 test('lang: first language from the phone, then the stored choice; both word lists have the same keys', () => {
