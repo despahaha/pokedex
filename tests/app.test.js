@@ -719,7 +719,7 @@ test('glass: controls are glass over the game colours; Options is a gear', async
   assert.strictEqual(await page.getAttribute('#open-more', 'aria-label'), 'Options');
   const g = await box(page, '#open-more');
   assert.ok(g.w >= 40 && g.h >= 40, 'tap target');
-  for (const sel of ['.tabs', '.searchbar', '.top', '#open-more']) assert.ok(/blur/.test(await page.$eval(sel, e => getComputedStyle(e).backdropFilter)), sel + ' is glass');
+  for (const sel of ['.tabs', '.searchbar', '.top']) assert.ok(/blur/.test(await page.$eval(sel, e => getComputedStyle(e).backdropFilter)), sel + ' is glass');
   assert.ok(/url\(/.test(await page.$eval('.tabs', e => getComputedStyle(e).backdropFilter)), 'Chromium bends the backdrop');
   assert.strictEqual(await page.$eval('#list .row', e => getComputedStyle(e).backdropFilter), 'none', 'cards stay solid');
   assert.strictEqual(await page.locator('.wall').count(), 1);
@@ -732,6 +732,42 @@ test('glass: controls are glass over the game colours; Options is a gear', async
   assert.strictEqual(await page.getAttribute('#open-more', 'aria-label'), 'Tùy chọn');
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
+});
+test('glass review: guarded for old Safari, readable, solid with Reduce Transparency, game colour from the start', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'firered', lang: 'en' }, colorScheme: 'light' });
+  // a browser without color-mix() keeps the old solid look: every glass background sits inside @supports (color-mix)
+  const loose = await page.evaluate(() => {
+    const out = [];
+    const walk = (rules, guarded) => { for (const r of rules) {
+      if (r instanceof CSSSupportsRule) walk(r.cssRules, guarded || /color-mix/.test(r.conditionText));
+      else if (r.cssRules && r.cssRules.length) walk(r.cssRules, guarded);
+      else if (r.style && /color-mix/.test(r.style.background + r.style.backgroundColor + r.style.backgroundImage) && !guarded) out.push(r.selectorText);
+    } };
+    for (const s of document.styleSheets) walk(s.cssRules, false);
+    return out;
+  });
+  assert.deepStrictEqual(loose, [], 'unguarded color-mix backgrounds');
+  assert.strictEqual(await page.$eval('#open-more', e => getComputedStyle(e).backdropFilter), 'none', 'the gear does not blur the bar again');
+  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tint').trim()), '82%', 'light glass is thick enough to read');
+  assert.ok(/gradient/.test(await page.$eval('.bottom', e => getComputedStyle(e).backgroundImage)), 'a soft fade under the tab bar');
+  await page.evaluate(() => { location.hash = 'p4'; });
+  await page.waitForSelector('#view-detail .hero');
+  assert.ok(/blur/.test(await page.$eval('#view-detail .jump', e => getComputedStyle(e).backdropFilter)), 'the jump bar is glass, not a solid band');
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
+  for (const sel of ['.tabs', '.searchbar', '.top', '#view-detail .jump']) assert.strictEqual(await page.$eval(sel, e => getComputedStyle(e).backdropFilter), 'none', sel + ' solid');
+  assert.strictEqual(await page.$eval('.tabs', e => getComputedStyle(e).backgroundColor), 'rgb(255, 255, 255)');
+  assert.strictEqual(await page.$eval('.wall', e => getComputedStyle(e).display), 'none');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+  // the wallpaper wears the stored game's colour before its data arrives
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await c2.addInitScript(() => { localStorage.setItem('game', 'firered'); localStorage.setItem('lang', 'en'); });
+  await c2.route('**/data/firered-*', async r => { await new Promise(res => setTimeout(res, 1500)); r.continue(); });
+  const p2 = await c2.newPage();
+  await p2.goto(URL);
+  assert.strictEqual(await p2.evaluate(() => DATA ? 'loaded too soon' : getComputedStyle(document.documentElement).getPropertyValue('--g1').trim()), '#f06a1f');
+  await c2.close();
 });
 const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
 test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {

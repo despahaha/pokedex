@@ -848,6 +848,7 @@ window.addEventListener('langchange', () => { if (DATA) { syncFilters(); setGame
   let key = INLINE ? INLINE.key : null;
   try { key = key || localStorage.getItem('game'); } catch (e) {}
   if (key && gameOf(key)) {
+    document.documentElement.style.setProperty('--g1', gameOf(key).bg);   // the wallpaper's colour before the data comes
     try { setGame(await loadGame(key)); }
     catch (e) { gameMsg = t('games.loadFail', { game: gameOf(key).n }); }
   }
