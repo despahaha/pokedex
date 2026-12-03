@@ -1,0 +1,113 @@
+Trimmed copy of the Bulbapedia page (CC BY-NC-SA 2.5): acquisition tables only, for tests/fetch_items_test.py.
+==In the core series games==
+===Acquisition===
+{{ItemAvailability/head|items}}
+|-
+| {{gameabbrev1|RGBY}}<br>{{gameabbrev1|RBY}}
+| {{rt|2|Kanto}}, [[Mt. Moon]] (×2), [[Team Rocket Hideout|Rocket Hideout]], {{ka|Pokémon Mansion}}
+| 
+|-
+| {{gameabbrev2|GSC}}
+| [[Tohjo Falls]], [[Ruins of Alph]]{{sup/2|C}}<br>Purchased by the {{player}}'s {{jo|Mom}}
+| [[Mt. Moon Square]]{{dotw|Mo}}{{sup/t|N}}<br>Held by {{wild|Clefairy}} (2% chance)
+|-
+| {{gameabbrev3|RSE}}
+| [[Meteor Falls]]
+| Held by {{wild|Lunatone}} (5% chance){{sup/3|S}} 
+|-
+| {{gameabbrev3|FRLG}}
+| [[Mt. Moon]] (×2), [[Team Rocket Hideout|Rocket Hideout]], {{ka|Pokémon Mansion}}, [[Joyful Game Corner]]
+| Held by {{wild|Clefairy}} (5% chance)
+|-
+| {{gameabbrevss|ColoXD}}
+| 
+| ''[[Trade]]''
+|-
+| {{gameabbrev4|DPPt}}
+| [[Eterna City]]{{sup/4|Pt}}, [[Mt. Coronet]]{{sup/4|Pt}}
+| [[Underground]]<br>Held by {{wild|Lunatone}}, {{wild|Clefairy}}, and {{wild|Cleffa}} (5% chance each)
+|-
+| {{gameabbrev4|HGSS}}
+| [[Tohjo Falls]], [[Ruins of Alph]]<br>Purchased by the {{player}}'s {{jo|Mom}}
+| [[Mt. Moon Square]]{{dotw|Mo}}{{sup/t|N}}, [[Bug-Catching Contest]] first prize (post-[[National Pokédex]]), [[Pokéathlon Dome]] (3000 Pts.){{dotw|Mo}}{{dotw|We}}<br>{{a|Pickup}} ([[Level|Lv.]] 41-100)<br>Held by {{wild|Clefairy}} and {{wild|Lunatone}} (5% chance each)
+|-
+| {{gameabbrevss|PW}}
+|
+| {{pw|Volcano Path}} (5000+ steps), {{pw|Night Sky's Edge}} (5000+ steps), {{pw|Amity Meadow}} (2000+ steps)
+|-
+| {{gameabbrev5|BW}}
+| [[Pinwheel Forest]], [[Twist Mountain]]
+| {{DL|Phenomenon|Dust cloud}}s<br>{{a|Pickup}} ([[Level|Lv.]] 41-100)<br>[[Black City]]{{sup/5|Bl}}/[[White Forest]]{{sup/5|W}} (Rosa)<br>Held by {{wild|Clefairy}}, {{wild|Clefable}}, and {{wild|Lunatone}} (5% chance each)
+|-
+| {{gameabbrev5|B2W2}}
+| {{rt|6|Unova}}, [[Giant Chasm]]
+| {{a|Pickup}} ([[Level|Lv.]] 41-100)<br>[[Join Avenue]] ({{DL|Join Avenue|Antique Shop}})<br>[[Funfest Mission]] ({{DL|Funfest Mission|What is the Best Price? / What is the Real Price?|What is the Real Price?}}){{sup/5|W2}}<br>Held by {{wild|Clefairy}}, {{wild|Clefable}}, and {{wild|Lunatone}} (5% chance each)<br>{{DL|Phenomenon|Dust cloud}}s ([[Chargestone Cave]], [[Mistralton Cave]], [[Clay Tunnel]], [[Twist Mountain]], [[Underground Ruins]], {{OBP|Victory Road|Black 2 and White 2}}, [[Wellspring Cave]], [[Seaside Cave]], [[Giant Chasm]])<br>[[Hidden Grotto]]es ([[Route]]s {{rtn|6|Unova}} and {{rtn|13|Unova}}; [[Abundant Shrine]])<br>Transfer from {{pkmn|Dream Radar}}
+|-
+| {{gameabbrevss|DW}}{{tt|*|No longer in service}}
+| 
+| {{dwa|Rugged Mountain}}
+|-
+| {{gameabbrevss|PDR}}
+| 
+| [[Dream Cloud]]s (after catching {{p|Tornadus}})
+|-
+| {{gameabbrev6|XY}}
+| [[Reflection Cave]], [[Terminus Cave]]
+| {{a|Pickup}} ([[Level|Lv.]] 41-100)<br>{{DL|Super Training|Secret Super Training}} (Drag Down Hydreigon!), {{rt|18|Kalos}} (from Psychic [[Inver]])<br>Held by {{wild|Lunatone}} (5% chance)
+|-
+| {{gameabbrev6|ORAS}}
+| [[Meteor Falls]]
+| {{a|Pickup}} ([[Level|Lv.]] 41-100)<br>[[Mauville City]] ({{DL|Mauville City|Inverse Battle Stop}}), {{DL|Super Training|Secret Super Training}} (Drag Down Hydreigon!), [[Jagged Pass]] ([[rematch]] with {{tc|Expert}} Shelby), [[Secret Base]] ("Pick up stones" with {{DL|Secret Base|Secret Pal}})<br>Held by {{wild|Clefairy}} and {{wild|Lunatone}}{{sup/6|AS}} (5% chance each)
+|- 
+| {{gameabbrevss|PMC}}{{tt|*|No longer in service}}
+| 
+| {{DL|PokéMileage Club|Balloon Popping}} (Lv. 3)
+|-
+| {{gameabbrev7|SMUSUM}}
+| {{rt|13|Alola}}, [[Haina Desert]]{{sup/7|M}}{{sup/7|UM}}
+| [[Poké Pelago]] (Isle Aphun - Brilliant-Stone Hunting, Interesting-Item Hunting)<br>{{a|Pickup}} ([[Level|Lv.]] 11-100)<br>Held by {{wild|Cleffa}}, {{wild|Clefairy}}, and {{wild|Jigglypuff}} (5% chance each)
+|-
+| {{gameabbrev7|PE}}
+| 
+| Hidden [[recurring item]] ([[Mt. Moon]], [[Saffron City]])
+|-
+| {{gameabbrev8|SwSh}}
+| [[Dusty Bowl]]
+| {{a|Pickup}} ([[Level|Lv.]] 11-100)<br>[[Bridge Field]] ([[Digging Duo]])<br>[[Poké Job]] reward (Tiers V, VI, and IX)<br>Held by {{wild|Cleffa}}, {{wild|Clefairy}}, {{wild|Clefable}}, and {{wild|Lunatone}}{{sup/8|Sh}} (5% chance each)
+|-
+| {{gameabbrev8|SwSh}}{{gameabbrev8|IA}}
+|
+| Hidden [[recurring item]] ([[Brawlers' Cave]])
+|-
+| {{gameabbrev8|SwSh}}{{gameabbrev8|CT}}
+| [[Tunnel to the Top]]
+| Hidden [[recurring item]] ([[Tunnel to the Top]])
+|-
+| {{gameabbrev8|BDSP}}
+| 
+| [[Grand Underground]]<br>Held by {{wild|Lunatone}}{{sup/8|SP}}, {{wild|Clefairy}}, and {{wild|Cleffa}} (5% chance each)
+|-
+| {{gameabbrev8|LA}}
+|
+| {{DL|Jubilife Village|Trading post}} (1,000 [[Merit Point|MP]])<br>{{DL|Jubilife Village|Ginkgo Guild cart}} (randomly sold by [[Ginter]], as "Moonlike Rock")<br>[[Space-time distortion]]s<br>Sometimes found by {{DL|Ride Pokémon (Hisui)|Ursaluna}}
+|-
+| {{gameabbrev9|SV}}
+| [[South Province (Area Three)]], [[West Province (Area Two)]]<br>Reward for registering 210 Pokémon in the [[List of Pokémon by Paldea Pokédex number|Paldea Pokédex]]
+| [[Porto Marinada Market|Porto Marinada auction]]<br>Sparkling overworld item ([[Asado Desert]])<br>{{a|Pickup}} ([[Level|Lv.]] 11-100)
+|-
+| {{gameabbrev9|SV}}{{gameabbrev9|TM}}
+| [[Mossfell Confluence]]
+| Sparkling overworld item ([[Crystal Pool]], [[Oni Mountain]], [[Oni's Maw]])
+|-
+| {{gameabbrev9|SV}}{{gameabbrev9|ID}}
+| 
+| [[Item Printer]]
+|-
+| {{gameabbrev9|ZA}}
+| [[Bleu Plaza]] (appears after completing [[Side Mission]] 100: "Starmie on High")
+| [[Stone Emporium]]
+|}
+====Distribution====
+=====As a [[held item]]=====
+|}
+==In the spin-off games==

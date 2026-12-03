@@ -1,0 +1,31 @@
+Trimmed copy of the Bulbapedia page (CC BY-NC-SA 2.5): acquisition tables only, for tests/fetch_items_test.py.
+==In the core series games==
+===Generation IV===
+{{TMtable/header|Captivate|Normal}}
+{{TMtable/row|{{gameabbrev4|DPPt}}| {{rt|204|Sinnoh}}|N/A|{{pdollar}}750|roundytl}}
+{{TMtable/row|{{gameabbrev4|HGSS}}|[[Goldenrod Game Corner]]<sup>JP only</sup>, [[Celadon Department Store]]|{{pdollar}}1500|{{pdollar}}750}}
+{{TMtable/row|{{gameabbrevss|PBR}}|Default|9,600[[Poké Coupon|PC]]|N/A|roundybl|roundybr}}
+===Generation V===
+{{TMtable/header|Bulldoze|Ground}}
+{{TMtable/row|{{gameabbrev5|BW}}|Prize for defeating [[Clay]]|N/A|N/A|roundytl}}
+{{TMtable/row|{{gameabbrev5|B2W2}}|Prize for defeating [[Clay]]|N/A|N/A|roundybl|roundybr}}
+===Generation VI===
+{{TMtable/header|Bulldoze|Ground}}
+{{TMtable/row|{{gameabbrev6|XY}}|[[Lumiose City]] [[Poké Mart]] ([[South Boulevard]])|{{pdollar}}10,000|N/A|roundytl}}
+{{TMtable/row|{{gameabbrev6|ORAS}}|[[Mauville City]] [[Poké Mart]]|{{PDollar}}10,000|N/A|roundybl|roundybr}}
+===Generation VII===
+{{TMtable/header|Bulldoze|Ground}}
+{{TMtable/row|{{gameabbrev7|SM}}|[[Malie City]]|{{PDollar}}10,000|N/A|roundytl}}
+{{TMtable/row|{{gameabbrev7|USUM}}|[[Konikoni City]]|{{PDollar}}10,000|N/A|roundybl|roundybr}}
+===Generation VIII===
+{{TMtable/header|Acrobatics|Flying}}
+{{TMtable/row|{{gameabbrev8|SwSh}}|[[Ballonlea]]|N/A|N/A|roundyleft|roundybr}}
+{{TMtable/header|Snarl|Dark}}
+{{TMtable/row|{{gameabbrev8|BDSP}}|{{rt|204|Sinnoh}}, {{DL|Grand Underground|Merchants|Grand Underground merchant}}|[[File:Bag Red Sphere L Sprite.png|15px|link=Sphere]]×8 or 10<br>[[File:Bag Green Sphere L Sprite.png|15px|link=Sphere]]×8 or 10<br>[[File:Bag Blue Sphere L Sprite.png|15px|link=Sphere]]×8 or 10<br>[[File:Bag Prism Sphere L Sprite.png|15px|link=Sphere]]×5 or 8{{sup/8|BD}}/3 or 5{{sup/8|SP}}<br>[[File:Bag Pale Sphere L Sprite.png|15px|link=Sphere]]×3 or 5{{sup/8|BD}}/5 or 8{{sup/8|SP}}|{{pdollar}}1,500|roundyleft|roundybr}}
+===Generation IX===
+{{TMtable/header|Dragon Claw|Dragon}}
+{{TMtable/row|{{gameabbrev9|SV}}|[[Area Zero]], [[Casseroya Lake]], [[East Province (Area One)]], [[East Province (Area Three)]], [[South Province (Area Four)]], [[TM Machine]]<hr>'''Only in [[The Indigo Disk]]:'''<br>[[Polar Biome]]|8,000 [[League Point|LP]]<br>[[File:Bag TM Material Sprite.png|15px|link=TM Material]] Axew Scales ×5<br>[[File:Bag TM Material Sprite.png|15px|link=TM Material]] Noibat Fur ×3<br>[[File:Bag TM Material Sprite.png|15px|link=TM Material]] Gible Scales ×3|{{PDollar}}8,000|roundyleft|roundybr}}
+{{TMtable/header|Bulldoze|Ground}}
+{{TMtable/row|{{gameabbrev9|ZA}}|Reward for attaining [[Mable's research|research level]] 18|N/A|N/A|roundyleft|roundybr}}
+|}
+==In the spin-off games==

@@ -1,0 +1,27 @@
+Trimmed copy of the Bulbapedia page (CC BY-NC-SA 2.5): acquisition tables only, for tests/fetch_items_test.py.
+==In the core series games==
+===Generation I===
+{{HMtable/header|Surf|Water}}
+{{HMtable/row|{{gameabbrev1|RBY}}|{{safari|Kanto}}|Soul|roundyleft|roundybr}}
+===Generation II===
+{{HMtable/header|Surf|Water}}
+{{HMtable/row|{{gameabbrev2|GSC}}|[[Ecruteak City]]|Fog|roundyleft|roundybr}}
+===Generation III===
+{{HMtable/header|Surf|Water}}
+{{HMtable/row|{{gameabbrev3|RSE}}|[[Petalburg City]]|Balance|roundytl}}
+{{HMtable/row|{{gameabbrev3|FRLG}}|{{safari|Kanto}}|Soul|roundybl|roundybr}}
+===Generation IV===
+{{HMtable/header|Surf|Water}}
+{{HMtable/row|{{gameabbrev4|DP}}|[[Celestic Town]]|Relic|roundytl}}
+{{HMtable/row|{{gameabbrev4|Pt}}|[[Celestic Town]]|Fen}}
+{{HMtable/row|{{gameabbrev4|HGSS}}|[[Ecruteak City]]|Fog|roundybl|roundybr}}
+===Generation V===
+{{HMtable/header|Surf|Water}}
+{{HMtable/row|{{gameabbrev5|BW}}|[[Twist Mountain]]|None|roundytl}}
+{{HMtable/row|{{gameabbrev5|B2W2}}|{{rt|6|Unova}}|None|roundybl|roundybr}}
+===Generation VI===
+{{HMtable/header|Surf|Water}}
+{{HMtable/row|{{gameabbrev6|XY}}|[[Shalour City]]|Rumble|roundytl}}
+{{HMtable/row|{{gameabbrev6|ORAS}}|[[Petalburg City]]|Balance|roundybl|roundybr}}
+|}
+==In the spin-off games==

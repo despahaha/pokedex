@@ -1,0 +1,93 @@
+Trimmed copy of the Bulbapedia page (CC BY-NC-SA 2.5): acquisition tables only, for tests/fetch_items_test.py.
+==In the core series games==
+===Acquisition===
+{{ItemAvailability/head|items}}
+|-
+| {{gameabbrev2|GSC}}
+| [[Celadon City]] Restaurant<br/>Held by [[List of in-game event Pokémon in Generation II#Snorlax|the wild Snorlax]]
+| Held by {{wild|Clefable|g=2}} and {{wild|Snorlax|g=2}} from [[Generation I]]
+|-
+| {{gameabbrev3|RSE}}
+| [[S.S. Tidal]]
+| {{gdis|Battle Tower|III}} (35+ win streak){{sup/3|RS}}, {{Gdis|Battle Frontier|III}} (48 [[Battle Point|BP]]){{sup/3|E}}<br>{{a|Pickup}} ([[Level|Lv.]] 81-100{{sup/3|E}})
+|-
+| {{gameabbrev3|FRLG}}
+| [[Route]]s {{rtn|12|Kanto}} and {{rtn|16|Kanto}}
+|
+|-
+| {{gameabbrevss|Colo}}
+|
+| [[Mt. Battle]] (10,000 [[Poké Coupon]]s)
+|-
+| {{gameabbrevss|XD}}
+| [[S.S. Libra]]<br>Held by {{Shadow|Snorlax}}
+| {{a|Pickup}} ([[Level|Lv.]] 81–100)
+|-
+| {{gameabbrev4|DPPt}}
+| {{si|Victory Road}}
+| Held by {{wild|Munchlax}} (100% chance), {{a|Pickup}} ([[Level|Lv.]] 81–100)
+|-
+| {{gameabbrev4|HGSS}}
+|
+| Held by {{wild|Snorlax}} (100% chance)<br>{{a|Pickup}} ([[Level|Lv.]] 81–100)<br>[[Indigo Plateau]] (held by [[Koga]]'s {{p|Swalot}} in [[rematch]]es)
+|-
+| {{gameabbrevss|PW}}
+|
+| {{pw|Winner's Path}} (held by wild {{p|Munchlax}}, {{tt|8000+|Advantageous type: 6000+}} steps)
+|-
+| {{gameabbrevss|PBR}}
+|
+| {{DL|Pokémon Battle Revolution|Shop}} (7200 [[Poké Coupon]]s)
+|-
+| {{gameabbrev5|BW}}
+| [[Village Bridge]], [[Undella Town]] (held by [[in-game trade]] {{p|Munchlax}}){{sup/s|Su}}
+| {{a|Pickup}} ([[Level|Lv.]] 81–100)
+|-
+| {{gameabbrev5|B2W2}}
+| [[Castelia Sewers]]
+| {{a|Pickup}} ([[Level|Lv.]] 81–100)
+|-
+| {{gameabbrevss|DW}}{{tt|*|No longer in service}}
+|
+| {{dwa|Dream Park}}
+|-
+| {{gameabbrev6|XY}}
+| {{rt|12|Kalos}}
+| {{a|Pickup}} ([[Level|Lv.]] 81–100)
+|-
+| {{gameabbrev6|ORAS}}
+| [[S.S. Tidal]]
+| {{a|Pickup}} ([[Level|Lv.]] 81–100)
+|-
+| {{gameabbrev7|SMUSUM}}
+|
+| [[Battle Royal Dome]] (48 [[Battle Point|BP]])<br>Held by {{wild|Munchlax}} and {{wild|Snorlax}} (100% chance each)<br>{{a|Pickup}} (any [[level]])
+|-
+| {{gameabbrev8|SwSh}}
+| [[Giant's Seat]]
+| [[Berry tree]]s ([[Bridge Field]], [[Giant's Cap]], [[Giant's Mirror]], [[Hammerlocke Hills]], [[Lake of Outrage]], [[Motostoke Riverbank]])<br>Held by {{wild|Munchlax}} (100% chance)<br>{{a|Pickup}} ([[Level|Lv.]] 21–100)<br>Held by [[List of event Pokémon distributions in Pokémon Sword and Shield#Zarude|Jungle Zarude]]
+|-
+| {{gameabbrev8|BDSP}}
+| {{si|Victory Road}}, [[Grand Underground]]
+| {{a|Pickup}} ([[Level|Lv.]] 21–100)
+|-
+| {{gameabbrev9|SV}}
+| [[Medali]]
+| [[Delibird Presents]] ([[Cascarrafa]] Branch)<br>{{a|Pickup}} ([[Level|Lv.]] 21–100)
+|-
+| {{gameabbrev9|SV}}{{gameabbrev9|ID}}
+|
+| [[Item Printer]]
+|-
+| {{gameabbrev9|ZA}}
+| [[Vert Sector 6]] (reward for completing [[Mission (Legends: Z-A)#Side missions|Side Mission 068: "The Best Use for Leftovers"]])
+| [[Racine Construction]]
+|-
+| {{gameabbrevss|Champs}}
+| Initial inventory
+|
+|}
+====Distribution====
+=====As a [[held item]]=====
+|}
+==In the spin-off games==

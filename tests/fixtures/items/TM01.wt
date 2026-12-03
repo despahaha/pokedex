@@ -1,0 +1,44 @@
+Trimmed copy of the Bulbapedia page (CC BY-NC-SA 2.5): acquisition tables only, for tests/fetch_items_test.py.
+==In the core series games==
+===Generation I===
+{{TMtable/header|Mega Punch|Normal}}
+{{TMtable/row|{{gameabbrev1|RBY}}|[[Mt. Moon]], [[Celadon Department Store]]|{{PDollar}}3000|{{PDollar}}1500|roundyleft|roundybr}}
+===Generation II===
+{{TMtable/header|DynamicPunch|Fighting}}
+{{TMtable/row|{{gameabbrev2|GSC}}|Prize for defeating [[Chuck]]|N/A|{{PDollar}}1500|roundyleft|roundybr}}
+===Generation III===
+{{TMtable/header|Focus Punch|Fighting}}
+{{TMtable/row|{{gameabbrev3|RSE}}|{{rt|115|Hoenn}}, {{a|Pickup}}{{sup/3|E}}|N/A|{{PDollar}}1500|roundytl}}
+{{TMtable/row|{{gameabbrev3|FRLG}}|[[Silph Co.]]|N/A|{{PDollar}}1500}}
+{{TMtable/row|{{gameabbrevss|Colo}}|[[Pyrite Colosseum]]|N/A|{{PDollar}}1500}}
+{{TMtable/row|{{gameabbrevss|XD}}|Clear {{DL|Battle CD|Battle CD 21}} at [[Realgam Tower]], {{a|Pickup}}|N/A|{{PDollar}}1500|roundybl|roundybr}}
+===Generation IV===
+{{TMtable/header|Focus Punch|Fighting}}
+{{TMtable/row|{{gameabbrev4|DPPt}}|[[Oreburgh Gate]], {{a|Pickup}}|N/A|{{PDollar}}1500|roundytl}}
+{{TMtable/row|{{gameabbrev4|HGSS}}|Prize for defeating [[Chuck]]|N/A|{{PDollar}}1500|roundybl|roundybr}}
+===Generation V===
+{{TMtable/header|Hone Claws|Dark}}
+{{TMtable/row|{{gameabbrev5|BW}}|[[Cold Storage]]|N/A|N/A|roundytl}}
+{{TMtable/row|{{gameabbrev5|B2W2}}|{{OBP|Victory Road|Black 2 and White 2}}|N/A|N/A|roundybl|roundybr}}
+===Generation VI===
+{{TMtable/header|Hone Claws|Dark}}
+{{TMtable/row|{{gameabbrev6|XY}}|{{rt|5|Kalos}}|N/A|N/A|roundytl}}
+{{TMtable/row|{{gameabbrev6|ORAS}}|[[Slateport City]]|{{PDollar}}5,000|N/A|roundybl|roundybr}}
+===Generation VII===
+{{TMtable/header|Work Up|Normal}}
+{{TMtable/row|{{gameabbrev7|SM}}|{{rt|1|Alola}} ({{al|Trainers' School}})|N/A|N/A|roundytl}}
+{{TMtable/row|{{gameabbrev7|USUM}}|{{rt|1|Alola}} ({{al|Trainers' School}})|N/A|N/A|roundybl|roundybr}}
+{{TMtable/header|Headbutt|Normal}}
+{{TMtable/row|{{gameabbrev7|PE}}|Prize for defeating [[Brock]]|N/A|N/A|roundyleft|roundybr}}
+===Generation VIII===
+{{TMtable/header|Mega Kick|Normal}}
+{{TMtable/row|{{gameabbrev8|SwSh}}|[[Hammerlocke]] (East [[Pokémon Center]])|{{PDollar}}40,000|N/A|roundyleft|roundybr}}
+{{TMtable/header|Focus Punch|Fighting}}
+{{TMtable/row|{{gameabbrev8|BDSP}}|[[Oreburgh Gate]], [[Grand Underground]] [[Swampy Cave]], {{DL|Grand Underground|Merchants|Grand Underground merchant}}|[[File:Bag Red Sphere S Sprite.png|15px|link=Sphere]]×15 or 18<br>[[File:Bag Green Sphere S Sprite.png|15px|link=Sphere]]×15 or 18<br>[[File:Bag Blue Sphere S Sprite.png|15px|link=Sphere]]×15 or 18<br>[[File:Bag Prism Sphere S Sprite.png|15px|link=Sphere]]×8 or 10{{sup/8|BD}}/5 or 8{{sup/8|SP}}<br>[[File:Bag Pale Sphere S Sprite.png|15px|link=Sphere]]×5 or 8{{sup/8|BD}}/8 or 10{{sup/8|SP}}|{{PDollar}}1,500|roundyleft|roundybr}}
+===Generation IX===
+{{TMtable/header|Take Down|Normal}}
+{{TMtable/row|{{gameabbrev9|SV}}|[[East Province (Area Three)]], [[South Province (Area Five)]], [[West Province (Area One)]], [[TM Machine]]<hr>'''Only in [[The Teal Mask]]:'''<br>[[Oni Mountain]]|400 [[League Point|LP]]<br>[[File:Bag TM Material Sprite.png|15px|link=TM Material]] Lechonk Hair ×3<br>[[File:Bag TM Material Sprite.png|15px|link=TM Material]] Yungoos Fur ×3|{{PDollar}}400|roundyleft|roundybr}}
+{{TMtable/header|Headbutt|Normal}}
+{{TMtable/row|{{gameabbrev9|ZA}}|[[Vert Sector 5]]|N/A|N/A|roundyleft|roundybr}}
+|}
+==In the spin-off games==
