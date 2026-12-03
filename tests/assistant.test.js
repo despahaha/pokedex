@@ -13,6 +13,13 @@ function load(key) {
   if (!file) throw new Error('no built data for ' + key);
   return (cache[key] = JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8')));
 }
+/* the cross-game table: data/where-<hash>.json */
+function loadWhere() {
+  if (cache.where) return cache.where;
+  const file = fs.readdirSync(DATA_DIR).find(f => /^where-[0-9a-f]{10}\.json$/.test(f));
+  if (!file) throw new Error('no built where table');
+  return (cache.where = JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8')));
+}
 /* index of a move in a game's move list, by its English name */
 function mv(data, name) {
   const i = data.moves.findIndex(m => m[0] === name);
@@ -23,6 +30,17 @@ function mv(data, name) {
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
+test('where table: species per game, easiest normal encounter, no event-only rows', () => {
+  const T = loadWhere(), G = T.games;
+  assert.strictEqual(Object.keys(G).length, 32);
+  assert.ok(G.white.ids.includes(25) && !G.white.w[25], 'Pikachu exists in White but has no encounter there');
+  const hg = G.heartgold.w[25];
+  assert.deepStrictEqual([G.heartgold.locs[hg[0]], G.heartgold.meths[hg[1]], hg[2]], ['Viridian Forest', 'Tall grass / cave', 4]);
+  assert.ok(!G.emerald.w[151], 'Mew at Faraway Island needs an event ticket');
+  assert.ok(!G.ruby.w[385] && G.ruby.locs[G.ruby.w[25][0]] === 'Safari Zone', 'bonus-disc gifts are not routes; the wild row is');
+  assert.ok(!G.firered.ids.includes(448) && G['lets-go-pikachu'].ids.length < 160);
+  assert.ok(T.regional.includes(52) && T.regional.includes(77) && !T.regional.includes(25));   // Meowth, Ponyta
+});
 test('move effects: setup, stat drops, ailments, healing, False Swipe', () => {
   const W = load('white');
   const fx = n => W.moves[mv(W, n)][6] || {};

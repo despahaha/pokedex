@@ -455,6 +455,33 @@ for g in GAMES:
     print('%-16s %4d Pokémon  %4d moves  %3d encounter places  %2d bosses  %6.0f KB' % (
         g['key'], len(data['mons']), len(data['moves']), len(data['locs']), len(data['bosses']), len(blob) / 1024), file=sys.stderr)
 
+# The cross-game table for "bring it from another game": every game's species and the easiest normal encounter of
+# each. Rows that only events opened (a ticket, a bonus disc) are left out, so the app never offers a route that
+# can't be walked.
+EVENT_PLACES = {'Faraway Island', 'Birth Island', 'Navel Rock', 'Southern Island', 'Flower Paradise', 'Newmoon Island',
+                'Hall of Origin', 'Liberty Garden'}
+def where_game(d):
+    rows, locs, meths = {}, [], []
+    for m in d['mons']:
+        best = None
+        for e in m.get('e', []):
+            meth, place = d['meths'][e[1]], d['locs'][e[0]]
+            if 'trade' in meth.lower() or re.search(r'receiving|bonus disc|event', meth, re.I) or place == '?': continue
+            if 3 <= d['gen'] <= 5 and place in EVENT_PLACES: continue
+            if best is None or (e[2] or 99) < (best[2] or 99): best = e
+        if best is None: continue
+        place, meth = d['locs'][best[0]], d['meths'][best[1]]
+        if place not in locs: locs.append(place)
+        if meth not in meths: meths.append(meth)
+        rows[str(m['i'])] = [locs.index(place), meths.index(meth), best[2] or 0]
+    return {'gen': d['gen'], 'ids': [m['i'] for m in d['mons']], 'locs': locs, 'meths': meths, 'w': rows}
+regional = sorted({int(r['species_id']) for r in rd('pokemon') if re.search(r'-(alola|galar)$', r['identifier'])})
+where = {'v': 1, 'regional': regional, 'games': {k: where_game(v[0]) for k, v in built.items()}}
+where_blob = dump(where)
+where_name = 'where-%s.json' % hashlib.sha1(where_blob.encode()).hexdigest()[:10]
+open(ROOT + 'data/' + where_name, 'w', encoding='utf-8').write(where_blob)
+print('where table      %6.0f KB' % (len(where_blob) / 1024), file=sys.stderr)
+
 # Widgets installed before per-game data existed fetch widget.json: keep it as the original game.
 import shutil
 shutil.copy(ROOT + 'widget-data/%s.json' % LEGACY_GAME, ROOT + 'widget.json')
@@ -472,10 +499,10 @@ page = page.replace('/*WIDGET*/', json.dumps(widget_js, ensure_ascii=False).repl
 # claude.ai copy: one game built in, and no outside images (they are blocked there), so the drawn mascots show.
 legacy = built[LEGACY_GAME][0]
 artifact_index = [x for x in index if x['k'] == LEGACY_GAME]
-artifact = page.replace('/*GAMES*/', dump(artifact_index)).replace('/*INLINE*/', dump({**legacy, 'sprite': '', 'shiny': '', 'fallback': ''}).replace('</', '<\\/'))
+artifact = page.replace('/*WHERE*/', 'null').replace('/*WHERE_INLINE*/', where_blob.replace('</', '<\\/')).replace('/*GAMES*/', dump(artifact_index)).replace('/*INLINE*/', dump({**legacy, 'sprite': '', 'shiny': '', 'fallback': ''}).replace('</', '<\\/'))
 open(D + 'artifact.html', 'w', encoding='utf-8').write(artifact)
 
-html = page.replace('/*GAMES*/', dump(index)).replace('/*INLINE*/', 'null')
+html = page.replace('/*WHERE*/', json.dumps('data/' + where_name)).replace('/*WHERE_INLINE*/', 'null').replace('/*GAMES*/', dump(index)).replace('/*INLINE*/', 'null')
 
 # ---- installable (PWA) build: full document, local fonts, manifest, service worker ----
 body = html.replace('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">', '')
@@ -526,7 +553,7 @@ manifest = {
 json.dump(manifest, open(ROOT + 'manifest.webmanifest', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 fonts = sorted('fonts/' + f for f in os.listdir(ROOT + 'fonts'))
 assets = ['./', 'index.html', 'fonts.css', 'manifest.webmanifest', 'widget.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'] + fonts + ['assistant/ocr-glue.js']
-data_files = ['data/' + x['file'] for x in index]
+data_files = ['data/' + x['file'] for x in index] + ['data/' + where_name]
 ver = hashlib.sha1((doc + open(ROOT + 'fonts.css').read() + open(ROOT + 'assistant/ocr-glue.js').read()).encode()).hexdigest()[:10]
 SW = """/* Offline cache. The version changes whenever the page changes, so an update replaces the old copy. */
 const CACHE = 'pokedex-%s';
