@@ -16,7 +16,7 @@ sys.path.insert(0, SRC)
 sys.dont_write_bytecode = True   # do not leave src/__pycache__ behind
 
 API = 'https://bulbapedia.bulbagarden.net/w/api.php'
-AGENT = 'pokedex-build/1.0 (offline Pokédex data build)'
+AGENT = 'pokedex-build/1.0'   # a plain agent: Cloudflare turns away one with spaces or accents
 
 # ---------------------------------------------------------------- game codes
 # Bulbapedia's {{gameabbrevN|CODE}} and {{sup/N|CODE}}: the same letter means different games in different
@@ -148,7 +148,7 @@ def only_games(part, gen):
 # ---------------------------------------------------------------- wiki text to plain text
 NOT_COVERED = re.compile(r'japan|jp only|e-reader|event|transfer|dream radar|pok[eé]walker|dream world|global link|'
                          r'mystery gift|serial code|pok[eé]mon home|pok[eé]mon go', re.I)
-FIRST = {'p', 'tc', 'a', 'm', 'i', 'si', 'jo', 'ka', 'al', 'gal', 'ga', 'obp', 'gdis', 'steven', 'ho', 'e', 'pkmn2', 'rtn',
+FIRST = {'kal', 'p', 'tc', 'a', 'm', 'i', 'si', 'jo', 'ka', 'al', 'gal', 'ga', 'obp', 'gdis', 'steven', 'ho', 'e', 'pkmn2', 'rtn',
          'jo2', 'hoenn', 'kanto', 'ra', 'player2'}
 NOTHING = {'dotw', 'sup/t', 'sup/s', 'tt*', 'gameabbrevss'}
 DROPS = collections.Counter()   # parts left out, by reason (the report of a run)
@@ -171,6 +171,9 @@ def _template(inner):
     if low == 't': return 'Team ' + a1
     if low == 'type': return a1 + '-type'
     if low == 'pdollar': return '₽'
+    if low == 'ci': return a1 + ' City'
+    if low == 'fb' or low == 'game': return pos[-1] if low == 'fb' else a1
+    if low == 'watt': return a1 + ' W'
     if low == 'tt': return '' if a1 == '*' else a1
     if low in FIRST: return a1
     return None
@@ -245,7 +248,7 @@ def classify(text, kind, col, buy='', single=False):
     if note.lower().startswith('from ') or place.startswith('From ') or place.startswith('Gift'):
         return [place, 'gift', note, 0, repeat]
     if 'Pickup' in place: return [place, 'other', note, 0, repeat]
-    if re.fullmatch(r'[\d,]+ (BP|Battle Points|coins|Coins|Poké Coupons|Pts\.?)', note): return [place, 'buy', note, 0, repeat]
+    if re.fullmatch(r'[\d,]+ (BP|Battle Points|coins|Coins|Poké Coupons|Pts\.?|W|Watts)', note): return [place, 'buy', note, 0, repeat]
     if kind == 'tm' and (single or SHOP.search(place)):
         price, pnote = _price(buy)
         if price or pnote: return [place, 'buy', note or pnote, price, 0]
@@ -274,3 +277,114 @@ def parse_page(wikitext):
                     places = out.setdefault(g, [])
                     if not any(p[0] == entry[0] and p[1] == entry[1] for p in places): places.append(list(entry))
     return dict(out)
+
+
+# ---------------------------------------------------------------- which items
+# held items beyond the ones the assistant suggests (src/items.py), and the key items that open a game up
+HELD_EXTRA = ['Life Orb', 'Focus Sash', 'Focus Band', 'Expert Belt', 'Assault Vest', 'Rocky Helmet', 'Light Clay', 'Shell Bell',
+              'Black Sludge', 'Toxic Orb', 'Flame Orb', 'Muscle Band', 'Wise Glasses', 'Big Root', 'White Herb', 'Mental Herb',
+              'Power Herb', 'Bright Powder', 'Weakness Policy', 'Exp. Share', 'Amulet Coin', 'Macho Brace']
+KEY_ITEMS = ['Bicycle', 'Mach Bike', 'Acro Bike', 'Rotom Bike', 'Old Rod', 'Good Rod', 'Super Rod', 'Fishing Rod', 'Itemfinder',
+             'Dowsing Machine', 'Silph Scope', 'Poké Flute', 'Card Key', 'Lift Key', 'Secret Potion', 'Tea', 'Squirt Bottle',
+             'Coin Case', 'S.S. Ticket', 'Basement Key', 'Clear Bell', 'Tidal Bell', 'Rainbow Wing', 'Silver Wing', 'Go-Goggles',
+             'Devon Scope', 'Wailmer Pail', 'Sprayduck', 'Vs. Seeker', 'Poké Radar', 'Explorer Kit', 'Mega Ring', 'Z-Ring',
+             'Dynamax Band', 'Gracidea']
+
+
+# items whose plain title is a list of meanings on Bulbapedia: the item's own page(s)
+PAGES = {'Black Belt': ['Black Belt (item)'], 'Card Key': ['Card Key (Kanto)', 'Card Key (Johto)'],
+         'Basement Key': ['Basement Key (Johto)', 'Basement Key (Hoenn)']}
+
+
+def _csv(name):
+    import csv
+    with open(os.path.join(SRC, 'data', name + '.csv'), encoding='utf-8') as f: return list(csv.DictReader(f))
+
+
+def tm_label(vg, n):
+    """The label of machine number n in a version group, as build.py names it (TRs are None: not covered)."""
+    if vg == 'sword-shield': return 'TM%02d' % n if n < 100 else None
+    return 'TM%02d' % n if n <= 100 else 'HM%02d' % (n - 100)
+
+
+def item_list():
+    """(name, kind, page title) of every item covered, kinds in the order tm, hm, evolution, held, key."""
+    from games import GAMES
+    from items import ITEMS
+    vgs = {r['identifier']: r for r in _csv('version_groups')}
+    ours = {vgs[g['vg']]['id'] for g in GAMES}
+    last = max(int(vgs[g['vg']]['order']) for g in GAMES)
+    order = {r['id']: int(r['order']) for r in vgs.values()}
+    out, seen = [], set()
+    def add(name, kind):
+        if name and name not in seen: seen.add(name); out.append((name, kind, PAGES.get(name, [name])))
+    vg_ident = {r['id']: r['identifier'] for r in vgs.values()}
+    labels = sorted({tm_label(vg_ident[r['version_group_id']], int(r['machine_number'])) for r in _csv('machines')
+                     if r['version_group_id'] in ours} - {None})
+    for l in labels:
+        if l.startswith('TM'): add(l, 'tm')
+    for l in labels:
+        if l.startswith('HM'): add(l, 'hm')
+    # PokeAPI's spelling → the games' ("Upgrade" is Up-Grade in every game; a curly apostrophe is a plain one)
+    fix = lambda n: {'Upgrade': 'Up-Grade'}.get(n, n).replace('\u2019', "'")
+    name = {r['item_id']: fix(r['name']) for r in _csv('item_names') if r['local_language_id'] == '9'}
+    evo = set()
+    for r in _csv('pokemon_evolution'):
+        if order.get(r['version_group_id'], 99) > last: continue
+        for f in ('trigger_item_id', 'held_item_id'):
+            if r[f]: evo.add(name.get(r[f]))
+    for n in sorted(x for x in evo if x): add(n, 'evolution')
+    for n in [it['name'] for it in ITEMS] + HELD_EXTRA: add(n, 'held')
+    for n in KEY_ITEMS: add(n, 'key')
+    return out
+
+
+# ---------------------------------------------------------------- fetching
+def fetch(title, cache=None):
+    """The wikitext of a page (following redirects), from the cache directory when it has it."""
+    path = cache and os.path.join(cache, re.sub(r'[^\w.-]', '_', title) + '.json')
+    if path and os.path.exists(path):
+        with open(path, encoding='utf-8') as f: return json.load(f)['parse']['wikitext']['*']
+    url = API + '?' + urllib.parse.urlencode({'action': 'parse', 'page': title, 'prop': 'wikitext', 'format': 'json', 'redirects': 1})
+    for attempt in range(3):
+        try:
+            time.sleep(1)
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT}), timeout=60) as r:
+                body = r.read().decode('utf-8')
+            break
+        except Exception:
+            if attempt == 2: raise
+            time.sleep(5)
+    data = json.loads(body)
+    if 'parse' not in data: return ''
+    if path:
+        os.makedirs(cache, exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f: f.write(body)
+    return data['parse']['wikitext']['*']
+
+
+def main():
+    from games import GAMES
+    vgs = {r['identifier']: r for r in _csv('version_groups')}
+    gen = {g['key']: int(vgs[g['vg']]['generation_id']) for g in GAMES}
+    cache = sys.argv[sys.argv.index('--cache') + 1] if '--cache' in sys.argv else None
+    items, empty = {}, []
+    todo = item_list()
+    for i, (name, kind, pages) in enumerate(todo):
+        games = {}
+        for page in pages:
+            for g, p in parse_page(fetch(page, cache)).items():
+                if g in gen: games.setdefault(g, []).extend(p)
+        if not games: empty.append(name)
+        items[name] = {'kind': kind, 'since': min((gen[g] for g in games), default=0), 'games': games}
+        print('%3d/%d %-16s %2d games' % (i + 1, len(todo), name, len(games)), file=sys.stderr)
+    out = {'source': 'Bulbapedia (bulbapedia.bulbagarden.net), CC BY-NC-SA 2.5; fetched by src/fetch_items.py',
+           'fetched': time.strftime('%Y-%m-%d'), 'items': items}
+    with open(os.path.join(SRC, 'item_places.json'), 'w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    print('pages: %d, with no rows for the app\'s games: %d %s' % (len(todo), len(empty), empty), file=sys.stderr)
+    print('parts left out: %s' % dict(DROPS.most_common()), file=sys.stderr)
+
+
+if __name__ == '__main__':
+    main()

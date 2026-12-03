@@ -5,7 +5,7 @@ import os, sys, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.dont_write_bytecode = True
-from fetch_items import clean, games_of, split_places, only_games, parse_page  # noqa: E402
+from fetch_items import clean, games_of, split_places, only_games, parse_page, item_list  # noqa: E402
 
 FIX = os.path.join(ROOT, 'tests', 'fixtures', 'items')
 FIXTURES = sorted(f[:-3] for f in os.listdir(FIX) if f.endswith('.wt'))
@@ -25,6 +25,11 @@ class Reader(unittest.TestCase):
         self.assertEqual(clean("Held by {{wild|Snorlax|g=2}}"), "Held by wild Snorlax")
         self.assertEqual(clean("[[Celadon City]] Restaurant"), "Celadon City Restaurant")
         self.assertEqual(clean("{{tt|*|No longer in service}}"), "")
+        self.assertEqual(clean("{{ci|Vermilion}}"), "Vermilion City")
+        self.assertEqual(clean("{{kal|Victory Road}}"), "Victory Road")
+        self.assertEqual(clean("{{FB|Kanto|Power Plant}}"), "Power Plant")
+        self.assertEqual(clean("in {{game|FireRed and LeafGreen|s}}"), "in FireRed and LeafGreen")
+        self.assertEqual(clean("{{Watt|3,000}}"), "3,000 W")
         self.assertIsNone(clean("{{unknowntemplate|x}} Cave"))
         self.assertIsNone(clean("Trainer Hill (Japan-only e-Reader)"))
         self.assertIsNone(clean("Transfer from {{pkmn|Dream Radar}}"))
@@ -69,6 +74,19 @@ class Reader(unittest.TestCase):
             for places in parse_page(fixture(name)).values():
                 for p in places:
                     self.assertFalse(any(m in p[0] + p[2] for m in ("{{", "}}", "[[", "]]", "<", "''")), (name, p))
+
+    def test_item_list(self):
+        names = {n: k for n, k, _ in item_list()}
+        self.assertEqual(names["TM78"], "tm")
+        self.assertEqual(names["HM03"], "hm")
+        self.assertNotIn("TR01", names)
+        for n in ("Moon Stone", "Up-Grade", "King's Rock"): self.assertEqual(names[n], "evolution", n)
+        for n in ("Leftovers", "Life Orb"): self.assertEqual(names[n], "held", n)
+        for n in ("Bicycle", "Super Rod", "Dynamax Band"): self.assertEqual(names[n], "key", n)
+        self.assertTrue(200 <= len(names) <= 300, len(names))
+        pages = {n: p for n, _, p in item_list()}
+        self.assertEqual(pages["Black Belt"], ["Black Belt (item)"])
+        self.assertEqual(pages["Card Key"], ["Card Key (Kanto)", "Card Key (Johto)"])
 
 
 if __name__ == '__main__':
