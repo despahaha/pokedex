@@ -52,6 +52,21 @@ test('held items follow the generation', () => {
 });
 
 let Advise = null;
+let I18n;
+try { I18n = require('../src/i18n.js'); } catch (e) { I18n = new Proxy({}, { get: () => { throw new Error('src/i18n.js missing'); } }); }
+test('lang: first language from the phone, then the stored choice; both word lists have the same keys', () => {
+  assert.strictEqual(I18n.init({}, 'vi-VN').lang, 'vi');
+  assert.strictEqual(I18n.init({}, 'en-US').lang, 'en');
+  assert.strictEqual(I18n.init({ lang: 'en' }, 'vi-VN').lang, 'en');
+  assert.strictEqual(I18n.init({ lang: 'xx' }, 'fr').lang, 'en');
+  const holes = k => (String(k).match(/\{\w+\}/g) || []).sort().join();
+  for (const [a, b] of [[I18n.EN, I18n.VI], [I18n.VI, I18n.EN]])
+    for (const k of Object.keys(a)) { assert.ok(k in b, k + ' in both'); assert.strictEqual(holes(a[k]), holes(b[k]), k + ' placeholders'); }
+  I18n.init({ lang: 'vi' }, 'en');
+  assert.strictEqual(I18n.t('tab.places'), 'Nơi bắt');
+  I18n.init({ lang: 'en' }, 'en');
+  assert.strictEqual(I18n.t('tab.places'), 'Places');
+});
 let Vi;
 try { Vi = require('../src/assistant/vi.js'); } catch (e) { Vi = new Proxy({}, { get: () => { throw new Error('src/assistant/vi.js missing'); } }); }
 test('vi: Vietnamese type names, stat words and evolution methods', () => {

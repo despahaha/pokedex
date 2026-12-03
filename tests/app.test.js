@@ -16,8 +16,11 @@ const test = (name, fn) => tests.push([name, fn]);
 
 /* Opens the app as someone already playing White, unless `fresh` (a first visit) or `storage` (what an earlier
    version of the app left on the device) is given. */
-async function open(browser, { fresh = false, storage = null, ...opts } = {}) {
+/* the language each test runs in: the runner sets it from the test's name (Ask tests were written in Vietnamese) */
+let TEST_LANG = 'en';
+async function open(browser, { fresh = false, storage = null, lang = TEST_LANG, ...opts } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, ...opts });
+  if (lang) await ctx.addInitScript(l => { if (!localStorage.getItem('lang')) localStorage.setItem('lang', l); }, lang);
   if (storage) await ctx.addInitScript(items => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(items)) localStorage.setItem(k, v); } }, storage);
   else if (!fresh) await ctx.addInitScript(() => { if (!localStorage.getItem('game')) localStorage.setItem('game', 'white'); });
   const page = await ctx.newPage();
@@ -482,6 +485,25 @@ test('Ask: a move screen from another game says the moves don\'t match', async b
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
+test('lang: Options switches to Tiếng Việt at once and for good; a Vietnamese phone starts in Vietnamese', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#open-more');
+  await page.locator('#view-more [data-lang="vi"]').click();
+  await page.waitForFunction(() => document.documentElement.lang === 'vi');
+  assert.strictEqual(await page.locator('#view-more h2').first().textContent(), '▶Ngôn ngữ');
+  assert.deepStrictEqual(await page.locator('.tabs [role="tab"]').evaluateAll(b => b.map(x => x.firstChild.textContent.trim())), ['Dex', 'Hệ', 'Nơi bắt', 'Boss', 'Đội', 'Hỏi']);
+  assert.strictEqual(await page.getAttribute('#view-more [data-lang="vi"]', 'aria-pressed'), 'true');
+  await page.reload(); await page.waitForSelector('#view-more h2');
+  assert.strictEqual(await page.locator('#tab-types').textContent(), 'Hệ');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+  const two = await open(browser, { lang: null, locale: 'vi-VN' });
+  assert.strictEqual(await two.page.locator('#tab-places').textContent(), 'Nơi bắt');
+  await two.ctx.close();
+  const three = await open(browser, { lang: null, locale: 'en-US' });
+  assert.strictEqual(await three.page.locator('#tab-places').textContent(), 'Places');
+  await three.ctx.close();
+});
 const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
 test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {
   const { ctx, page } = await open(browser);
@@ -926,6 +948,7 @@ test('review: "help" offers the kinds of question', async browser => {
   let failed = 0;
   for (const [name, fn] of tests) {
     if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) continue;   // ONLY=<regex> runs the tests whose name matches
+    TEST_LANG = /^(Ask|review|vi:|tidy|photo|paste|final review)/.test(name) ? 'vi' : 'en';
     try {
       await Promise.race([fn(browser), new Promise((_, no) => setTimeout(() => no(new Error('timed out after 30s')), 30000))]);
       console.log('PASS  ' + name);

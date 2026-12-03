@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <div class="lens"></div>
-    <button class="gamebtn" id="game-btn" aria-label="Change game"><span id="game-label"><span class="glabel plain"><b>POKéDEX</b></span></span><span class="gcaret" aria-hidden="true">▾</span></button>
-    <button class="topbtn" id="open-more" aria-pressed="false">Options</button>
+    <button class="gamebtn" id="game-btn" aria-label="Change game" data-i18n-attr="aria-label:top.change"><span id="game-label"><span class="glabel plain"><b>POKéDEX</b></span></span><span class="gcaret" aria-hidden="true">▾</span></button>
+    <button class="topbtn" id="open-more" aria-pressed="false" data-i18n="top.options">Options</button>
   </div>
 </header>
 
@@ -67,26 +67,27 @@
     <div class="results" id="results" hidden></div>
     <div class="searchbar">
       <span class="mag" aria-hidden="true"></span>
-      <input id="q" type="search" placeholder="Search name, number, type, “lv 17”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search Pokémon by name, number, type, ability or evolution level">
-      <button id="q-clear" aria-label="Clear search" hidden>✕</button>
+      <input id="q" type="search" placeholder="Search name, number, type, “lv 17”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search Pokémon by name, number, type, ability or evolution level" data-i18n-attr="placeholder:search.ph;aria-label:search.label">
+      <button id="q-clear" aria-label="Clear search" data-i18n-attr="aria-label:search.clear" hidden>✕</button>
     </div>
     <div class="composer" id="composer">
-      <label class="plus" id="ask-plus" aria-label="Thêm ảnh màn hình game">+<input type="file" accept="image/*" id="ask-file"></label>
-      <input id="ask-text" type="text" placeholder="Hỏi về chiêu, item hay đội hình…" autocomplete="off" enterkeyhint="send" aria-label="Đặt câu hỏi">
-      <button id="ask-send" aria-label="Gửi">↑</button>
+      <label class="plus" id="ask-plus" aria-label="Add a photo of the game screen" data-i18n-attr="aria-label:ask.photo">+<input type="file" accept="image/*" id="ask-file"></label>
+      <input id="ask-text" type="text" placeholder="Ask about a move, item or team…" autocomplete="off" enterkeyhint="send" aria-label="Ask a question" data-i18n-attr="placeholder:ask.ph;aria-label:ask.label">
+      <button id="ask-send" aria-label="Send" data-i18n-attr="aria-label:ask.send">↑</button>
     </div>
-    <nav class="tabs" aria-label="Sections" role="tablist">
-      <button id="tab-dex" role="tab" aria-selected="true">Dex</button>
-      <button id="tab-types" role="tab" aria-selected="false">Types</button>
-      <button id="tab-places" role="tab" aria-selected="false">Places</button>
-      <button id="tab-bosses" role="tab" aria-selected="false">Bosses</button>
-      <button id="tab-team" role="tab" aria-selected="false">Team<span class="n" id="team-n">0</span></button>
-      <button id="tab-ask" role="tab" aria-selected="false">Ask</button>
+    <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:tabs.label" role="tablist">
+      <button id="tab-dex" role="tab" aria-selected="true" data-i18n="tab.dex">Dex</button>
+      <button id="tab-types" role="tab" aria-selected="false" data-i18n="tab.types">Types</button>
+      <button id="tab-places" role="tab" aria-selected="false" data-i18n="tab.places">Places</button>
+      <button id="tab-bosses" role="tab" aria-selected="false" data-i18n="tab.bosses">Bosses</button>
+      <button id="tab-team" role="tab" aria-selected="false"><span data-i18n="tab.team">Team</span><span class="n" id="team-n">0</span></button>
+      <button id="tab-ask" role="tab" aria-selected="false" data-i18n="tab.ask">Ask</button>
     </nav>
   </div>
 </div>
 
 <script>
+/*I18N*/
 /* Every supported game, oldest first, and (claude.ai copy only) one game's data built into the page. */
 const GAMES = /*GAMES*/;
 const INLINE = /*INLINE*/;
@@ -446,6 +447,8 @@ let optMsg = '';
 function renderMore() {
   const un = M.filter(m => m.u !== undefined), cu = un.filter(m => caught.has(m.i)).length;
   $('view-more').innerHTML = `
+    <section class="box"><h2><span class="ico">▶</span>${t('opt.lang')}</h2>
+      <div class="sizes">${[['en', 'English'], ['vi', 'Tiếng Việt']].map(([k, n]) => `<button class="btn flat" data-lang="${k}" aria-pressed="${I18n.lang === k}">${n}</button>`).join('')}</div></section>
     <section class="box"><h2><span class="ico">▶</span>Progress</h2>
       <div>${esc(DATA.region)} Pokédex · ${cu} of ${un.length} caught</div><div class="meter"><i style="width:${cu / un.length * 100}%"></i></div>
       <div>All Pokémon · ${caught.size} of ${M.length} caught</div><div class="meter" style="margin-bottom:0"><i style="width:${caught.size / M.length * 100}%"></i></div></section>
@@ -568,7 +571,7 @@ function setGame(data) {
   store('game', data.key);
   const g = gameOf(data.key);
   $('game-label').innerHTML = label(g, 'small');
-  $('game-btn').setAttribute('aria-label', `Playing ${g.n}. Change game`);
+  setGameLabels();
   $('dex-unova').textContent = data.region;
   $('dex-nat').textContent = `All ${M.length}`;
   $('chart-title').textContent = `${g.genName.replace('Generation', 'Gen')} type chart`;
@@ -577,6 +580,10 @@ function setGame(data) {
   document.title = `Pokédex · ${g.n}`;
   document.body.classList.toggle('smooth', !!data.smooth);
   renderMatrix(); syncFilters();
+}
+/* texts about the game being played, redrawn when the language changes */
+function setGameLabels() {
+  $('game-btn').setAttribute('aria-label', t('top.playing', { game: gameOf(DATA.key).n }));
 }
 async function chooseGame(key) {
   if (DATA && DATA.key === key) return go('');
@@ -735,6 +742,8 @@ $('view-detail').addEventListener('click', e => {
   }
 });
 $('view-more').addEventListener('click', e => {
+  const lb = e.target.closest('[data-lang]');
+  if (lb) return I18n.set(lb.dataset.lang);
   const z = e.target.closest('[data-zoom]');
   if (z) { zoom = +z.dataset.zoom; store('zoom', String(zoom)); applyZoom(); return renderMore(); }
   const copyOut = (text, what) => {
@@ -769,6 +778,8 @@ $('def-pick').onclick = e => {
   renderTypes();
 };
 window.addEventListener('hashchange', route);
+/* a new language: redraw what is on screen (old Ask cards keep the language they were written in) */
+window.addEventListener('langchange', () => { if (DATA) { syncFilters(); setGameLabels(); } route(); });
 (async () => {
   migrate();
   applyZoom();
