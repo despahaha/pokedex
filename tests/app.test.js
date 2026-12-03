@@ -689,6 +689,7 @@ test('desktop: list left, Pokémon right, sidebar tabs', async browser => {
   assert.ok(Math.abs(await page.$eval('#view-list', e => e.scrollTop) - before) < 5, 'list keeps its place');
   assert.strictEqual(await page.locator('#list .row.sel').getAttribute('data-id'), '611');
   assert.strictEqual(await page.isVisible('#back'), false);
+  assert.ok((await box(page, '#view-detail .jump')).h >= 30, 'the jump chips keep their height in a pane');
   await page.click('#tab-team');
   await page.waitForSelector('#view-team:not([hidden]) .row');
   await page.click('#view-team .row[data-id="561"]');

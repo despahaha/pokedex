@@ -371,6 +371,7 @@ html[lang="vi"] .mult, html[lang="vi"] .mv .lv { font-family: "VT323", monospace
   body > .wrap > main { height: calc(var(--vh) - var(--topbar)); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 28px; grid-row: 1; }
   body:not(.two) > .wrap > main { grid-column: 1 / -1; width: 100%; max-width: 760px; justify-self: center; }
   body.two > .wrap > main { grid-column: 1; }
+  body > .wrap > main > * { flex-shrink: 0; }   /* a pane has a fixed height: its parts keep theirs and the pane scrolls */
   body.two > .wrap > #view-detail { grid-column: 2; }
   body.two #view-detail > .dnav { display: none; }
   body.asking #view-ask { padding-bottom: 96px; }
