@@ -4,6 +4,9 @@ const Words = {
   /* words that point to each kind of question, with a weight (English and Vietnamese, accents removed). The kind with
      the highest total wins; understand.js adds weight for the names it found. */
   kinds: {
+    // "đem"/"mang" alone are left out: they fold to "dem" (night) and "mang" (network)
+    transfer: [['transfer', 4], ['bring', 3], ['move over', 3], ['from another game', 5], ['another game', 3], ['other game', 3],
+      ['trade from', 3], ['chuyen', 3], ['tu game khac', 5], ['game khac', 3], ['qua game', 3], ['sang game', 3], ['trao doi', 1]],
     team_rate: [['rate', 2], ['rating', 2], ['review', 2], ['danh gia', 3], ['cham', 2], ['how good is my team', 3], ['is my team good', 3],
       ['look through my team', 2], ['look thourgh my team', 2], ['my team', 1], ['doi hinh', 1]],
     team_fit: [['swap', 3], ['replace', 2], ['switch', 2], ['add', 2], ['put', 2], ['fit', 3], ['fits', 3], ['6th', 3], ['sixth', 3], ['slot', 2],
@@ -55,6 +58,23 @@ const Words = {
     'good', 'best', 'worth', 'using', 'keep', 'more', 'most', 'here', 'help', 'them', 'then', 'than', 'does', 'beat', 'need', 'ready', 'find',
     'give', 'nen', 'khong', 'doi', 'hinh', 'cua', 'toi', 'con', 'nao', 'hiem', 'with', 'into', 'your', 'have', 'from', 'they', 'thing'],
   /* words before a boss's name that show it is the boss being asked about (for names that are also English words, like Will) */
+  /* game names as typed (folded) → game key; long ones are names on their own, short ones (everyday words like Red,
+     Moon or X) count only after a word that points at a game */
+  games: {
+    long: [['heartgold', 'heartgold'], ['heart gold', 'heartgold'], ['soulsilver', 'soulsilver'], ['soul silver', 'soulsilver'],
+      ['firered', 'firered'], ['fire red', 'firered'], ['leafgreen', 'leafgreen'], ['leaf green', 'leafgreen'],
+      ['black 2', 'black-2'], ['white 2', 'white-2'], ['omega ruby', 'omega-ruby'], ['alpha sapphire', 'alpha-sapphire'],
+      ['ultra sun', 'ultra-sun'], ['ultra moon', 'ultra-moon'], ['lets go pikachu', 'lets-go-pikachu'], ['let s go pikachu', 'lets-go-pikachu'],
+      ['lets go eevee', 'lets-go-eevee'], ['let s go eevee', 'lets-go-eevee']],
+    short: [['red', 'red'], ['blue', 'blue'], ['yellow', 'yellow'], ['gold', 'gold'], ['silver', 'silver'], ['crystal', 'crystal'],
+      ['ruby', 'ruby'], ['sapphire', 'sapphire'], ['emerald', 'emerald'], ['diamond', 'diamond'], ['pearl', 'pearl'], ['platinum', 'platinum'],
+      ['black', 'black'], ['white', 'white'], ['x', 'x'], ['y', 'y'], ['sun', 'sun'], ['moon', 'moon'], ['sword', 'sword'], ['shield', 'shield'],
+      ['hg', 'heartgold'], ['ss', 'soulsilver'], ['frlg', 'firered'], ['fr', 'firered'], ['lg', 'leafgreen'], ['b2', 'black-2'], ['w2', 'white-2']],
+    from: ['from', 'tu', 'ben', 'o'],
+    to: ['to', 'into', 'sang', 'qua', 'vao'],
+    // may stand between the pointing word and the name: "từ bản HeartGold", "from Pokémon FireRed"
+    filler: ['game', 'ban', 'pokemon', 'the'],
+  },
   beat: ['beat', 'vs', 'against', 'fight', 'defeat', 'battle', 'danh', 'dap', 'ha', 'gap'],
   team: ['my team', 'team', 'party', 'squad', 'doi hinh', 'doi cua toi', 'doi toi', 'doi minh', 'dan'],
 };

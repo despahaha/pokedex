@@ -838,6 +838,21 @@ test('transfer: catchable here gives the catch answer; earlier form says evolve;
   assert.match(Transfer.answer(W, load('white'), 25, {}).decision, /^Pikachu: bắt Pikachu ở HeartGold .*Poké Transfer sang White$/);
 });
 
+test('understand: transfer questions and game names', () => {
+  const W = load('white'), F = load('firered');
+  const p = Understand.parse(W, 'đem Pikachu từ HeartGold sang White được không');
+  assert.deepStrictEqual([p.kind, p.mon, p.from, p.dest], ['transfer', 25, 'heartgold', null]);
+  const q = Understand.parse(W, 'dem pikachu tu heartgold sang white duoc khong');
+  assert.deepStrictEqual([q.kind, q.from], ['transfer', 'heartgold']);
+  assert.strictEqual(Understand.parse(W, 'can I bring Pikachu from another game').kind, 'transfer');
+  assert.strictEqual(Understand.parse(W, 'đem Pikachu từ game khác sang được không').kind, 'transfer');
+  assert.strictEqual(Understand.parse(F, 'bring Pikachu into White').dest, 'white');
+  assert.strictEqual(Understand.parse(W, 'Pikachu from Fire Red').from, 'firered');
+  for (const s of ['where is the Moon Stone', 'should Snivy hold a Black Belt', 'how do I beat Red', 'is X-Scissor good on Scyther', 'Eevee tiến hoá ban đêm'])
+    assert.strictEqual(Understand.parse(W, s).from, null, s);
+  assert.notStrictEqual(Understand.parse(W, 'Eevee tiến hoá ban đêm thành gì').kind, 'transfer');
+});
+
 let failed = 0;
 (async () => {
   for (const [name, fn] of tests) {
