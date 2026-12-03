@@ -20,7 +20,7 @@ const Transfer = (() => {
     ['g1', 'g2', 'capsule'], ['g2', 'g1', 'capsule'], ['frlg', 'rse', 'trade3'], ['rse', 'frlg', 'trade3'],
     ['rse', 'g4', 'palpark'], ['frlg', 'g4', 'palpark'], ['g4', 'g5', 'poketransfer'],
     ['g5', 'g6', 'transporter'], ['g5', 'g7', 'transporter'], ['g6', 'g7', 'bank'],
-    ['g5', 'swsh', 'bankhome'], ['g6', 'swsh', 'bankhome'], ['g7', 'swsh', 'bankhome'], ['lg', 'swsh', 'home'],
+    ['g5', 'swsh', 'transporterhome'], ['g6', 'swsh', 'bankhome'], ['g7', 'swsh', 'bankhome'], ['lg', 'swsh', 'home'],
   ];
   /* the link that moves a Pokémon from game a to game b in one hop, or null */
   function link(a, b) {
@@ -69,7 +69,7 @@ const Transfer = (() => {
         if (!row) continue;
         const hops = path(T, src, target, id);
         if (!hops) continue;
-        const r = { src, id, lv: row[2], place: g.locs[row[0]], meth: g.meths[row[1]], hops };
+        const r = { src, id, lv: row[2], place: g.locs[row[0]], meth: g.meths[row[1]], note: row.length > 3 ? g.notes[row[3]] : '', hops };
         if (!best || rank(T, target, r) < rank(T, target, best)) best = r;
       }
       if (best) out.push(best);
@@ -78,7 +78,8 @@ const Transfer = (() => {
   }
   function rank(T, target, r) {
     const near = groupOf(r.src) === groupOf(target) ? 0 : 1 + Math.abs(T.games[r.src].gen - T.games[target].gen);
-    return r.hops.length * 1e6 + near * 1e4 + (r.lv || 0) * 10 + KEYS.indexOf(r.src) / 100;
+    // a catch with something to do first (beat Red, a cartridge in the slot) goes after a plain one at the same distance
+    return r.hops.length * 1e6 + near * 1e4 + (r.note ? 5e3 : 0) + (r.lv || 0) * 10 + KEYS.indexOf(r.src) / 100;
   }
 
   const gameName = (T, k) => T.games[k].name;
@@ -95,7 +96,8 @@ const Transfer = (() => {
     return S('tr.route', { x, y: T.names[r.id], src: gameName(T, r.src), place: at, steps });
   }
   function routeReasons(T, x, target, r) {
-    const out = r.hops.map(h => S(condKey(h.link, h.to[0])));
+    const out = r.note ? [S('tr.need', { note: Sy.words().note(r.note) })] : [];
+    out.push(...r.hops.map(h => S(condKey(h.link, h.to[0]))));
     if (T.names[r.id] !== x) out.push(S('tr.evolve', { x }));
     const askedId = +Object.keys(T.names).find(k => T.names[k] === x);
     if ((T.regional.includes(r.id) || T.regional.includes(askedId)) && (groupOf(r.src) === 'g7' || groupOf(target) === 'swsh')) out.push(S('tr.form'));
@@ -128,12 +130,13 @@ const Transfer = (() => {
     if (from && from !== target && T.games[from]) {
       const mine = routes(T, target, ids, { from });
       if (mine.length) return { kind: 'transfer', decision: routeText(T, x, mine[0]), reasons: [...routeReasons(T, x, target, mine[0]), ...(here ? [S('tr.hereToo', { x, game })] : [])] };
-      const fg = T.games[from], src = gameName(T, from);
-      const why = !ids.some(i => fg.w[i]) ? S('tr.notThere', { x, src })
-        : fg.gen <= 2 && tg.gen >= 3 ? S('tr.whyOld') : S('tr.whyDown');
-      const reasons = here ? [why, S('tr.hereToo', { x, game })] : [why];
+      const fg = T.games[from], src = gameName(T, from), missing = !ids.some(i => fg.w[i]);
+      // the game can't have it, or the game can't send to this one: say the one that is true
+      const decision = missing ? S('tr.notThereHead', { x, src }) : S('tr.fromCant', { src, game });
+      const reasons = missing ? [] : [fg.gen <= 2 && tg.gen >= 3 ? S('tr.whyOld') : S('tr.whyDown')];
+      if (here) reasons.push(S('tr.hereToo', { x, game }));
       if (all.length) reasons.push(S('tr.instead', { route: routeText(T, x, all[0]) }));
-      return { kind: 'transfer', decision: S('tr.fromCant', { src, game }), reasons };
+      return { kind: 'transfer', decision, reasons };
     }
     if (!all.length) {
       if (groupOf(target) === 'lg' && (id <= 151 || id === 808 || id === 809)) return { kind: 'transfer', decision: S('tr.lgGo', { x }), reasons: [] };

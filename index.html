@@ -1083,7 +1083,7 @@ const t = I18n.t;
 /* Every supported game, oldest first, and (claude.ai copy only) one game's data built into the page. */
 const GAMES = [{"k":"red","n":"Red","gen":1,"genName":"Generation I","region":"Kanto","file":"red-b6f1f30be6.json","bg":"#d8312a","fg":"#ffffff","ol":"#5a0a06","count":151},{"k":"blue","n":"Blue","gen":1,"genName":"Generation I","region":"Kanto","file":"blue-18fa60438c.json","bg":"#2f5fc4","fg":"#ffffff","ol":"#0b1f52","count":151},{"k":"yellow","n":"Yellow","gen":1,"genName":"Generation I","region":"Kanto","file":"yellow-ba60c97a0b.json","bg":"#f8d030","fg":"#1d1a10","ol":"#ffffff","count":151},{"k":"gold","n":"Gold","gen":2,"genName":"Generation II","region":"Johto","file":"gold-cf3708f26d.json","bg":"#c99a2e","fg":"#fff6d6","ol":"#4a3300","count":251},{"k":"silver","n":"Silver","gen":2,"genName":"Generation II","region":"Johto","file":"silver-3b837b90de.json","bg":"#c5cbd6","fg":"#1c2230","ol":"#ffffff","count":251},{"k":"crystal","n":"Crystal","gen":2,"genName":"Generation II","region":"Johto","file":"crystal-e6206b1b7a.json","bg":"#6fcbe0","fg":"#0d2a3a","ol":"#ffffff","count":251},{"k":"ruby","n":"Ruby","gen":3,"genName":"Generation III","region":"Hoenn","file":"ruby-b4550f7e69.json","bg":"#b5122e","fg":"#ffffff","ol":"#3f0410","count":386},{"k":"sapphire","n":"Sapphire","gen":3,"genName":"Generation III","region":"Hoenn","file":"sapphire-5e7a5e1146.json","bg":"#1f4fb3","fg":"#ffffff","ol":"#081a45","count":386},{"k":"emerald","n":"Emerald","gen":3,"genName":"Generation III","region":"Hoenn","file":"emerald-de91e88d37.json","bg":"#13a05a","fg":"#ffffff","ol":"#043a1e","count":386},{"k":"firered","n":"FireRed","gen":3,"genName":"Generation III","region":"Kanto","file":"firered-8e876d5172.json","bg":"#f06a1f","fg":"#fff3c4","ol":"#6e1b00","count":386},{"k":"leafgreen","n":"LeafGreen","gen":3,"genName":"Generation III","region":"Kanto","file":"leafgreen-55ee1e4370.json","bg":"#5bb83a","fg":"#ffffff","ol":"#1d4a0c","count":386},{"k":"diamond","n":"Diamond","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"diamond-ff8eef2dea.json","bg":"#a9cdea","fg":"#10294a","ol":"#ffffff","count":493},{"k":"pearl","n":"Pearl","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"pearl-b5bb4ddf01.json","bg":"#efc0d2","fg":"#4a1530","ol":"#ffffff","count":493},{"k":"platinum","n":"Platinum","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"platinum-33813a17fd.json","bg":"#8d93a3","fg":"#ffffff","ol":"#262a35","count":493},{"k":"heartgold","n":"HeartGold","gen":4,"genName":"Generation IV","region":"Johto","file":"heartgold-c10626ae3c.json","bg":"#d7a21e","fg":"#fff6d6","ol":"#4a3300","count":493},{"k":"soulsilver","n":"SoulSilver","gen":4,"genName":"Generation IV","region":"Johto","file":"soulsilver-20c06419b8.json","bg":"#b9c3d0","fg":"#18202e","ol":"#ffffff","count":493},{"k":"black","n":"Black","gen":5,"genName":"Generation V","region":"Unova","file":"black-76f056582a.json","bg":"#16181d","fg":"#ffffff","ol":"#000000","count":649},{"k":"white","n":"White","gen":5,"genName":"Generation V","region":"Unova","file":"white-17f4e0691e.json","bg":"#f4f5f7","fg":"#111318","ol":"#ffffff","count":649},{"k":"black-2","n":"Black 2","gen":5,"genName":"Generation V","region":"Unova","file":"black-2-4a91229329.json","bg":"#1b1e26","fg":"#7fc4ff","ol":"#000000","count":649},{"k":"white-2","n":"White 2","gen":5,"genName":"Generation V","region":"Unova","file":"white-2-1d6f7c8184.json","bg":"#f2f2f4","fg":"#e0452b","ol":"#ffffff","count":649},{"k":"x","n":"X","gen":6,"genName":"Generation VI","region":"Kalos","file":"x-4e3e484d95.json","bg":"#1867b5","fg":"#ffffff","ol":"#062446","count":721},{"k":"y","n":"Y","gen":6,"genName":"Generation VI","region":"Kalos","file":"y-efdb2e1a71.json","bg":"#c81e34","fg":"#ffffff","ol":"#470610","count":721},{"k":"omega-ruby","n":"Omega Ruby","gen":6,"genName":"Generation VI","region":"Hoenn","file":"omega-ruby-e7e174a6f4.json","bg":"#a40f27","fg":"#ffd9a0","ol":"#3a020c","count":721},{"k":"alpha-sapphire","n":"Alpha Sapphire","gen":6,"genName":"Generation VI","region":"Hoenn","file":"alpha-sapphire-c3cdee5824.json","bg":"#1844a6","fg":"#bfe4ff","ol":"#061642","count":721},{"k":"sun","n":"Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"sun-8054761de9.json","bg":"#f39a1c","fg":"#ffffff","ol":"#6b3500","count":802},{"k":"moon","n":"Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"moon-5fdba56064.json","bg":"#5b48b5","fg":"#ffffff","ol":"#1d1450","count":802},{"k":"ultra-sun","n":"Ultra Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-sun-74e5c071e4.json","bg":"#f2612a","fg":"#ffffff","ol":"#5e1800","count":807},{"k":"ultra-moon","n":"Ultra Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-moon-9727859ec8.json","bg":"#3346b6","fg":"#ffffff","ol":"#0c1550","count":807},{"k":"lets-go-pikachu","n":"Let’s Go, Pikachu!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-pikachu-caf54685a4.json","bg":"#f7d334","fg":"#2a1d05","ol":"#ffffff","count":153},{"k":"lets-go-eevee","n":"Let’s Go, Eevee!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-eevee-d9c087ee33.json","bg":"#b57a3e","fg":"#fff4e0","ol":"#3d2208","count":153},{"k":"sword","n":"Sword","gen":8,"genName":"Generation VIII","region":"Galar","file":"sword-08ea8ed3f6.json","bg":"#2a79d6","fg":"#ffffff","ol":"#08254d","count":664},{"k":"shield","n":"Shield","gen":8,"genName":"Generation VIII","region":"Galar","file":"shield-48b3f34105.json","bg":"#c4174a","fg":"#ffffff","ol":"#460518","count":664}];
 /* the cross-game table ("bring it from another game"): its file, or the table itself in the claude.ai copy */
-const WHERE_FILE = "data/where-e12cf5b3bb.json", WHERE_INLINE = null;
+const WHERE_FILE = "data/where-a044a9958a.json", WHERE_INLINE = null;
 const INLINE = null;
 const TYPE_COL = { Normal: '#a8a878', Fighting: '#c03028', Flying: '#a890f0', Poison: '#a040a0', Ground: '#e0c068', Rock: '#b8a038',
   Bug: '#a8b820', Ghost: '#705898', Steel: '#b8b8d0', Fire: '#f08030', Water: '#6890f0', Grass: '#78c850', Electric: '#f8d030',
@@ -1821,7 +1821,7 @@ const Say = (() => {
     "tr.n.trade": ["Trade", "Trao đổi"], "tr.n.trade3": ["Trade", "Trao đổi"], "tr.n.capsule": ["Time Capsule", "Time Capsule"],
     "tr.n.palpark": ["Pal Park", "Pal Park"], "tr.n.poketransfer": ["Poké Transfer", "Poké Transfer"],
     "tr.n.transporter": ["Poké Transporter + Bank", "Poké Transporter + Bank"], "tr.n.bank": ["Pokémon Bank", "Pokémon Bank"],
-    "tr.n.bankhome": ["Bank + HOME", "Bank + HOME"], "tr.n.home": ["Pokémon HOME", "Pokémon HOME"],
+    "tr.n.bankhome": ["Bank + HOME", "Bank + HOME"], "tr.n.transporterhome": ["Poké Transporter + Bank + HOME", "Poké Transporter + Bank + HOME"], "tr.n.home": ["Pokémon HOME", "Pokémon HOME"],
     "tr.l.trade.gb": ["Two Game Boys and a link cable.", "Hai máy Game Boy và dây nối."],
     "tr.l.trade.gba": ["Two GBAs with a link cable or wireless adapter.", "Hai máy GBA, dây nối hoặc bộ không dây."],
     "tr.l.trade.ds": ["Two DS systems.", "Hai máy DS."],
@@ -1834,6 +1834,7 @@ const Say = (() => {
     "tr.l.transporter": ["Poké Transporter and Pokémon Bank on a 3DS, only if they were downloaded before the 3DS eShop closed (March 2023); one-way.", "Poké Transporter và Pokémon Bank trên 3DS, chỉ khi đã tải trước khi eShop 3DS đóng (3/2023); chỉ một chiều."],
     "tr.l.bank": ["Pokémon Bank on a 3DS; one-way.", "Pokémon Bank trên 3DS; chỉ một chiều."],
     "tr.l.bankhome": ["Pokémon Bank, then Pokémon HOME (Premium plan for the Bank move); one-way; only Pokémon that are in Sword/Shield.", "Pokémon Bank rồi Pokémon HOME (cần gói Premium để chuyển từ Bank); chỉ một chiều; chỉ Pokémon có trong Sword/Shield."],
+    "tr.l.transporterhome": ["Poké Transporter and Pokémon Bank on a 3DS (only if they were downloaded before the 3DS eShop closed in March 2023), then Pokémon HOME (Premium plan for the Bank move); one-way; only Pokémon that are in Sword/Shield.", "Poké Transporter và Pokémon Bank trên 3DS (chỉ khi đã tải trước khi eShop 3DS đóng, 3/2023), rồi Pokémon HOME (cần gói Premium để chuyển từ Bank); chỉ một chiều; chỉ Pokémon có trong Sword/Shield."],
     "tr.l.home": ["Pokémon HOME; one-way.", "Pokémon HOME; chỉ một chiều."],
     "tr.evolve": ["Then evolve it into {x}.", "Rồi tiến hoá thành {x}."],
     "tr.form": ["It keeps the form you caught (an Alolan one stays Alolan).", "Con bắt dạng nào thì giữ dạng đó (dạng Alola vẫn là Alola)."],
@@ -1846,7 +1847,8 @@ const Say = (() => {
     "tr.fromCant": ["{src} can't send Pokémon to {game}", "{src} không gửi Pokémon sang {game} được"],
     "tr.whyOld": ["Gen 1 and 2 games can't send Pokémon to Gen 3 or later.", "Game đời 1 và 2 không gửi Pokémon lên đời 3 trở đi được."],
     "tr.whyDown": ["Pokémon can't go back to an older game.", "Pokémon không đi ngược về game cũ hơn được."],
-    "tr.notThere": ["{x} can't be caught in {src}.", "{src} không bắt được {x}."],
+    "tr.notThereHead": ["{x} can't be caught in {src}", "Trong {src} không bắt được {x}"],
+    "tr.need": ["Needs: {note}.", "Điều kiện: {note}."],
     "tr.hereToo": ["{x} can also be caught in {game} itself.", "{x} cũng bắt được ngay trong {game}."],
     "tr.instead": ["Instead: {route}.", "Thay vào đó: {route}."],
     "worth.evolves": ["{name} evolves into {form} ({how}), {stats}.", "{name} tiến hoá thành {form} ({how}), {stats}."],
@@ -2786,7 +2788,7 @@ const Transfer = (() => {
     ['g1', 'g2', 'capsule'], ['g2', 'g1', 'capsule'], ['frlg', 'rse', 'trade3'], ['rse', 'frlg', 'trade3'],
     ['rse', 'g4', 'palpark'], ['frlg', 'g4', 'palpark'], ['g4', 'g5', 'poketransfer'],
     ['g5', 'g6', 'transporter'], ['g5', 'g7', 'transporter'], ['g6', 'g7', 'bank'],
-    ['g5', 'swsh', 'bankhome'], ['g6', 'swsh', 'bankhome'], ['g7', 'swsh', 'bankhome'], ['lg', 'swsh', 'home'],
+    ['g5', 'swsh', 'transporterhome'], ['g6', 'swsh', 'bankhome'], ['g7', 'swsh', 'bankhome'], ['lg', 'swsh', 'home'],
   ];
   /* the link that moves a Pokémon from game a to game b in one hop, or null */
   function link(a, b) {
@@ -2835,7 +2837,7 @@ const Transfer = (() => {
         if (!row) continue;
         const hops = path(T, src, target, id);
         if (!hops) continue;
-        const r = { src, id, lv: row[2], place: g.locs[row[0]], meth: g.meths[row[1]], hops };
+        const r = { src, id, lv: row[2], place: g.locs[row[0]], meth: g.meths[row[1]], note: row.length > 3 ? g.notes[row[3]] : '', hops };
         if (!best || rank(T, target, r) < rank(T, target, best)) best = r;
       }
       if (best) out.push(best);
@@ -2844,7 +2846,8 @@ const Transfer = (() => {
   }
   function rank(T, target, r) {
     const near = groupOf(r.src) === groupOf(target) ? 0 : 1 + Math.abs(T.games[r.src].gen - T.games[target].gen);
-    return r.hops.length * 1e6 + near * 1e4 + (r.lv || 0) * 10 + KEYS.indexOf(r.src) / 100;
+    // a catch with something to do first (beat Red, a cartridge in the slot) goes after a plain one at the same distance
+    return r.hops.length * 1e6 + near * 1e4 + (r.note ? 5e3 : 0) + (r.lv || 0) * 10 + KEYS.indexOf(r.src) / 100;
   }
 
   const gameName = (T, k) => T.games[k].name;
@@ -2861,7 +2864,8 @@ const Transfer = (() => {
     return S('tr.route', { x, y: T.names[r.id], src: gameName(T, r.src), place: at, steps });
   }
   function routeReasons(T, x, target, r) {
-    const out = r.hops.map(h => S(condKey(h.link, h.to[0])));
+    const out = r.note ? [S('tr.need', { note: Sy.words().note(r.note) })] : [];
+    out.push(...r.hops.map(h => S(condKey(h.link, h.to[0]))));
     if (T.names[r.id] !== x) out.push(S('tr.evolve', { x }));
     const askedId = +Object.keys(T.names).find(k => T.names[k] === x);
     if ((T.regional.includes(r.id) || T.regional.includes(askedId)) && (groupOf(r.src) === 'g7' || groupOf(target) === 'swsh')) out.push(S('tr.form'));
@@ -2894,12 +2898,13 @@ const Transfer = (() => {
     if (from && from !== target && T.games[from]) {
       const mine = routes(T, target, ids, { from });
       if (mine.length) return { kind: 'transfer', decision: routeText(T, x, mine[0]), reasons: [...routeReasons(T, x, target, mine[0]), ...(here ? [S('tr.hereToo', { x, game })] : [])] };
-      const fg = T.games[from], src = gameName(T, from);
-      const why = !ids.some(i => fg.w[i]) ? S('tr.notThere', { x, src })
-        : fg.gen <= 2 && tg.gen >= 3 ? S('tr.whyOld') : S('tr.whyDown');
-      const reasons = here ? [why, S('tr.hereToo', { x, game })] : [why];
+      const fg = T.games[from], src = gameName(T, from), missing = !ids.some(i => fg.w[i]);
+      // the game can't have it, or the game can't send to this one: say the one that is true
+      const decision = missing ? S('tr.notThereHead', { x, src }) : S('tr.fromCant', { src, game });
+      const reasons = missing ? [] : [fg.gen <= 2 && tg.gen >= 3 ? S('tr.whyOld') : S('tr.whyDown')];
+      if (here) reasons.push(S('tr.hereToo', { x, game }));
       if (all.length) reasons.push(S('tr.instead', { route: routeText(T, x, all[0]) }));
-      return { kind: 'transfer', decision: S('tr.fromCant', { src, game }), reasons };
+      return { kind: 'transfer', decision, reasons };
     }
     if (!all.length) {
       if (groupOf(target) === 'lg' && (id <= 151 || id === 808 || id === 809)) return { kind: 'transfer', decision: S('tr.lgGo', { x }), reasons: [] };
@@ -3059,7 +3064,7 @@ const Words = {
   kinds: {
     // "đem"/"mang" alone are left out: they fold to "dem" (night) and "mang" (network)
     transfer: [['transfer', 4], ['bring', 3], ['move over', 3], ['from another game', 5], ['another game', 3], ['other game', 3],
-      ['trade from', 3], ['chuyen', 3], ['tu game khac', 5], ['game khac', 3], ['qua game', 3], ['sang game', 3], ['trao doi', 1]],
+      ['trade from', 3], ['chuyen', 3], ['tu game khac', 5], ['o game khac', 5], ['game khac', 3], ['qua game', 3], ['sang game', 3], ['trao doi', 1]],
     team_rate: [['rate', 2], ['rating', 2], ['review', 2], ['danh gia', 3], ['cham', 2], ['how good is my team', 3], ['is my team good', 3],
       ['look through my team', 2], ['look thourgh my team', 2], ['my team', 1], ['doi hinh', 1]],
     team_fit: [['swap', 3], ['replace', 2], ['switch', 2], ['add', 2], ['put', 2], ['fit', 3], ['fits', 3], ['6th', 3], ['sixth', 3], ['slot', 2],
@@ -3127,6 +3132,7 @@ const Words = {
     to: ['to', 'into', 'sang', 'qua', 'vao'],
     // may stand between the pointing word and the name: "từ bản HeartGold", "from Pokémon FireRed"
     filler: ['game', 'ban', 'pokemon', 'the'],
+    itemWords: ['stone', 'scissor', 'belt', 'powder', 'band', 'orb', 'flute', 'wing', 'berry', 'ball', 'shard', 'scarf', 'glasses', 'herb', 'apricorn', 'plate', 'gem', 'mail', 'ribbon'],
   },
   beat: ['beat', 'vs', 'against', 'fight', 'defeat', 'battle', 'danh', 'dap', 'ha', 'gap'],
   team: ['my team', 'team', 'party', 'squad', 'doi hinh', 'doi cua toi', 'doi toi', 'doi minh', 'dan'],
@@ -3190,13 +3196,16 @@ const Understand = (() => {
   const shortPlace = l => l.replace(/\s*\(.*\)$/, '').replace(/ (City|Town)$/, '');
 
   /* The games a question names, as { from, dest } game keys or nulls. Longer names first, so "white 2" is not "white". */
-  function gamesNamed(tokens) {
-    const G = W.games, out = { from: null, dest: null }, used = new Set();
+  function gamesNamed(tokens, taken = new Set()) {
+    // `taken`: word positions already read as a move, boss or place ("X Scissor", "Red" the boss); a name followed by an
+    // item word ("Moon Stone", "Black Belt") is the item
+    const G = W.games, out = { from: null, dest: null }, used = new Set(taken);
     const named = [...G.long.map(g => [...g, true]), ...G.short.map(g => [...g, false])].sort((a, b) => b[0].length - a[0].length);
     for (const [phrase, key, isLong] of named) {
       const words = phrase.split(' ');
       for (let i = 0; i + words.length <= tokens.length; i++) {
         if (words.some((w, j) => tokens[i + j] !== w || used.has(i + j))) continue;
+        if (G.itemWords.includes(tokens[i + words.length])) continue;
         let b = i - 1;
         while (b >= 0 && G.filler.includes(tokens[b])) b--;
         const before = b >= 0 ? tokens[b] : '';
@@ -3256,7 +3265,8 @@ const Understand = (() => {
     if (boss < 0 && gym) boss = data.bosses.findIndex(b => b[2].startsWith('Gym ' + gym[1] + ' '));
 
     // games named: a source after "from/từ", a destination after "to/sang"; the selected game is never either
-    const games = gamesNamed(tokens), other = k => k && k !== data.key ? k : null;
+    const taken = new Set(hits.filter(h => ['move', 'othermove', 'boss', 'place'].includes(h.tag)).flatMap(h => Array.from({ length: h.to - h.from }, (_, j) => h.from + j)));
+    const games = gamesNamed(tokens, taken), other = k => k && k !== data.key ? k : null;
     return {
       from: other(games.from), dest: other(games.dest), toGame: !!games.dest,
       mons, mon: mons.length ? mons[0] : null, boss,
@@ -3292,6 +3302,8 @@ const Understand = (() => {
     // a game named as where it comes from, or where it goes: about bringing it over
     if (n.from) score.transfer += 4;
     if (n.toGame) score.transfer += 3;   // "sang White", even when White is the selected game
+    if (/ game khac /.test(padded)) score.matchup -= 4;
+    if (n.move >= 0 && !n.from && !n.toGame) score.transfer -= 3;   // "chuyển Slash sang X-Scissor" changes a move   // "khác" of "game khác" is not "khắc" (matchup)
     // a set of moves asked for without naming one; "Fraxure moves" alone means the same
     if (score.moveset && n.move < 0) score.moveset += 4;
     if (n.mon != null && n.move < 0 && fold(text).split(' ').length <= 3 && /\b(moves?|chieu)\b/.test(padded)) score.moveset += 6;
@@ -3768,8 +3780,13 @@ function askAnswer(kind, p) {
 async function askText(text) {
   if (!text.trim() || ask.busy) return;
   askPush({ kind: 'you', text });
-  await loadWhere();
   const p = { ...Understand.parse(DATA, text, { lastMon: lastOf() ? lastOf().mon : null, team: [...party] }), text };
+  // only a question that may need the other games waits for their table, and never long (a bad connection)
+  if (!WHERE && (p.kind === 'transfer' || p.kind === 'catch' || p.from || p.toGame)) {
+    ask.busy = true;
+    await Promise.race([loadWhere(), new Promise(r => setTimeout(r, 3000))]);
+    ask.busy = false;
+  }
   if (p.kind !== 'other' && p.sure) return askPush(askAnswer(p.kind, p));
   // "rate it" after a photo of its moves: the moves are the likely subject
   const L = lastOf();
@@ -3897,6 +3914,7 @@ function route() {
   const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : lastList || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
   ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   document.body.classList.toggle('asking', view === 'ask');
+  if (view === 'ask' && typeof loadWhere === 'function') loadWhere();   // the other games' table, ready before the first question
   $('open-more').setAttribute('aria-pressed', view === 'more');
   document.body.classList.toggle('dock', view === 'dock');
   document.body.classList.toggle('picking', view === 'games');

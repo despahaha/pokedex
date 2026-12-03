@@ -263,8 +263,13 @@ function askAnswer(kind, p) {
 async function askText(text) {
   if (!text.trim() || ask.busy) return;
   askPush({ kind: 'you', text });
-  await loadWhere();
   const p = { ...Understand.parse(DATA, text, { lastMon: lastOf() ? lastOf().mon : null, team: [...party] }), text };
+  // only a question that may need the other games waits for their table, and never long (a bad connection)
+  if (!WHERE && (p.kind === 'transfer' || p.kind === 'catch' || p.from || p.toGame)) {
+    ask.busy = true;
+    await Promise.race([loadWhere(), new Promise(r => setTimeout(r, 3000))]);
+    ask.busy = false;
+  }
   if (p.kind !== 'other' && p.sure) return askPush(askAnswer(p.kind, p));
   // "rate it" after a photo of its moves: the moves are the likely subject
   const L = lastOf();

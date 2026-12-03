@@ -459,22 +459,33 @@ for g in GAMES:
 # each. Rows that only events opened (a ticket, a bonus disc) are left out, so the app never offers a route that
 # can't be walked.
 EVENT_PLACES = {'Faraway Island', 'Birth Island', 'Navel Rock', 'Southern Island', 'Flower Paradise', 'Newmoon Island',
-                'Hall of Origin', 'Liberty Garden'}
+                'Hall of Origin', 'Liberty Garden', 'Sinjoh Ruins'}
+# notes that mean an event, a code or a re-release the app doesn't cover
+EVENT_NOTE = re.compile(r'event|qr code|virtual console|password', re.I)
 def where_game(d):
-    rows, locs, meths = {}, [], []
+    rows, locs, meths, notes = {}, [], [], []
     for m in d['mons']:
         best = None
         for e in m.get('e', []):
             meth, place = d['meths'][e[1]], d['locs'][e[0]]
             if 'trade' in meth.lower() or re.search(r'receiving|bonus disc|event', meth, re.I) or place == '?': continue
             if 3 <= d['gen'] <= 5 and place in EVENT_PLACES: continue
-            if best is None or (e[2] or 99) < (best[2] or 99): best = e
+            note = e[6] if len(e) > 6 else ''
+            if note and EVENT_NOTE.search(str(note)): continue
+            # a row with nothing to do first beats one with a condition; then the lower level
+            key = (1 if note else 0, e[2] or 99)
+            if best is None or key < best_key: best, best_key = e, key
         if best is None: continue
         place, meth = d['locs'][best[0]], d['meths'][best[1]]
         if place not in locs: locs.append(place)
         if meth not in meths: meths.append(meth)
-        rows[str(m['i'])] = [locs.index(place), meths.index(meth), best[2] or 0]
-    return {'name': d['name'], 'gen': d['gen'], 'ids': [m['i'] for m in d['mons']], 'locs': locs, 'meths': meths, 'w': rows}
+        note = best[6] if len(best) > 6 and best[6] else ''
+        row = [locs.index(place), meths.index(meth), best[2] or 0]
+        if note:
+            if note not in notes: notes.append(note)
+            row.append(notes.index(note))
+        rows[str(m['i'])] = row
+    return {'name': d['name'], 'gen': d['gen'], 'ids': [m['i'] for m in d['mons']], 'locs': locs, 'meths': meths, 'notes': notes, 'w': rows}
 regional = sorted({int(r['species_id']) for r in rd('pokemon') if re.search(r'-(alola|galar)$', r['identifier'])})
 where = {'v': 1, 'regional': regional, 'names': {str(k): v for k, v in sorted(NAMES.items())}, 'games': {k: where_game(v[0]) for k, v in built.items()}}
 where_blob = dump(where)

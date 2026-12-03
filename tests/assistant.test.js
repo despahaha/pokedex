@@ -854,6 +854,29 @@ test('understand: transfer questions and game names', () => {
   assert.notStrictEqual(Understand.parse(W, 'Eevee tiến hoá ban đêm thành gì').kind, 'transfer');
 });
 
+test('final review: event-only rows are gone, requirements are shown, wrong source says why, gen 5 to Sword is its own link', () => inEnglish(() => {
+  const W = loadWhere();
+  const dialga = Transfer.answer(W, load('white'), 483, {});
+  assert.doesNotMatch(dialga.decision, /Sinjoh/);
+  assert.match(dialga.decision, /Spear Pillar/);
+  assert.ok(!W.games['ultra-sun'].w[801] && !W.games.crystal.w[251], 'QR-code Magearna and Virtual Console Celebi are events');
+  const bulba = Transfer.answer(W, load('diamond'), 1, {});
+  assert.match(bulba.reasons.join(' '), /Needs: Defeat Red/);
+  const p = Transfer.answer(W, load('white'), 25, { from: 'white-2' });
+  assert.match(p.decision, /Pikachu can't be caught in White 2/);
+  const s = Transfer.answer(W, load('sword'), 25, { from: 'firered' });
+  assert.match(s.decision, /Poké Transporter \+ Bank \+ HOME to Sword/);
+  assert.strictEqual(Transfer.link('white', 'sword'), 'transporterhome');
+}));
+test('final review: items, moves and bosses named after "to/sang/qua" are not games; "ở game khác" is a transfer question', () => {
+  const W = load('white'), H = load('heartgold');
+  for (const q of ['Should I switch Slash to X Scissor', 'có nên đổi sang X-Scissor không', 'chuyển Slash sang X Scissor', 'đổi qua Moon Stone'])
+    assert.deepStrictEqual([Understand.parse(W, q).dest, Understand.parse(W, q).kind === 'transfer'], [null, false], q);
+  assert.strictEqual(Understand.parse(H, 'I keep losing to Red').dest, null);
+  assert.strictEqual(Understand.parse(W, 'bắt Lucario ở game khác').kind, 'transfer');
+  assert.strictEqual(Understand.parse(W, 'Lucario o game khac').kind, 'transfer');
+});
+
 let failed = 0;
 (async () => {
   for (const [name, fn] of tests) {

@@ -1236,6 +1236,19 @@ test('Ask: another destination offers the switch; Lucario in FireRed says why; n
   await ctx.close();
 });
 
+test('Ask: a slow table never holds up other questions; a transfer question waits at most a few seconds', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await page.evaluate(() => { WHERE = null; WHERE_LOAD = null; window.fetch = () => new Promise(() => {}); });
+  const t0 = Date.now();
+  await typed(page, 'đội mình đánh boss kế tiếp được không');
+  assert.ok(Date.now() - t0 < 1500, 'a boss question does not wait for the table');
+  const t1 = Date.now();
+  await typed(page, 'chuyển Pikachu từ game khác');
+  assert.ok(Date.now() - t1 < 6000);
+  assert.match(await lastCard(page).textContent(), /kết nối mạng/);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

@@ -6,7 +6,7 @@ const Words = {
   kinds: {
     // "đem"/"mang" alone are left out: they fold to "dem" (night) and "mang" (network)
     transfer: [['transfer', 4], ['bring', 3], ['move over', 3], ['from another game', 5], ['another game', 3], ['other game', 3],
-      ['trade from', 3], ['chuyen', 3], ['tu game khac', 5], ['game khac', 3], ['qua game', 3], ['sang game', 3], ['trao doi', 1]],
+      ['trade from', 3], ['chuyen', 3], ['tu game khac', 5], ['o game khac', 5], ['game khac', 3], ['qua game', 3], ['sang game', 3], ['trao doi', 1]],
     team_rate: [['rate', 2], ['rating', 2], ['review', 2], ['danh gia', 3], ['cham', 2], ['how good is my team', 3], ['is my team good', 3],
       ['look through my team', 2], ['look thourgh my team', 2], ['my team', 1], ['doi hinh', 1]],
     team_fit: [['swap', 3], ['replace', 2], ['switch', 2], ['add', 2], ['put', 2], ['fit', 3], ['fits', 3], ['6th', 3], ['sixth', 3], ['slot', 2],
@@ -74,6 +74,7 @@ const Words = {
     to: ['to', 'into', 'sang', 'qua', 'vao'],
     // may stand between the pointing word and the name: "từ bản HeartGold", "from Pokémon FireRed"
     filler: ['game', 'ban', 'pokemon', 'the'],
+    itemWords: ['stone', 'scissor', 'belt', 'powder', 'band', 'orb', 'flute', 'wing', 'berry', 'ball', 'shard', 'scarf', 'glasses', 'herb', 'apricorn', 'plate', 'gem', 'mail', 'ribbon'],
   },
   beat: ['beat', 'vs', 'against', 'fight', 'defeat', 'battle', 'danh', 'dap', 'ha', 'gap'],
   team: ['my team', 'team', 'party', 'squad', 'doi hinh', 'doi cua toi', 'doi toi', 'doi minh', 'dan'],
