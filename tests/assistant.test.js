@@ -13,6 +13,13 @@ function load(key) {
   if (!file) throw new Error('no built data for ' + key);
   return (cache[key] = JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8')));
 }
+/* the cross-game table: data/where-<hash>.json */
+function loadWhere() {
+  if (cache.where) return cache.where;
+  const file = fs.readdirSync(DATA_DIR).find(f => /^where-[0-9a-f]{10}\.json$/.test(f));
+  if (!file) throw new Error('no built where table');
+  return (cache.where = JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8')));
+}
 /* index of a move in a game's move list, by its English name */
 function mv(data, name) {
   const i = data.moves.findIndex(m => m[0] === name);
@@ -23,6 +30,17 @@ function mv(data, name) {
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
+test('where table: species per game, easiest normal encounter, no event-only rows', () => {
+  const T = loadWhere(), G = T.games;
+  assert.strictEqual(Object.keys(G).length, 32);
+  assert.ok(G.white.ids.includes(25) && !G.white.w[25], 'Pikachu exists in White but has no encounter there');
+  const hg = G.heartgold.w[25];
+  assert.deepStrictEqual([G.heartgold.locs[hg[0]], G.heartgold.meths[hg[1]], hg[2]], ['Viridian Forest', 'Tall grass / cave', 4]);
+  assert.ok(!G.emerald.w[151], 'Mew at Faraway Island needs an event ticket');
+  assert.ok(!G.ruby.w[385] && G.ruby.locs[G.ruby.w[25][0]] === 'Safari Zone', 'bonus-disc gifts are not routes; the wild row is');
+  assert.ok(!G.firered.ids.includes(448) && G['lets-go-pikachu'].ids.length < 160);
+  assert.ok(T.regional.includes(52) && T.regional.includes(77) && !T.regional.includes(25));   // Meowth, Ponyta
+});
 test('move effects: setup, stat drops, ailments, healing, False Swipe', () => {
   const W = load('white');
   const fx = n => W.moves[mv(W, n)][6] || {};
@@ -767,6 +785,96 @@ test('review: the photo reader\'s files are kept for offline use', async () => {
     assert.ok(p, 'handled ' + url); await p;
     assert.ok(stores['pokedex-cdn-v1'] && stores['pokedex-cdn-v1'].has(url), 'cached ' + url);
   }
+});
+
+let Transfer;
+try { Transfer = require('../src/assistant/transfer.js'); } catch (e) { Transfer = new Proxy({}, { get: () => { throw new Error('src/assistant/transfer.js missing'); } }); }
+test('transfer: Pikachu into White comes from HeartGold by Poké Transfer', () => inEnglish(() => {
+  const r = Transfer.answer(loadWhere(), load('white'), 25, {});
+  assert.strictEqual(r.kind, 'transfer');
+  assert.match(r.decision, /^Pikachu: catch Pikachu in HeartGold \(Viridian Forest, Lv 4\) → Poké Transfer to White$/);
+  assert.match(r.reasons[0], /Route 15/);
+  assert.match(r.reasons.join(' '), /Also in: .*SoulSilver/);
+}));
+test('transfer: a Black exclusive into White is a trade; links are one-way where they should be', () => inEnglish(() => {
+  const r = Transfer.answer(loadWhere(), load('white'), 575, {});   // Gothorita
+  assert.match(r.decision, /in Black .*→ Trade to White/);
+  assert.strictEqual(Transfer.link('white', 'heartgold'), null);
+  assert.strictEqual(Transfer.link('red', 'firered'), null);
+  assert.strictEqual(Transfer.link('firered', 'emerald'), 'trade3');
+  assert.strictEqual(Transfer.link('lets-go-pikachu', 'sword'), 'home');
+}));
+test('transfer: from FireRed to White is Pal Park then Poké Transfer, with the cartridge condition', () => inEnglish(() => {
+  const r = Transfer.answer(loadWhere(), load('white'), 25, { from: 'firered' });
+  assert.match(r.decision, /in FireRed .*→ Pal Park to a Gen 4 game → Poké Transfer to White/);
+  assert.match(r.reasons[0], /real Gen 3 cartridge/);
+}));
+test('transfer: impossible cases say why', () => inEnglish(() => {
+  const W = loadWhere();
+  assert.match(Transfer.answer(W, load('firered'), 448, {}).decision, /Lucario can't be in FireRed: it came out in Gen 4/);
+  assert.match(Transfer.answer(W, load('red'), 152, {}).decision, /Chikorita can't be in Red/);
+  assert.match(Transfer.answer(W, load('white'), 385, {}).decision, /No normal way to bring Jirachi into White/);
+  assert.match(Transfer.answer(W, load('white'), 151, {}).decision, /No normal way to bring Mew into White/);
+  const g = Transfer.answer(W, load('firered'), 152, { from: 'gold' });
+  assert.match(g.decision, /Gold can't send Pokémon to FireRed/);
+  assert.match(g.reasons.join(' '), /Gen 1 and 2 games can't send/);
+  assert.match(g.reasons.join(' '), /Emerald/);   // the route that does work
+}));
+test('transfer: a middle game must have the species', () => {
+  const W = loadWhere();
+  assert.ok(Transfer.routes(W, 'sword', [448], {}).every(r => r.hops.every(h => h.to.every(k => W.games[k].ids.includes(448)))));
+  assert.strictEqual(Transfer.routes(W, 'lets-go-pikachu', [448], {}).length, 0);
+});
+test('transfer: catchable here gives the catch answer; earlier form says evolve; regional note; Vietnamese', () => {
+  const W = loadWhere();
+  inEnglish(() => {
+    assert.strictEqual(Transfer.answer(W, load('white'), 506, {}).kind, 'catch');   // Lillipup is wild in White
+    const raichu = Transfer.answer(W, load('white'), 26, {});   // only earlier forms come from elsewhere
+    assert.match(raichu.decision, /^Raichu: catch Pikachu in HeartGold/);
+    assert.match(raichu.reasons.join(' '), /Then evolve it into Raichu/);
+    assert.match(Transfer.answer(W, load('sword'), 52, { from: 'sun' }).reasons.join(' '), /keeps the form/);
+  });
+  Say.lang = 'vi';
+  assert.match(Transfer.answer(W, load('white'), 25, {}).decision, /^Pikachu: bắt Pikachu ở HeartGold .*Poké Transfer sang White$/);
+});
+
+test('understand: transfer questions and game names', () => {
+  const W = load('white'), F = load('firered');
+  const p = Understand.parse(W, 'đem Pikachu từ HeartGold sang White được không');
+  assert.deepStrictEqual([p.kind, p.mon, p.from, p.dest], ['transfer', 25, 'heartgold', null]);
+  const q = Understand.parse(W, 'dem pikachu tu heartgold sang white duoc khong');
+  assert.deepStrictEqual([q.kind, q.from], ['transfer', 'heartgold']);
+  assert.strictEqual(Understand.parse(W, 'can I bring Pikachu from another game').kind, 'transfer');
+  assert.strictEqual(Understand.parse(W, 'đem Pikachu từ game khác sang được không').kind, 'transfer');
+  assert.strictEqual(Understand.parse(F, 'bring Pikachu into White').dest, 'white');
+  assert.deepStrictEqual([Understand.parse(W, 'đem Pikachu sang White được không').kind, Understand.parse(W, 'đem Pikachu sang White').dest], ['transfer', null]);
+  assert.strictEqual(Understand.parse(W, 'Pikachu from Fire Red').from, 'firered');
+  for (const s of ['where is the Moon Stone', 'should Snivy hold a Black Belt', 'how do I beat Red', 'is X-Scissor good on Scyther', 'Eevee tiến hoá ban đêm'])
+    assert.strictEqual(Understand.parse(W, s).from, null, s);
+  assert.notStrictEqual(Understand.parse(W, 'Eevee tiến hoá ban đêm thành gì').kind, 'transfer');
+});
+
+test('final review: event-only rows are gone, requirements are shown, wrong source says why, gen 5 to Sword is its own link', () => inEnglish(() => {
+  const W = loadWhere();
+  const dialga = Transfer.answer(W, load('white'), 483, {});
+  assert.doesNotMatch(dialga.decision, /Sinjoh/);
+  assert.match(dialga.decision, /Spear Pillar/);
+  assert.ok(!W.games['ultra-sun'].w[801] && !W.games.crystal.w[251], 'QR-code Magearna and Virtual Console Celebi are events');
+  const bulba = Transfer.answer(W, load('diamond'), 1, {});
+  assert.match(bulba.reasons.join(' '), /Needs: Defeat Red/);
+  const p = Transfer.answer(W, load('white'), 25, { from: 'white-2' });
+  assert.match(p.decision, /Pikachu can't be caught in White 2/);
+  const s = Transfer.answer(W, load('sword'), 25, { from: 'firered' });
+  assert.match(s.decision, /Poké Transporter \+ Bank \+ HOME to Sword/);
+  assert.strictEqual(Transfer.link('white', 'sword'), 'transporterhome');
+}));
+test('final review: items, moves and bosses named after "to/sang/qua" are not games; "ở game khác" is a transfer question', () => {
+  const W = load('white'), H = load('heartgold');
+  for (const q of ['Should I switch Slash to X Scissor', 'có nên đổi sang X-Scissor không', 'chuyển Slash sang X Scissor', 'đổi qua Moon Stone'])
+    assert.deepStrictEqual([Understand.parse(W, q).dest, Understand.parse(W, q).kind === 'transfer'], [null, false], q);
+  assert.strictEqual(Understand.parse(H, 'I keep losing to Red').dest, null);
+  assert.strictEqual(Understand.parse(W, 'bắt Lucario ở game khác').kind, 'transfer');
+  assert.strictEqual(Understand.parse(W, 'Lucario o game khac').kind, 'transfer');
 });
 
 let failed = 0;

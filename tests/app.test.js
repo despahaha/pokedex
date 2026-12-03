@@ -1206,6 +1206,49 @@ test('review: "help" offers the kinds of question', async browser => {
   await ctx.close();
 });
 
+test('Ask: bringing Pikachu into White names HeartGold and Poké Transfer', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'đem Pikachu từ game khác sang được không');
+  const c = await lastCard(page).textContent();
+  assert.match(c, /HeartGold/); assert.match(c, /Poké Transfer/); assert.match(c, /Route 15/);
+  assert.match(await understood(page), /Chuyển từ game khác/);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask: where to catch Pikachu in White shows the route, not the vague line', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'bắt Pikachu ở đâu');
+  const c = await lastCard(page).textContent();
+  assert.match(c, /Poké Transfer/); assert.doesNotMatch(c, /sự kiện, quà tặng/);
+  await ctx.close();
+});
+test('Ask: another destination offers the switch; Lucario in FireRed says why; no table gives a plain sentence', async browser => {
+  const { ctx, page } = await askOpen(browser, { game: 'firered' });
+  await typed(page, 'đem Pikachu sang White');
+  assert.strictEqual(await lastCard(page).locator('[data-switch="white"]').count(), 1);
+  await typed(page, 'chuyển Lucario từ game khác');
+  assert.match(await lastCard(page).textContent(), /Lucario không thể có trong FireRed: nó ra ở đời 4/);
+  // offline before the table was ever fetched (the service worker would otherwise serve it)
+  await page.evaluate(() => { WHERE = null; WHERE_LOAD = null; window.fetch = () => Promise.reject(new TypeError('offline')); });
+  await typed(page, 'chuyển Pikachu từ game khác');
+  assert.match(await lastCard(page).textContent(), /kết nối mạng/);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+
+test('Ask: a slow table never holds up other questions; a transfer question waits at most a few seconds', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await page.evaluate(() => { WHERE = null; WHERE_LOAD = null; window.fetch = () => new Promise(() => {}); });
+  const t0 = Date.now();
+  await typed(page, 'đội mình đánh boss kế tiếp được không');
+  assert.ok(Date.now() - t0 < 1500, 'a boss question does not wait for the table');
+  const t1 = Date.now();
+  await typed(page, 'chuyển Pikachu từ game khác');
+  assert.ok(Date.now() - t1 < 6000);
+  assert.match(await lastCard(page).textContent(), /kết nối mạng/);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

@@ -54,6 +54,29 @@ const Understand = (() => {
   /* a place's short name: "Castelia City (Game Freak)" can be asked about as "castelia" */
   const shortPlace = l => l.replace(/\s*\(.*\)$/, '').replace(/ (City|Town)$/, '');
 
+  /* The games a question names, as { from, dest } game keys or nulls. Longer names first, so "white 2" is not "white". */
+  function gamesNamed(tokens, taken = new Set()) {
+    // `taken`: word positions already read as a move, boss or place ("X Scissor", "Red" the boss); a name followed by an
+    // item word ("Moon Stone", "Black Belt") is the item
+    const G = W.games, out = { from: null, dest: null }, used = new Set(taken);
+    const named = [...G.long.map(g => [...g, true]), ...G.short.map(g => [...g, false])].sort((a, b) => b[0].length - a[0].length);
+    for (const [phrase, key, isLong] of named) {
+      const words = phrase.split(' ');
+      for (let i = 0; i + words.length <= tokens.length; i++) {
+        if (words.some((w, j) => tokens[i + j] !== w || used.has(i + j))) continue;
+        if (G.itemWords.includes(tokens[i + words.length])) continue;
+        let b = i - 1;
+        while (b >= 0 && G.filler.includes(tokens[b])) b--;
+        const before = b >= 0 ? tokens[b] : '';
+        const role = G.to.includes(before) ? 'dest' : G.from.includes(before) || isLong ? 'from' : null;
+        if (!role) continue;
+        words.forEach((w, j) => used.add(i + j));
+        if (!out[role]) out[role] = key;
+      }
+    }
+    return out;
+  }
+
   function names(data, text, { lastMon = null, team = [] } = {}) {
     let folded = fold(text);
     folded = folded.replace(/\bduong (\d+)\b/g, 'route $1');            // "đường 6" = Route 6
@@ -100,7 +123,11 @@ const Understand = (() => {
     const gym = /\bgym (?:thu )?(\d)\b/.exec(folded);
     if (boss < 0 && gym) boss = data.bosses.findIndex(b => b[2].startsWith('Gym ' + gym[1] + ' '));
 
+    // games named: a source after "from/từ", a destination after "to/sang"; the selected game is never either
+    const taken = new Set(hits.filter(h => ['move', 'othermove', 'boss', 'place'].includes(h.tag)).flatMap(h => Array.from({ length: h.to - h.from }, (_, j) => h.from + j)));
+    const games = gamesNamed(tokens, taken), other = k => k && k !== data.key ? k : null;
     return {
+      from: other(games.from), dest: other(games.dest), toGame: !!games.dest,
       mons, mon: mons.length ? mons[0] : null, boss,
       move: of('move').length ? of('move')[0].idx : -1,
       type, typeLike, place: of('place').length ? of('place')[0].idx : -1, notInGame,
@@ -108,7 +135,7 @@ const Understand = (() => {
     };
   }
 
-  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info'];
+  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer'];
 
   /* The kind of question: word weights, then the names found shift them. `sure` needs a clear winner backed by
      enough evidence; otherwise `choices` are offered (or the model picks among them). */
@@ -131,6 +158,11 @@ const Understand = (() => {
     if (n.move >= 0 && /\b(what level|level may|lv may|at what)\b/.test(padded)) score.info += 5;
     if (n.move >= 0 && /\bcan \w+ learn\b/.test(padded)) score.info += 5;
     if (n.place >= 0) score.catch += 3;
+    // a game named as where it comes from, or where it goes: about bringing it over
+    if (n.from) score.transfer += 4;
+    if (n.toGame) score.transfer += 3;   // "sang White", even when White is the selected game
+    if (/ game khac /.test(padded)) score.matchup -= 4;
+    if (n.move >= 0 && !n.from && !n.toGame) score.transfer -= 3;   // "chuyển Slash sang X-Scissor" changes a move   // "khác" of "game khác" is not "khắc" (matchup)
     // a set of moves asked for without naming one; "Fraxure moves" alone means the same
     if (score.moveset && n.move < 0) score.moveset += 4;
     if (n.mon != null && n.move < 0 && fold(text).split(' ').length <= 3 && /\b(moves?|chieu)\b/.test(padded)) score.moveset += 6;
