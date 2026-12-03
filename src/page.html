@@ -10,11 +10,15 @@
   "@techstark/opencv-js": "https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.3/+esm"
 }}</script>
 
+<!-- the glass look: soft colour fields of the selected game behind everything, and (Chrome, Edge) a filter that bends
+     what is seen through the glass at its edges -->
+<div class="wall" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lg-bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".011 .028" numOctaves="2" seed="7"/><feGaussianBlur stdDeviation="2" result="soft"/><feDisplacementMap in="SourceGraphic" in2="soft" scale="20" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <header class="top">
   <div class="wrap">
     <div class="lens"></div>
     <button class="gamebtn" id="game-btn" aria-label="Change game" data-i18n-attr="aria-label:top.change"><span id="game-label"><span class="glabel plain"><b>POKéDEX</b></span></span><span class="gcaret" aria-hidden="true">▾</span></button>
-    <button class="topbtn" id="open-more" aria-pressed="false" data-i18n="top.options">Options</button>
+    <button class="topbtn gearbtn" id="open-more" aria-pressed="false" aria-label="Options" data-i18n-attr="aria-label:top.options"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26.22 14.05 L29.10 14.35 L29.10 17.65 L26.22 17.95 L25.41 20.43 L27.57 22.36 L25.62 25.04 L23.12 23.58 L21.01 25.11 L21.62 27.94 L18.47 28.97 L17.30 26.32 L14.70 26.32 L13.53 28.97 L10.38 27.94 L10.99 25.11 L8.88 23.58 L6.38 25.04 L4.43 22.36 L6.59 20.43 L5.78 17.95 L2.90 17.65 L2.90 14.35 L5.78 14.05 L6.59 11.57 L4.43 9.64 L6.38 6.96 L8.88 8.42 L10.99 6.89 L10.38 4.06 L13.53 3.03 L14.70 5.68 L17.30 5.68 L18.47 3.03 L21.62 4.06 L21.01 6.89 L23.12 8.42 L25.62 6.96 L27.57 9.64 L25.41 11.57Z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.4" fill="none" stroke="currentColor" stroke-width="2.3"/></svg></button>
   </div>
 </header>
 
@@ -593,6 +597,8 @@ function setGame(data) {
   state.type = -1; state.atk = Math.max(0, T.indexOf('Fire')); state.def = [Math.max(0, T.indexOf('Grass'))];
   store('game', data.key);
   const g = gameOf(data.key);
+  document.documentElement.style.setProperty('--g1', g.bg);   // the wallpaper's colours follow the game
+  document.documentElement.style.setProperty('--g2', g.ol);
   $('game-label').innerHTML = label(g, 'small');
   setGameLabels();
   $('dex-unova').textContent = data.region;

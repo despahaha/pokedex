@@ -712,6 +712,27 @@ test('desktop: list left, Pokémon right, sidebar tabs', async browser => {
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
+test('glass: controls are glass over the game colours; Options is a gear', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', lang: 'en' } });
+  assert.strictEqual((await page.textContent('#open-more')).trim(), '', 'no word on the Options button');
+  assert.strictEqual(await page.locator('#open-more svg').count(), 1);
+  assert.strictEqual(await page.getAttribute('#open-more', 'aria-label'), 'Options');
+  const g = await box(page, '#open-more');
+  assert.ok(g.w >= 40 && g.h >= 40, 'tap target');
+  for (const sel of ['.tabs', '.searchbar', '.top', '#open-more']) assert.ok(/blur/.test(await page.$eval(sel, e => getComputedStyle(e).backdropFilter)), sel + ' is glass');
+  assert.ok(/url\(/.test(await page.$eval('.tabs', e => getComputedStyle(e).backdropFilter)), 'Chromium bends the backdrop');
+  assert.strictEqual(await page.$eval('#list .row', e => getComputedStyle(e).backdropFilter), 'none', 'cards stay solid');
+  assert.strictEqual(await page.locator('.wall').count(), 1);
+  const g1 = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--g1').trim());
+  assert.strictEqual(await g1(), '#f4f5f7');
+  await page.click('#game-btn'); await page.click('#view-games [data-game="firered"]');
+  await page.waitForFunction(() => DATA.key === 'firered');
+  assert.strictEqual(await g1(), '#f06a1f', 'the wallpaper follows the game');
+  await page.evaluate(() => I18n.set('vi'));
+  assert.strictEqual(await page.getAttribute('#open-more', 'aria-label'), 'Tùy chọn');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
 test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {
   const { ctx, page } = await open(browser);

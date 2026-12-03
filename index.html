@@ -383,7 +383,7 @@ html[lang="vi"] .mult, html[lang="vi"] .mv .lv { font-family: "VT323", monospace
 @media (min-width: 960px) {
   :root { --side: clamp(200px, 18vw, 252px); --topbar: calc(var(--safe-t) + var(--bar-h)); --vw: calc(100vw / var(--zoom, 1)); --vh: calc(100dvh / var(--zoom, 1)); }
   .top .wrap { max-width: none; padding-inline: 20px; }
-  .bottom { top: var(--topbar); right: auto; width: var(--side); padding: 0; background: var(--bg); border-right: 1px solid var(--panel-2); will-change: auto; transform: none !important; }
+  .bottom { top: var(--topbar); right: auto; width: var(--side); padding: 0; background: transparent; border-right: 1px solid color-mix(in srgb, var(--panel-2) 60%, transparent); will-change: auto; transform: none !important; }
   .bottom > .wrap { max-width: none; height: 100%; padding: 16px 14px 18px; gap: 12px; }
   .bottom .searchbar { order: 1; flex: none; }
   .bottom .results { order: 2; max-height: 58vh; flex: none; }
@@ -411,6 +411,44 @@ html[lang="vi"] .mult, html[lang="vi"] .mv .lv { font-family: "VT323", monospace
   html[lang="vi"] .bottom .tabs button { font-size: 18px; }
 }
 
+/* Glass (the owner's choice, 2026-12-04, option B): the floating controls are glass, the content stays solid, and soft
+   colour fields of the selected game sit behind everything so the glass always has colour to catch. */
+:root { --w1: 38%; --w2: 26%; --w3: 20%; --rim: rgb(255 255 255 / .75); --tint: 74%; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --w1: 52%; --w2: 38%; --w3: 26%; --rim: rgb(255 255 255 / .38); --tint: 68%; } }
+:root[data-theme="dark"] { --w1: 52%; --w2: 38%; --w3: 26%; --rim: rgb(255 255 255 / .38); --tint: 68%; }
+html { background: var(--bg); }
+body { background: transparent; }
+.wall { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(55% 38% at 12% 16%, color-mix(in srgb, var(--g1, var(--red)) var(--w1), transparent), transparent 72%),
+    radial-gradient(50% 36% at 90% 55%, color-mix(in srgb, var(--blue) var(--w2), transparent), transparent 72%),
+    radial-gradient(55% 38% at 28% 96%, color-mix(in srgb, var(--hi) var(--w3), transparent), transparent 72%); }
+.searchbar, .tabs, .composer, .results, .gearbtn {
+  background: color-mix(in srgb, var(--panel) var(--tint), transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+  box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px color-mix(in srgb, var(--rim) 40%, transparent), var(--shadow); }
+.results { background: color-mix(in srgb, var(--panel) 86%, transparent); }
+.top, body::before { background: color-mix(in srgb, var(--red) 88%, transparent); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+.top { box-shadow: inset 0 -1px 0 rgb(255 255 255 / .22), 0 6px 20px rgb(0 0 0 / .18); }
+.bottom { background: none; }
+.gearbtn { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--red-ink); background: rgb(255 255 255 / .16); }
+.gearbtn svg { width: 26px; height: 26px; }
+.gearbtn[aria-pressed="true"] { background: var(--red-ink); color: var(--red); }
+/* Chrome and Edge can bend what is seen through the glass; Safari keeps the frosted look */
+@supports (-webkit-app-region: inherit) {
+  .searchbar, .tabs, .composer { backdrop-filter: url(#lg-bend) blur(16px) saturate(170%); }
+}
+/* "Reduce transparency" on the device, or no blur in the browser: solid surfaces as before */
+@media (prefers-reduced-transparency: reduce) {
+  .searchbar, .tabs, .composer, .results, .gearbtn, .top, body::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .searchbar, .tabs, .composer, .results { background: var(--panel); }
+  .top, body::before { background: var(--red); }
+  .wall { display: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .searchbar, .tabs, .composer, .results { background: var(--panel); }
+  .top, body::before { background: var(--red); }
+}
+
 </style>
 <!-- the Ask tab's photo reader: its glue (assistant/ocr-glue.js) imports these two by name -->
 <script type="importmap">{"imports": {
@@ -418,11 +456,15 @@ html[lang="vi"] .mult, html[lang="vi"] .mv .lv { font-family: "VT323", monospace
   "@techstark/opencv-js": "https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.3/+esm"
 }}</script>
 
+<!-- the glass look: soft colour fields of the selected game behind everything, and (Chrome, Edge) a filter that bends
+     what is seen through the glass at its edges -->
+<div class="wall" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lg-bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".011 .028" numOctaves="2" seed="7"/><feGaussianBlur stdDeviation="2" result="soft"/><feDisplacementMap in="SourceGraphic" in2="soft" scale="20" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <header class="top">
   <div class="wrap">
     <div class="lens"></div>
     <button class="gamebtn" id="game-btn" aria-label="Change game" data-i18n-attr="aria-label:top.change"><span id="game-label"><span class="glabel plain"><b>POKéDEX</b></span></span><span class="gcaret" aria-hidden="true">▾</span></button>
-    <button class="topbtn" id="open-more" aria-pressed="false" data-i18n="top.options">Options</button>
+    <button class="topbtn gearbtn" id="open-more" aria-pressed="false" aria-label="Options" data-i18n-attr="aria-label:top.options"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26.22 14.05 L29.10 14.35 L29.10 17.65 L26.22 17.95 L25.41 20.43 L27.57 22.36 L25.62 25.04 L23.12 23.58 L21.01 25.11 L21.62 27.94 L18.47 28.97 L17.30 26.32 L14.70 26.32 L13.53 28.97 L10.38 27.94 L10.99 25.11 L8.88 23.58 L6.38 25.04 L4.43 22.36 L6.59 20.43 L5.78 17.95 L2.90 17.65 L2.90 14.35 L5.78 14.05 L6.59 11.57 L4.43 9.64 L6.38 6.96 L8.88 8.42 L10.99 6.89 L10.38 4.06 L13.53 3.03 L14.70 5.68 L17.30 5.68 L18.47 3.03 L21.62 4.06 L21.01 6.89 L23.12 8.42 L25.62 6.96 L27.57 9.64 L25.41 11.57Z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.4" fill="none" stroke="currentColor" stroke-width="2.3"/></svg></button>
   </div>
 </header>
 
@@ -1621,6 +1663,8 @@ function setGame(data) {
   state.type = -1; state.atk = Math.max(0, T.indexOf('Fire')); state.def = [Math.max(0, T.indexOf('Grass'))];
   store('game', data.key);
   const g = gameOf(data.key);
+  document.documentElement.style.setProperty('--g1', g.bg);   // the wallpaper's colours follow the game
+  document.documentElement.style.setProperty('--g2', g.ol);
   $('game-label').innerHTML = label(g, 'small');
   setGameLabels();
   $('dex-unova').textContent = data.region;
