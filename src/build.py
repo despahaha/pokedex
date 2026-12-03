@@ -400,7 +400,7 @@ def build_game(g):
 
     # Held items the assistant may suggest: those that exist in this generation, and whose type exists in this game.
     tindex = {TYPE_NAME[t]: i for t, i in TI.items()}
-    items = [] if g.get('no_items') else [[it['name'], it['kind'], tindex.get(it.get('type'), -1), it['text']] for it in ITEMS
+    items = [] if g.get('no_items') else [[it['name'], it['kind'], tindex.get(it.get('type'), -1), it['text'], it['vi']] for it in ITEMS
              if it['since'] <= gen and (it['kind'] != 'boost' or it['type'] in tindex)]
 
     # every other move name in the series, so the photo reader can tell "a move from another game" from a misread

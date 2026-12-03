@@ -647,6 +647,32 @@ test('final review: a Pokémon with no attacks to suggest gets a full sentence',
   for (const m of W.mons) assert.ok(!/: $/.test(Advise.moveset(W, { mon: m.i, level: 43, boss: 8 }).decision), m.n);
   assert.ok(!/: $/.test(Advise.moveset(W, { mon: W.mons.find(m => m.n === 'Ditto').i, level: 43 }).decision));
 });
+/* run fn with the answers in English, then back to Vietnamese (the language the older tests were written in) */
+const inEnglish = fn => { Say.lang = 'en'; try { return fn(); } finally { Say.lang = 'vi'; } };
+test('en: photo, item, team, boss, level and team-fit answers in English', () => inEnglish(() => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i, team = [561, 534, 537, 500, 604, 611];
+  const ids = ['Scary Face', 'Slash', 'False Swipe', 'Dragon Claw', 'Dragon Dance'].map(n => mv(W, n));
+  const a = Advise.moves(W, { mon: axew(W), moves: ids.slice(0, 4), newMove: ids[4] });
+  assert.strictEqual(a.decision, 'Learn Dragon Dance · forget Scary Face');
+  assert.ok(a.reasons.some(r => /Attack and Speed/.test(r)), JSON.stringify(a.reasons));
+  const k = Advise.teamFit(W, { team, boss: 8, mon: id('Krookodile') });
+  assert.strictEqual(k.decision, 'Swap Sigilyph for Krookodile');
+  assert.ok(k.reasons.some(r => r.startsWith('👍 Strong against: Shauntal')), JSON.stringify(k.reasons));
+  assert.ok(k.reasons.some(r => r.startsWith('⚠️ Watch out: Brycen (Ice type)')), JSON.stringify(k.reasons));
+  assert.ok(k.reasons.includes('📍 Catch at: Krokorok at Relic Castle (Lv 34–50), then evolve at Lv 40'), JSON.stringify(k.reasons));
+  assert.ok(k.reasons.some(r => r.startsWith('💡 Tip:') && /Seismitoad/.test(r) && /Ground/.test(r)), JSON.stringify(k.reasons));
+  const iris = W.bosses.findIndex(b => b[1] === 'Iris');
+  assert.strictEqual(Advise.beatBoss(W, { boss: iris, team }).decision, 'Iris uses Dragon type, strongest Lv 43');
+  assert.strictEqual(Advise.levelFor(W, { boss: 10, levels: [43] }).decision, 'Aim for about Lv 50 for Shauntal');
+  assert.strictEqual(Advise.items(load('red'), { mon: load('red').mons.find(m => m.n === 'Pikachu') }).decision, 'No held items in Red');
+  const it = Advise.items(W, { mon: axew(W), moves: ['Dragon Claw', 'Slash'].map(n => mv(W, n)) });
+  assert.ok(it.decision.startsWith('Hold ') && it.reasons.every(r => !/[ạảấầẩẫậắằẳẵặđẹẻẽếềểễệịỉọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(r)), JSON.stringify(it.reasons));
+  const r = Advise.rateTeam(W, { team, boss: 8 });
+  assert.ok(r.reasons.some(x => /Ice type/.test(x)), JSON.stringify(r.reasons));
+  const elesa = W.bosses.findIndex(b => b[1] === 'Elesa');
+  assert.ok(/^Swap \w+ for \w+$/.test(Advise.team(W, { team: [id('Tranquill'), id('Dewott'), id('Pidove')], caught: [], boss: elesa }).decision));
+  for (const x of [a, k, it, r, Advise.beatBoss(W, { boss: iris, team })]) assert.ok(!/[ạảấầẩẫậắằẳẵặđẹẻẽếềểễệịỉọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(x.decision + x.reasons.join(' ')), x.decision + ' | ' + x.reasons.join(' | '));
+}));
 test('review: a boss whose name is an English word (Will) only when meant', () => {
   const C = load('crystal');
   assert.strictEqual(C.bosses[Understand.parse(C, 'will my team beat clair', {}).boss][1], 'Clair');

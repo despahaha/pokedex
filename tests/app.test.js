@@ -734,7 +734,7 @@ test('a failed download leaves Ask working', async browser => {
   assert.strictEqual(await page.locator('#assistant-dl').count(), 1, 'can try the download again');
   await page.click('#tab-ask');
   await photo(page, A_LINES);
-  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Learn Dragon Dance · forget Scary Face');
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
