@@ -501,9 +501,8 @@ test('photo from FireRed while White is selected: offer the switch, then answer 
 test('paste: an image pasted into the Ask box is read like a photo; text is left alone', async browser => {
   const { ctx, page } = await open(browser);
   await page.click('#tab-ask');
+  await page.waitForSelector('body.asking');   // the tab opens on the next hash change: paste only once Ask is shown
   await page.evaluate(l => { window.__pdxOcr = async () => l; }, A_LINES);
-  // a page left in the background after another test gets no frames, so shrinking the photo would wait for ever
-  await page.bringToFront();
   const n = await page.locator('#view-ask .ask-card').count();
   await page.evaluate(b64 => {
     const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), dt = new DataTransfer();
