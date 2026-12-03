@@ -103,7 +103,7 @@ try { if (localStorage.getItem('assistant-loading')) Model.off = true; } catch (
 Model.check();
 
 /* Options → Assistant */
-let assistantNote = '';
+let assistantNote = null;   // [key, values]: drawn in the language shown
 async function fillAssistant() {
   const box = $('assistant-box'); if (!box) return;
   const body = $('assistant-body');
@@ -113,7 +113,7 @@ async function fillAssistant() {
   if (!Model.have) await Model.check();   // a download finished in this visit stays known
   if (!$('assistant-box')) return;
   if (Model.have) return say(`<button class="btn flat wide" id="assistant-rm">${t('ai.remove')}</button>`, t('ai.ready'));
-  say(`<button class="btn flat wide" id="assistant-dl">${t('ai.download')}</button><div class="meter" id="assistant-progress" hidden><i style="width:0"></i></div>`, assistantNote);
+  say(`<button class="btn flat wide" id="assistant-dl">${t('ai.download')}</button><div class="meter" id="assistant-progress" hidden><i style="width:0"></i></div>`, assistantNote ? t(...assistantNote) : '');
 }
 $('view-more').addEventListener('click', async e => {
   const msg = t => { const m = $('assistant-msg'); if (m) m.textContent = t; };
@@ -128,9 +128,9 @@ $('view-more').addEventListener('click', async e => {
     btn.disabled = true; bar.hidden = false; msg(t('ai.downloading'));
     try {
       await Model.download(p => { const i = $('assistant-progress'); if (i) i.firstElementChild.style.width = Math.round(p * 100) + '%'; });
-      assistantNote = '';
-    } catch (err) { assistantNote = t('ai.stopped', { err: (err && err.message) || err }); }
+      assistantNote = null;
+    } catch (err) { assistantNote = ['ai.stopped', { err: (err && err.message) || err }]; }
     return fillAssistant();
   }
-  if (e.target.closest('#assistant-rm')) { await Model.remove(); assistantNote = t('ai.removed'); return fillAssistant(); }
+  if (e.target.closest('#assistant-rm')) { await Model.remove(); assistantNote = ['ai.removed']; return fillAssistant(); }
 });

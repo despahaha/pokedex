@@ -553,6 +553,38 @@ test('lang: Ask own words in English; a card keeps the language it was written i
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
+test('lang review: Vietnamese pixel text uses the pixel font that has Vietnamese letters, on one line', async browser => {
+  const { ctx, page } = await open(browser, { lang: 'vi', storage: { game: 'white', lang: 'vi' } });
+  for (const sel of ['#tab-places', '#tab-team']) {
+    assert.ok(/VT323/.test(await page.$eval(sel, e => getComputedStyle(e).fontFamily)), sel);
+    assert.ok(await page.$eval(sel, e => e.scrollHeight <= e.clientHeight + 1), sel + ' on one line');
+  }
+  await page.click('#tab-team');
+  await page.waitForSelector('#view-team .box > h2');
+  assert.ok(/VT323/.test(await page.$eval('#view-team .box > h2', e => getComputedStyle(e).fontFamily)));
+  await ctx.close();
+});
+test('lang review: a card redrawn after a switch takes the new language; a stored assistant note follows too', async browser => {
+  const { ctx, page } = await open(browser, { lang: 'vi', storage: { game: 'white', 'party:white': '[561,534,537,500,604,611]', lang: 'vi' } });
+  await page.click('#tab-ask');
+  await page.waitForSelector('body.asking');
+  await typed(page, 'rate my team');
+  await page.evaluate(() => I18n.set('en'));
+  await lastCard(page).locator('[data-boss]').click();
+  const iris = await page.evaluate(() => DATA.bosses.findIndex(b => b[1] === 'Iris'));
+  await lastCard(page).locator('select.ask-boss').selectOption(String(iris));
+  await page.waitForFunction(() => [...document.querySelectorAll('#view-ask .ask-card')].pop().querySelector('.ask-decision').textContent.startsWith('Iris'));
+  assert.ok((await lastCard(page).locator('.ask-understood').textContent()).startsWith('Rate my team'), 'labels in English with the English answer');
+  await page.evaluate(() => { window.__pdxLlm = { supported: true, downloaded: true, remove: async () => { window.__pdxLlm.downloaded = false; } }; });
+  await page.click('#open-more');
+  await page.waitForSelector('#assistant-rm');
+  await page.click('#assistant-rm');
+  await page.waitForFunction(() => /Removed/.test(document.getElementById('assistant-msg').textContent));
+  await page.evaluate(() => I18n.set('vi'));
+  await page.waitForFunction(() => /Đã gỡ/.test(document.getElementById('assistant-msg').textContent));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
 test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {
   const { ctx, page } = await open(browser);

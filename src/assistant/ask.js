@@ -317,7 +317,7 @@ $('view-ask').addEventListener('click', async e => {
     const base = entry.parse || { mons: [], boss: -1, move: -1, type: -1, place: -1, notInGame: [] };
     return askPush(askAnswer(b.dataset.follow, { ...base, mon: entry.mon, mons: entry.mon != null ? [entry.mon] : [], place: -1 }));
   }
-  if (b.dataset.mon) { Object.assign(entry, moveEntry(+b.dataset.mon, entry.moves, entry.newMove, entry.cands)); return askShow(); }
+  if (b.dataset.mon) { Object.assign(entry, moveEntry(+b.dataset.mon, entry.moves, entry.newMove, entry.cands), { lang: I18n.lang }); return askShow(); }
   if (b.dataset.move) { askPush({ kind: 'pick', text: t('ask.fixThen'), mon: entry.mon, moves: entry.moves, newMove: entry.newMove }); return; }
   if (b.dataset.follow === 'items') return askPush(itemsEntry(entry.mon));
   if (b.dataset.follow === 'team') return askPush(teamEntry());
@@ -333,7 +333,7 @@ $('view-ask').addEventListener('change', e => {
   if (!e.target.classList.contains('ask-boss')) return;
   const card = e.target.closest('[data-k]'), entry = askThread()[+card.dataset.k];
   store('boss:' + DATA.key, e.target.value);
-  Object.assign(entry, entry.akind ? askAnswer(entry.akind, { ...entry.parse, boss: +e.target.value }) : teamEntry(entry.team || [...party], +e.target.value), { choosing: false });
+  Object.assign(entry, entry.akind ? askAnswer(entry.akind, { ...entry.parse, boss: +e.target.value }) : teamEntry(entry.team || [...party], +e.target.value), { choosing: false, lang: I18n.lang });
   askShow();
 });
 /* the claude.ai copy cannot load the photo reader or the model */

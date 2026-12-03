@@ -343,3 +343,10 @@ body.asking .composer { display: flex; }
 .ask-understood { font-size: 13px; color: var(--mute); font-weight: 600; }
 .ask-links { display: flex; gap: 14px; }
 .linkbtn { border: 0; background: none; color: var(--blue); font-size: 13px; font-weight: 600; padding: 4px 0; }
+
+/* Vietnamese: Press Start 2P has no Vietnamese letters (ơ, ệ, ộ…), so the pixel texts the app translates use VT323,
+   whose Vietnamese set is bundled, at sizes that match the English look */
+html[lang="vi"] .tabs button { font-family: "VT323", monospace; font-size: 16px; white-space: nowrap; }
+html[lang="vi"] .box > h2, html[lang="vi"] .group { font-family: "VT323", monospace; font-size: 19px; line-height: 1.1; }
+html[lang="vi"] .dhead h2 { font-family: "VT323", monospace; font-size: 22px; }
+html[lang="vi"] .mult, html[lang="vi"] .mv .lv { font-family: "VT323", monospace; font-size: 15px; }
