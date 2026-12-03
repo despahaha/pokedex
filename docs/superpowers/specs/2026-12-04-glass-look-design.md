@@ -34,3 +34,10 @@ Native app; glass on cards; new layout.
 
 Glass on the listed controls in both themes and widths; wallpaper follows the game; gear icon with an accessible name;
 solid fallback; no layout change; tests; one review before release.
+
+## After the final review (2026-12-04)
+
+- The ripple filter is a faint texture, not a bend at the edges; kept as is.
+- Safari does not report "Reduce transparency" yet, so the solid fallback applies in Chrome and Edge only.
+- The whole glass block is inside `@supports (color: color-mix(...))`, so Safari before 16.2 keeps the solid look.
+- The jump bar on a Pokémon page is glass too; the light glass is thicker (82%) for readable tab labels.
