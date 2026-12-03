@@ -33,6 +33,19 @@ const Read = (() => {
     return kept.sort((a, b) => a.from - b.from);
   }
   const namesIn = (line, names, slack) => hitsIn(line, names, slack).map(h => h.idx);
+  /* for each letter of the line (as norm() keeps them): whether it follows a lowercase letter in the same word, so a name
+     found there is part of an ordinary word ("impo|sing" is not Sing); capitals glued together ("NORMALSLASH") still count */
+  function inWord(line) {
+    const out = [];
+    let prev = null;
+    for (const ch of line) {
+      if (/[A-Za-z]/.test(ch)) { out.push(prev !== null && prev === prev.toLowerCase()); prev = ch; }
+      else if (!/[^\x00-\x7f]/.test(ch)) prev = null;    // a letter like é is dropped by norm() but stays inside its word
+    }
+    return out;
+  }
+  /* labels on the move screens, never a move: POWER is not Powder */
+  const LABELS = new Set(['power', 'accuracy', 'effect', 'category', 'appeal', 'jam', 'knownmoves', 'pick', 'menu', 'start', 'info']);
 
   /* The move-replace screen (four moves plus the new one) or a move list (four moves). Every line is also checked
      against the moves this game lacks (data.otherMoves): `foreign` lists those found, so a photo from another game is
@@ -42,7 +55,9 @@ const Read = (() => {
     const moves = [], foreign = [];
     let newMove = -1;
     for (const line of lines) {
-      const hits = hitsIn(line, allNames);
+      if (LABELS.has(norm(line.replace(/\d+/g, '')))) continue;
+      const inside = inWord(line);
+      const hits = hitsIn(line, allNames).filter(h => !(inside[h.from] && inside[h.from + 1]));   // a loose match may start a letter early
       // "…replaced with Dragon Dance?": the name after the words is the new move (not a move called Withdraw)
       const cue = /replace|\bwith\b/i.exec(line);
       const after = cue ? norm(line.slice(0, cue.index + cue[0].length)).length - 1 : Infinity;
@@ -76,6 +91,9 @@ const Read = (() => {
     return { mons, nicknames, levels };
   }
 
+  /* The generation a screen's look gives away, or 0: "KNOWN MOVES" is the Gen III summary and move screen. */
+  const screenGen = lines => lines.some(l => { const n = norm(l); return n.length <= 14 && subDist('knownmoves', n).dist <= 2; }) ? 3 : 0;
+
   /* Whether the text looks like a move screen at all (PP counts), whatever game it is from. */
   const looksLikeMoveScreen = lines => lines.filter(l => /PP\s*\d+\s*\/\s*\d+/i.test(l)).length >= 2;
 
@@ -96,7 +114,10 @@ const Read = (() => {
   /* Which Pokémon the moves belong to, best first (mon ids): a name read on the screen, then team members who can
      learn every move, then every other Pokémon that can, earliest evolution stage first. */
   function guessMons(data, moves, { team = [], lines = [] } = {}) {
-    const can = data.mons.filter(m => { const L = learnable(data, m); return moves.every(i => L.has(i)); });
+    // a move from a move tutor or an event is not in the data (Charizard's Mega Punch in FireRed): when nobody learns them
+    // all, the Pokémon that learn all but one
+    let can = data.mons.filter(m => { const L = learnable(data, m); return moves.every(i => L.has(i)); });
+    if (!can.length && moves.length >= 4) can = data.mons.filter(m => { const L = learnable(data, m); return moves.filter(i => !L.has(i)).length === 1; });
     const named = new Set();
     const monNames = can.map(m => m.n);
     for (const line of lines) namesIn(line, monNames, n => n >= 6 ? 1 : 0).forEach(i => named.add(can[i].i));
@@ -104,6 +125,6 @@ const Read = (() => {
     return can.slice().sort((a, b) => rank(a) - rank(b) || stage(data, a) - stage(data, b) || a.i - b.i).map(m => m.i);
   }
 
-  return { moveScreen, partyScreen, looksLikeMoveScreen, guessMons, namesIn, _learnable: learnable };
+  return { moveScreen, partyScreen, looksLikeMoveScreen, screenGen, guessMons, namesIn, _learnable: learnable };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Read;

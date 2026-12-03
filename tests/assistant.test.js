@@ -139,6 +139,21 @@ test('nothing readable', () => {
   assert.strictEqual(Read.looksLikeMoveScreen(['qwzx']), false);
   assert.strictEqual(Read.looksLikeMoveScreen(B), true);
 });
+const FR = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
+test('photo: a FireRed KNOWN MOVES screen (the friend\'s photo)', () => {
+  for (const key of ['firered', 'white']) {
+    const D = load(key), r = Read.moveScreen(D, FR);
+    assert.deepStrictEqual(names(D, r.moves), ['Flamethrower', 'Wing Attack', 'Mega Punch', 'Metal Claw'], key);
+    assert.strictEqual(D.moves[r.newMove][0], 'Slash', key);
+    assert.deepStrictEqual(r.foreign, [], key);
+  }
+  const F = load('firered'), r = Read.moveScreen(F, FR);
+  assert.strictEqual(F.mons.find(m => m.i === Read.guessMons(F, [...r.moves, r.newMove], { lines: FR })[0]).n, 'Charizard');
+  assert.strictEqual(Read.screenGen(FR), 3);
+  assert.strictEqual(Read.screenGen(A), 0);
+  const W = load('white');
+  assert.ok(names(W, Read.moveScreen(W, ['NORMALSLASH']).moves).includes('Slash'), 'a name glued to a type label in capitals');
+});
 test('a Gen V move read while Red is selected is not used', () => {
   const R = load('red'), r = Read.moveScreen(R, ['Dragon Claw Slash', 'Leer Bite']);
   assert.ok(!names(R, r.moves).includes('Dragon Claw'));
