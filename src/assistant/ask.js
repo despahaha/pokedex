@@ -29,7 +29,7 @@ function answerHtml(e, k) {
   if (e.editing && e.cands && e.cands.length) chips.push(...e.cands.slice(0, 6).map(id => `<button class="chip" data-mon="${id}" aria-pressed="${id === e.mon}">${esc(monName(id))}</button>`));
   if (e.editing && e.moves) chips.push(...[...e.moves, ...(e.newMove >= 0 ? [e.newMove] : [])].map(i => `<button class="chip ghost" data-move="${i}" title="${t('ask.fix')}">${esc(moveName(i))}${i === e.newMove ? t('ask.newTag') : ''}</button>`));
   const boss = ['team', 'team_rate', 'team_fit'].includes(a.kind) && e.boss >= 0 ? `<div class="ask-row"><button class="chip" data-boss="${e.boss}" aria-expanded="${!!e.choosing}">vs ${esc(DATA.bosses[e.boss][1])} ▾</button></div>` +
-    (e.choosing ? `<select class="ask-boss" aria-label="${t('ask.bossPick')}">${DATA.bosses.map((b, i) => `<option value="${i}"${i === e.boss ? ' selected' : ''}>${esc(b[1])} · ${esc(b[2] || b[0])}</option>`).join('')}</select>` : '') : '';
+    (e.choosing ? `<select class="ask-boss" aria-label="${t('ask.bossPick')}">${DATA.bosses.map((b, i) => `<option value="${i}"${i === e.boss ? ' selected' : ''}>${esc(b[1])} · ${esc(b[2] ? bossWhere(b[2]) : bossGroup(b[0]))}</option>`).join('')}</select>` : '') : '';
   const follow = e.mon != null && a.kind === 'moves'
     ? `<div class="ask-follow"><button class="btn flat" data-follow="items">${t('f.hold')}</button><button class="btn flat" data-follow="team">${t('f.ready')}</button></div>`
     : e.akind && FOLLOW[e.akind] ? `<div class="ask-follow">${FOLLOW[e.akind].filter(() => e.mon != null || ['team_rate', 'boss'].includes(e.akind)).map(([kk, label]) => `<button class="btn flat" data-follow="${kk}">${esc(t(label))}</button>`).join('')}</div>` : '';

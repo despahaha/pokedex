@@ -630,7 +630,10 @@ test('final review: a boss is never both a strength and an unexplained risk', ()
   for (const m of W.mons) for (const boss of [0, 8]) {
     const r = Advise.worth(W, { mon: m.i, boss }).reasons;
     const good = (r.find(x => x.startsWith('👍')) || '').slice(17), care = r.find(x => x.startsWith('⚠️')) || '';
-    for (const b of W.bosses.map(b => b[1])) if (good.includes(b)) assert.ok(!care.includes(b), `${m.n}: ${b} in both\n${r.join('\n')}`);
+    // boss names as listed: "A, B và C" in 👍, "Name (" or "Name:" in ⚠️ (so the boss called N is not found inside other words)
+    const listed = good.split(/, | và /).map(x => x.trim());
+    const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const b of W.bosses.map(b => b[1])) if (listed.includes(b)) assert.ok(!new RegExp(`(^|[ ;:,])${esc(b)}( \\(|:)`).test(care), `${m.n}: ${b} in both\n${r.join('\n')}`);
   }
   const bee = Advise.worth(W, { mon: W.mons.find(m => m.n === 'Beedrill').i, boss: 0 }).reasons.join('\n');
   assert.ok(/Caitlin: hệ Bọ đánh gấp đôi hệ Tâm Linh, nhưng hệ Tâm Linh cũng đánh gấp đôi Beedrill/.test(bee), bee);
@@ -702,6 +705,17 @@ test('en: worth, move, moveset, catch, rare, evolve, matchups and facts in Engli
       Advise.info(D, { mon: m.i }), Advise.moveset(D, { mon: m.i, level: 30, boss: 0 }), Advise.items(D, { mon: m })];
     for (const o of outs) { const txt = o.decision + ' ' + o.reasons.join(' '); assert.ok(!VI.test(txt) && !/undefined|NaN/.test(txt), D.key + ' ' + m.n + ': ' + txt); }
   }
+}));
+test('final review: English counts and wording', () => inEnglish(() => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i, team = [561, 534, 537, 500, 604, 611];
+  const k = Advise.teamFit(W, { team, boss: 8, mon: id('Krookodile') });
+  assert.ok(k.reasons.some(r => /Shauntal \(hits 4 of its Pokémon for double\)/.test(r)), JSON.stringify(k.reasons));
+  const d = Advise.teamFit(W, { team, boss: 0, mon: id('Druddigon') });
+  assert.ok(d.reasons.some(r => r.startsWith("Druddigon doesn't hit any Pokémon of Cilan")), JSON.stringify(d.reasons));
+  const iris = W.bosses.findIndex(b => b[1] === 'Iris');
+  assert.ok(Advise.levelFor(W, { boss: iris, levels: [42] }).reasons.some(r => /about 1 level to go/.test(r)));
+  const AS = load('alpha-sapphire'), w = Advise.worth(AS, { mon: AS.mons.find(m => m.n === 'Baltoy').i, boss: 0 }).reasons.join(' ');
+  assert.ok(!/\b1 more bosses\b/.test(w), w);
 }));
 test('review: a boss whose name is an English word (Will) only when meant', () => {
   const C = load('crystal');

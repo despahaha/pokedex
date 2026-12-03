@@ -1,6 +1,6 @@
 # Pokédex
 
-Sổ tay cho người chơi Pokémon (giao diện tiếng Anh), hỗ trợ 32 phiên bản từ Red/Blue tới Sword/Shield: tiến hóa, nơi bắt, chiêu thức, khắc hệ, đội hình trùm, quản lý đội và theo dõi Pokémon đã bắt, theo đúng luật của game bạn chọn.
+Sổ tay cho người chơi Pokémon (tiếng Anh hoặc tiếng Việt), hỗ trợ 32 phiên bản từ Red/Blue tới Sword/Shield: tiến hóa, nơi bắt, chiêu thức, khắc hệ, đội hình trùm, quản lý đội và theo dõi Pokémon đã bắt, theo đúng luật của game bạn chọn.
 Ứng dụng web cài được (PWA), chạy offline sau lần mở đầu tiên.
 
 **Mở ứng dụng:** https://despahaha.github.io/pokedex/

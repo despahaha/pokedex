@@ -1886,7 +1886,8 @@ const Say = (() => {
     "level.decision": ["Aim for about Lv {n} for {boss}", "Nên đạt khoảng Lv {n} để gặp {boss}"],
     "level.range": ["{boss}'s Pokémon are Lv {range}.", "Pokémon của {boss} ở Lv {range}."],
     "level.there": ["Your strongest is about Lv {n}: you are there.", "Con mạnh nhất của bạn khoảng Lv {n}: đã đủ."],
-    "level.toGo": ["Your strongest is about Lv {n}: about {k} levels to go.", "Con mạnh nhất của bạn khoảng Lv {n}: còn khoảng {k} level nữa."],
+    "level.toGo1": ["Your strongest is about Lv {n}: about 1 level to go.", "Con mạnh nhất của bạn khoảng Lv {n}: còn khoảng 1 level nữa."],
+  "level.toGo": ["Your strongest is about Lv {n}: about {k} levels to go.", "Con mạnh nhất của bạn khoảng Lv {n}: còn khoảng {k} level nữa."],
     "level.photo": ["Send a photo of your party with + so I can see your levels.", "Gửi ảnh đội bằng nút + để mình xem level của bạn."],
     "evo.at": ["at {lv}", "ở {lv}"],
     "from.wild": ["is found at {place} ({lv})", "có ở {place} ({lv})"],
@@ -1901,11 +1902,11 @@ const Say = (() => {
     "fit.alreadyWhy": ["Ask \"rate my team\" to see how the team does against the coming bosses.", "Hỏi \"chấm đội\" để xem đội đấu thế nào với các boss tới."],
     "fit.of": ["{boss}'s {names}", "{names} của {boss}"],
     "fit.hitsX": ["{threats} can hit {x} for double", "{threats} đánh {x} gấp đôi"],
-    "fit.mirror": ["{boss} (hits {n} for double): {text}", "{boss} (đánh gấp đôi {n} con): {text}"],
+    "fit.mirror": ["{boss} (hits {n} of its Pokémon for double): {text}", "{boss} (đánh gấp đôi {n} con): {text}"],
     "fit.worseNamed": ["{who} does worse than {x} against {bosses}.", "{who} đấu kém hơn {x} trước {bosses}."],
     "fit.worseWorst": ["{who} fares worst on your team against {bosses}.", "{who} là con đấu kém nhất đội trước {bosses}."],
-    "fit.strong": ["{boss} (hits {n} for double)", "{boss} (đánh gấp đôi {n} con)"],
-    "fit.none": ["{x} doesn't hit anything of {bosses} for double.", "{x} không đánh gấp đôi con nào của {bosses}."],
+    "fit.strong": ["{boss} (hits {n} of its Pokémon for double)", "{boss} (đánh gấp đôi {n} con)"],
+    "fit.none": ["{x} doesn't hit any Pokémon of {bosses} for double.", "{x} không đánh gấp đôi con nào của {bosses}."],
     "fit.twin": ["your team already has {name}, also {type}, so the two may fear the same types", "đội đã có {name} cùng {type}, nên hai con dễ cùng sợ một số hệ"],
     "fit.swap": ["Swap {out} for {x}", "Nên đổi {out} lấy {x}"],
     "fit.keepNamed": ["Keep {out}: {x} isn't better against {bosses}", "Giữ {out}: {x} không tốt hơn trước {bosses}"],
@@ -2175,7 +2176,7 @@ const Advise = (() => {
     const lv = b[5].map(x => x[1]), top = Math.max(...levels);
     return { kind: 'level', decision: S('level.decision', { n: aceLevel(b), boss: b[1] }), reasons: [
       S('level.range', { boss: b[1], range: `${Math.min(...lv)}${Math.min(...lv) === aceLevel(b) ? '' : `–${aceLevel(b)}`}` }),
-      levels.length ? (top >= aceLevel(b) ? S('level.there', { n: top }) : S('level.toGo', { n: top, k: aceLevel(b) - top })) : S('level.photo')] };
+      levels.length ? (top >= aceLevel(b) ? S('level.there', { n: top }) : S(aceLevel(b) - top === 1 ? 'level.toGo1' : 'level.toGo', { n: top, k: aceLevel(b) - top })) : S('level.photo')] };
   }
 
   const evoText = how => /^Lv /.test(how[0] || '') ? S('evo.at', { lv: how[0] }) : '(' + V.method(how[1] || '?') + ')';
@@ -2311,7 +2312,7 @@ const Advise = (() => {
     const both = i => helpsAt.some(([j]) => j === i) && fearsAt.some(([j]) => j === i);
     const mirror = i => both(i) && mirrorOf(data, form, readyFor(data, [form], i).foes).length;
     const good = helpsAt.filter(([i]) => !both(i)).map(([i]) => data.bosses[i][1]);
-    if (good.length) reasons.push(V.say('good', list([...good.slice(0, 4), ...(good.length > 4 ? [S('worth.more', { n: good.length - 4 })] : [])])));
+    if (good.length) reasons.push(V.say('good', list(good.length === 5 ? good : [...good.slice(0, 4), ...(good.length > 4 ? [S('worth.more', { n: good.length - 4 })] : [])])));   // never "1 more"
     const mirrored = fearsAt.filter(([i]) => mirror(i)).map(([i]) => i);
     const care = mirrored.length ? [S('worth.mirrorBosses', { bosses: list(mirrored.map(i => data.bosses[i][1])), text: mirrorText(mirrorOf(data, form, readyFor(data, [form], mirrored[0]).foes)[0]) })] : [];
     for (const [i, t] of fearsAt.filter(([i]) => both(i) && !mirror(i))) {
@@ -3200,7 +3201,7 @@ function answerHtml(e, k) {
   if (e.editing && e.cands && e.cands.length) chips.push(...e.cands.slice(0, 6).map(id => `<button class="chip" data-mon="${id}" aria-pressed="${id === e.mon}">${esc(monName(id))}</button>`));
   if (e.editing && e.moves) chips.push(...[...e.moves, ...(e.newMove >= 0 ? [e.newMove] : [])].map(i => `<button class="chip ghost" data-move="${i}" title="${t('ask.fix')}">${esc(moveName(i))}${i === e.newMove ? t('ask.newTag') : ''}</button>`));
   const boss = ['team', 'team_rate', 'team_fit'].includes(a.kind) && e.boss >= 0 ? `<div class="ask-row"><button class="chip" data-boss="${e.boss}" aria-expanded="${!!e.choosing}">vs ${esc(DATA.bosses[e.boss][1])} ▾</button></div>` +
-    (e.choosing ? `<select class="ask-boss" aria-label="${t('ask.bossPick')}">${DATA.bosses.map((b, i) => `<option value="${i}"${i === e.boss ? ' selected' : ''}>${esc(b[1])} · ${esc(b[2] || b[0])}</option>`).join('')}</select>` : '') : '';
+    (e.choosing ? `<select class="ask-boss" aria-label="${t('ask.bossPick')}">${DATA.bosses.map((b, i) => `<option value="${i}"${i === e.boss ? ' selected' : ''}>${esc(b[1])} · ${esc(b[2] ? bossWhere(b[2]) : bossGroup(b[0]))}</option>`).join('')}</select>` : '') : '';
   const follow = e.mon != null && a.kind === 'moves'
     ? `<div class="ask-follow"><button class="btn flat" data-follow="items">${t('f.hold')}</button><button class="btn flat" data-follow="team">${t('f.ready')}</button></div>`
     : e.akind && FOLLOW[e.akind] ? `<div class="ask-follow">${FOLLOW[e.akind].filter(() => e.mon != null || ['team_rate', 'boss'].includes(e.akind)).map(([kk, label]) => `<button class="btn flat" data-follow="${kk}">${esc(t(label))}</button>`).join('')}</div>` : '';

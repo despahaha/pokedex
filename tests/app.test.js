@@ -585,6 +585,16 @@ test('lang review: a card redrawn after a switch takes the new language; a store
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
+test('lang final: the boss picker in a Vietnamese card has no English place words', async browser => {
+  const { ctx, page } = await open(browser, { lang: 'vi', storage: { game: 'white', 'party:white': '[561,534]', lang: 'vi' } });
+  await page.click('#tab-ask');
+  await page.waitForSelector('body.asking');
+  await typed(page, 'rate my team');
+  await lastCard(page).locator('[data-boss]').click();
+  const opts = await lastCard(page).locator('select.ask-boss option').allTextContents();
+  assert.ok(!opts.some(o => /Rematch|Elite Four|Pokémon League/.test(o)), opts.filter(o => /Rematch|Elite Four|Pokémon League/.test(o)).slice(0, 3).join(' | '));
+  await ctx.close();
+});
 const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
 test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {
   const { ctx, page } = await open(browser);

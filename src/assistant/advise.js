@@ -249,7 +249,7 @@ const Advise = (() => {
     const lv = b[5].map(x => x[1]), top = Math.max(...levels);
     return { kind: 'level', decision: S('level.decision', { n: aceLevel(b), boss: b[1] }), reasons: [
       S('level.range', { boss: b[1], range: `${Math.min(...lv)}${Math.min(...lv) === aceLevel(b) ? '' : `–${aceLevel(b)}`}` }),
-      levels.length ? (top >= aceLevel(b) ? S('level.there', { n: top }) : S('level.toGo', { n: top, k: aceLevel(b) - top })) : S('level.photo')] };
+      levels.length ? (top >= aceLevel(b) ? S('level.there', { n: top }) : S(aceLevel(b) - top === 1 ? 'level.toGo1' : 'level.toGo', { n: top, k: aceLevel(b) - top })) : S('level.photo')] };
   }
 
   const evoText = how => /^Lv /.test(how[0] || '') ? S('evo.at', { lv: how[0] }) : '(' + V.method(how[1] || '?') + ')';
@@ -385,7 +385,7 @@ const Advise = (() => {
     const both = i => helpsAt.some(([j]) => j === i) && fearsAt.some(([j]) => j === i);
     const mirror = i => both(i) && mirrorOf(data, form, readyFor(data, [form], i).foes).length;
     const good = helpsAt.filter(([i]) => !both(i)).map(([i]) => data.bosses[i][1]);
-    if (good.length) reasons.push(V.say('good', list([...good.slice(0, 4), ...(good.length > 4 ? [S('worth.more', { n: good.length - 4 })] : [])])));
+    if (good.length) reasons.push(V.say('good', list(good.length === 5 ? good : [...good.slice(0, 4), ...(good.length > 4 ? [S('worth.more', { n: good.length - 4 })] : [])])));   // never "1 more"
     const mirrored = fearsAt.filter(([i]) => mirror(i)).map(([i]) => i);
     const care = mirrored.length ? [S('worth.mirrorBosses', { bosses: list(mirrored.map(i => data.bosses[i][1])), text: mirrorText(mirrorOf(data, form, readyFor(data, [form], mirrored[0]).foes)[0]) })] : [];
     for (const [i, t] of fearsAt.filter(([i]) => both(i) && !mirror(i))) {
