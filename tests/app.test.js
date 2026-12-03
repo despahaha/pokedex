@@ -534,6 +534,25 @@ test('lang: every view in Vietnamese has no English sentence, fits a phone, and 
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
+test('lang: Ask own words in English; a card keeps the language it was written in', async browser => {
+  const { ctx, page } = await open(browser, { lang: 'en', storage: { game: 'white', 'party:white': '[611,561]', lang: 'en' } });
+  await page.click('#tab-ask');
+  await page.waitForSelector('body.asking');
+  assert.strictEqual(await page.getAttribute('#ask-text', 'placeholder'), 'What should Fraxure hold?');
+  await typed(page, 'is axew good');
+  assert.ok((await lastCard(page).locator('.ask-understood').textContent()).startsWith('Worth training · Axew'));
+  assert.strictEqual(await lastCard(page).locator('[data-not-this]').textContent(), 'Not this?');
+  await page.evaluate(() => I18n.set('vi'));
+  await typed(page, 'is axew good');
+  assert.ok((await lastCard(page).locator('.ask-understood').textContent()).startsWith('Có đáng nuôi · Axew'));
+  await page.evaluate(() => I18n.set('en'));
+  assert.ok((await lastCard(page).locator('.ask-understood').textContent()).startsWith('Có đáng nuôi · Axew'), 'old card keeps Vietnamese');
+  assert.ok((await page.locator('#view-ask .ask-understood').first().textContent()).startsWith('Worth training'));
+  await typed(page, 'blah blah');
+  assert.ok((await lastCard(page).textContent()).includes('I can answer'), await lastCard(page).textContent());
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
 test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {
   const { ctx, page } = await open(browser);

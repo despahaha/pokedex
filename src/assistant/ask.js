@@ -11,15 +11,15 @@ const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss(), levels: ask.
 const lastOf = () => ask.lasts[DATA.key] || null;
 
 /* the kinds of question the app answers itself (understand.js picks one), with their labels on the card */
-const KIND_LABEL = { team_rate: 'Chấm đội', team_fit: 'Hợp đội', worth: 'Có đáng nuôi', boss: 'Đánh boss', level: 'Level cần có', move: 'Chiêu',
-  moveset: 'Bộ chiêu', item: 'Item', catch: 'Nơi bắt', evolve: 'Tiến hoá', matchup: 'Khắc hệ', info: 'Thông tin' };
-const CAN = 'Mình trả lời được câu hỏi về chiêu, item, đội hình, nơi bắt, tiến hoá, khắc hệ và boss.';
+const KINDS_ASKED = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info'];
+const KIND_LABEL = new Proxy({}, { get: (_, k) => typeof k === 'string' && KINDS_ASKED.includes(k) ? t('kind.' + k) : undefined, has: (_, k) => KINDS_ASKED.includes(k),
+  ownKeys: () => KINDS_ASKED, getOwnPropertyDescriptor: (_, k) => KINDS_ASKED.includes(k) ? { enumerable: true, configurable: true } : undefined });
 const NEEDS_MON = new Set(['worth', 'move', 'moveset', 'item', 'evolve', 'info']);
 /* follow-up buttons under an answer: [kind to ask next, label] */
-const FOLLOW = { catch: [['worth', 'Có đáng nuôi không?'], ['team_fit', 'Có hợp đội không?']], worth: [['team_fit', 'Có hợp đội không?'], ['catch', 'Bắt ở đâu?']],
-  team_rate: [['team_fit', 'Nên thêm con nào?']], team_fit: [['catch', 'Bắt ở đâu?'], ['worth', 'Có đáng nuôi không?']],
-  evolve: [['worth', 'Có đáng nuôi không?']], boss: [['team_rate', 'Chấm đội']], item: [['evolve', 'Khi nào tiến hoá?']],
-  moveset: [['item', 'Nên cầm item gì?'], ['evolve', 'Khi nào tiến hoá?']] };
+const FOLLOW = { catch: [['worth', 'f.worth'], ['team_fit', 'f.fit']], worth: [['team_fit', 'f.fit'], ['catch', 'f.where']],
+  team_rate: [['team_fit', 'f.add']], team_fit: [['catch', 'f.where'], ['worth', 'f.worth']],
+  evolve: [['worth', 'f.worth']], boss: [['team_rate', 'f.rate']], item: [['evolve', 'f.evolve']],
+  moveset: [['item', 'f.hold'], ['evolve', 'f.evolve']] };
 
 function answerHtml(e, k) {
   const a = e.answer;
@@ -27,15 +27,15 @@ function answerHtml(e, k) {
   if (e.read) chips.push(...e.read.map(([id, nick]) => `<span class="chip ghost">${esc(id != null ? monName(id) : nick)}${id != null && nick ? ` (${esc(nick)})` : id == null ? ' (?)' : ''}</span>`));
   // the candidates and the moves read wait behind "Sửa" (the owner: the card should show the answer, not the photo again)
   if (e.editing && e.cands && e.cands.length) chips.push(...e.cands.slice(0, 6).map(id => `<button class="chip" data-mon="${id}" aria-pressed="${id === e.mon}">${esc(monName(id))}</button>`));
-  if (e.editing && e.moves) chips.push(...[...e.moves, ...(e.newMove >= 0 ? [e.newMove] : [])].map(i => `<button class="chip ghost" data-move="${i}" title="Sửa">${esc(moveName(i))}${i === e.newMove ? ' · mới' : ''}</button>`));
+  if (e.editing && e.moves) chips.push(...[...e.moves, ...(e.newMove >= 0 ? [e.newMove] : [])].map(i => `<button class="chip ghost" data-move="${i}" title="${t('ask.fix')}">${esc(moveName(i))}${i === e.newMove ? t('ask.newTag') : ''}</button>`));
   const boss = ['team', 'team_rate', 'team_fit'].includes(a.kind) && e.boss >= 0 ? `<div class="ask-row"><button class="chip" data-boss="${e.boss}" aria-expanded="${!!e.choosing}">vs ${esc(DATA.bosses[e.boss][1])} ▾</button></div>` +
-    (e.choosing ? `<select class="ask-boss" aria-label="Boss cần chuẩn bị">${DATA.bosses.map((b, i) => `<option value="${i}"${i === e.boss ? ' selected' : ''}>${esc(b[1])} · ${esc(b[2] || b[0])}</option>`).join('')}</select>` : '') : '';
+    (e.choosing ? `<select class="ask-boss" aria-label="${t('ask.bossPick')}">${DATA.bosses.map((b, i) => `<option value="${i}"${i === e.boss ? ' selected' : ''}>${esc(b[1])} · ${esc(b[2] || b[0])}</option>`).join('')}</select>` : '') : '';
   const follow = e.mon != null && a.kind === 'moves'
-    ? `<div class="ask-follow"><button class="btn flat" data-follow="items">Nên cầm item gì?</button><button class="btn flat" data-follow="team">Đội đã sẵn sàng chưa?</button></div>`
-    : e.akind && FOLLOW[e.akind] ? `<div class="ask-follow">${FOLLOW[e.akind].filter(() => e.mon != null || ['team_rate', 'boss'].includes(e.akind)).map(([kk, label]) => `<button class="btn flat" data-follow="${kk}">${esc(label)}</button>`).join('')}</div>` : '';
+    ? `<div class="ask-follow"><button class="btn flat" data-follow="items">${t('f.hold')}</button><button class="btn flat" data-follow="team">${t('f.ready')}</button></div>`
+    : e.akind && FOLLOW[e.akind] ? `<div class="ask-follow">${FOLLOW[e.akind].filter(() => e.mon != null || ['team_rate', 'boss'].includes(e.akind)).map(([kk, label]) => `<button class="btn flat" data-follow="${kk}">${esc(t(label))}</button>`).join('')}</div>` : '';
   // what the app understood, with a one-tap correction
-  const edit = a.kind === 'moves' && e.mon != null ? `<button class="linkbtn" data-edit aria-expanded="${!!e.editing}">Sửa</button>` : '';
-  const notThis = e.akind ? `<button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">Không phải ý này?</button>` : '';
+  const edit = a.kind === 'moves' && e.mon != null ? `<button class="linkbtn" data-edit aria-expanded="${!!e.editing}">${t('ask.edit')}</button>` : '';
+  const notThis = e.akind ? `<button class="linkbtn" data-not-this aria-expanded="${!!e.notThis}">${t('ask.notThis')}</button>` : '';
   const label = e.akind ? understoodText(e.akind, e.parse, e.mon) : edit ? KIND_LABEL.move + ' · ' + monName(e.mon) : '';
   const head = label ? `<div class="ask-head"><span class="ask-understood">${esc(label)}</span><span class="ask-links">${edit}${notThis}</span></div>`
     + (e.notThis ? otherKinds(e) : '') : '';
@@ -43,7 +43,7 @@ function answerHtml(e, k) {
     ${chips.length ? `<div class="ask-chips">${chips.join('')}</div>` : ''}
     <div class="ask-decision">${esc(a.decision)}</div>
     <ul class="ask-reasons">${a.reasons.map(reasonHtml).join('')}</ul>
-    ${a.later && a.later.length ? `<p class="note">Sẽ học: ${esc(a.later.join(', '))}.</p>` : ''}${boss}${follow}</section>`;
+    ${a.later && a.later.length ? `<p class="note">${esc(t('ask.later', { x: a.later.join(', ') }))}</p>` : ''}${boss}${follow}</section>`;
 }
 /* "Không phải ý này?": the few likely kinds first, then "Khác…" for all of them */
 function otherKinds(e) {
@@ -51,7 +51,7 @@ function otherKinds(e) {
   if (e.allKinds) return kindButtons(others);
   let likely = ((e.parse && e.parse.choices) || []).filter(kk => others.includes(kk)).slice(0, 4);
   if (!likely.length) likely = ['team_rate', 'catch', 'item', 'evolve'].filter(kk => others.includes(kk));
-  return kindButtons(likely).replace(/<\/div>$/, '<button class="chip ghost" data-more>Khác…</button></div>');
+  return kindButtons(likely).replace(/<\/div>$/, `<button class="chip ghost" data-more>${t('ask.more')}</button></div>`);
 }
 /* "👍 Mạnh khi gặp: …" → the icon, then the label in bold */
 function reasonHtml(r) {
@@ -67,7 +67,7 @@ function understoodText(kind, p, mon) {
   if (kind === 'worth' || kind === 'matchup') { const o = p.mons.find(x => x !== m); if (o != null) parts.push(monName(o)); }
   if (['boss', 'level', 'team_rate', 'team_fit'].includes(kind) && p.boss >= 0) parts.push(DATA.bosses[p.boss][1]);
   if (kind === 'catch' && p.place >= 0 && p.mon == null) parts.push(LOCS[p.place]);
-  if (kind === 'matchup' && m == null && p.type >= 0) parts.push(Vi.type(T[p.type]));
+  if (kind === 'matchup' && m == null && p.type >= 0) parts.push(typeName(T[p.type]));
   if (['move', 'info'].includes(kind) && p.move >= 0) parts.push(moveName(p.move));
   return [KIND_LABEL[kind], ...parts].join(' · ');
 }
@@ -75,36 +75,42 @@ function pickHtml(e, k) {
   const mons = M.slice().sort((x, y) => (party.has(y.i) - party.has(x.i)) || x.n.localeCompare(y.n));
   const moves = MOVES.map((m, i) => [m[0], i]).sort((x, y) => x[0].localeCompare(y[0]));
   const sel = (name, chosen, label) => `<select name="${name}" aria-label="${label}"><option value="-1">—</option>${moves.map(([n, i]) => `<option value="${i}"${i === chosen ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text)}</p>${e.switchTo ? `<div class="ask-chips">${e.switchTo.map(g => `<button class="chip" data-switch="${g}">Đổi sang ${esc(gameOf(g).n)}</button>`).join('')}</div>` : ''}${e.games ? '<div class="ask-row"><button class="btn flat" data-games>Đổi game</button></div>' : ''}<div class="ask-pick">
+  return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text)}</p>${e.switchTo ? `<div class="ask-chips">${e.switchTo.map(g => `<button class="chip" data-switch="${g}">${esc(t('ask.switchTo', { game: gameOf(g).n }))}</button>`).join('')}</div>` : ''}${e.games ? `<div class="ask-row"><button class="btn flat" data-games>${t('ask.changeGame')}</button></div>` : ''}<div class="ask-pick">
     <select name="mon" aria-label="Pokémon">${mons.map(m => `<option value="${m.i}"${m.i === e.mon ? ' selected' : ''}>${esc(m.n)}</option>`).join('')}</select>
-    ${[0, 1, 2, 3].map(j => sel('m' + j, (e.moves || [])[j] ?? -1, 'Chiêu ' + (j + 1))).join('')}
-    <label class="note">Chiêu mới (nếu nó muốn học)</label>${sel('new', e.newMove ?? -1, 'Chiêu mới')}
-    <button class="btn" data-pick-go>Xem lời khuyên</button></div></section>`;
+    ${[0, 1, 2, 3].map(j => sel('m' + j, (e.moves || [])[j] ?? -1, t('ask.moveN', { n: j + 1 }))).join('')}
+    <label class="note">${t('ask.newMove')}</label>${sel('new', e.newMove ?? -1, t('ask.newMoveLabel'))}
+    <button class="btn" data-pick-go>${t('ask.go')}</button></div></section>`;
 }
+/* a card is drawn in the language it was written in */
 function entryHtml(e, k) {
+  const now = I18n.lang;
+  I18n.lang = e.lang || now;
+  try { return drawEntry(e, k); } finally { I18n.lang = now; }
+}
+function drawEntry(e, k) {
   if (e.kind === 'you') return `<div class="ask-you">${esc(e.text)}</div>`;
-  if (e.kind === 'photo') return `<div class="ask-you photo"><img src="${e.url}" alt="Ảnh của bạn"></div>`;
+  if (e.kind === 'photo') return `<div class="ask-you photo"><img src="${e.url}" alt="${t('ask.yourPhoto')}"></div>`;
   if (e.kind === 'wait') return `<div class="ask-wait note" role="status">${esc(e.text)}</div>`;
-  if (e.kind === 'bubble') return `<section class="box ask-card ask-bubble maybe"><p>${esc(e.text)}</p><p class="note">Trợ lý · Có thể sai</p></section>`;
+  if (e.kind === 'bubble') return `<section class="box ask-card ask-bubble maybe"><p>${esc(e.text)}</p><p class="note">${t('ask.bubble')}</p></section>`;
   if (e.kind === 'pick') return pickHtml(e, k);
-  if (e.kind === 'which') return `<section class="box ask-card" data-k="${k}"><p class="note">Con nào?</p><div class="ask-chips">${
+  if (e.kind === 'which') return `<section class="box ask-card" data-k="${k}"><p class="note">${t('ask.which')}</p><div class="ask-chips">${
     [...party].map(id => `<button class="chip" data-which="${id}">${esc(monName(id))}</button>`).join('') ||
-    '<span class="note">Ghi tên nó trong câu hỏi, ví dụ “Axew nên cầm item gì?”</span>'}</div></section>`;
-  if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text || 'Ý bạn là…')}</p>${kindButtons(e.choices)}</section>`;
-  if (e.kind === 'info') return `<section class="box ask-card"><p>${esc(e.text)}</p>${e.games ? '<button class="btn flat" data-games>Đổi game</button>' : ''}</section>`;
+    `<span class="note">${t('ask.whichHint')}</span>`}</div></section>`;
+  if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text || t('ask.didYouMean'))}</p>${kindButtons(e.choices)}</section>`;
+  if (e.kind === 'info') return `<section class="box ask-card"><p>${esc(e.text)}</p>${e.games ? `<button class="btn flat" data-games>${t('ask.changeGame')}</button>` : ''}</section>`;
   return answerHtml(e, k);
 }
 function renderAsk() {
-  const t = askThread();
-  $('view-ask').innerHTML = t.map(entryHtml).join('');
+  const thread = askThread();
+  $('view-ask').innerHTML = thread.map(entryHtml).join('');
   // the example in the input is the only hint the tab needs (the owner's call)
   const first = byId.get([...party][0]) || M.find(m => m.n === 'Pikachu') || M[0];
-  $('ask-text').placeholder = `${first.n} nên cầm item gì?`;
+  $('ask-text').placeholder = t('ask.phName', { name: first.n });
   $('ask-send').disabled = ask.busy;
   requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
 }
 const askShow = () => { if (currentView === 'ask') renderAsk(); };
-const askPush = e => { askThread().push(e); askShow(); return e; };
+const askPush = e => { e.lang = e.lang || I18n.lang; askThread().push(e); askShow(); return e; };
 const askDrop = e => { const t = askThread(), i = t.indexOf(e); if (i >= 0) t.splice(i, 1); };
 
 /* the move answer for a Pokémon and the moves shown, remembered as "it" for follow-ups */
@@ -135,10 +141,10 @@ async function askPhoto(file) {
   let thumb = null;
   try { thumb = await Photo.shrink(file, 480); } catch (e) {}
   if (thumb) askPush({ kind: 'photo', url: thumb });
-  const wait = askPush({ kind: 'wait', text: 'Đang đọc ảnh…' });
+  const wait = askPush({ kind: 'wait', text: t('ask.reading') });
   let lines = null, why = '';
-  if (Photo.broken) why = 'Đọc ảnh đã ngừng chạy trên máy này. Hãy chọn Pokémon và chiêu của nó:';
-  else try { lines = await Photo.read(file); } catch (err) { why = 'Mình không đọc được ảnh này. Hãy chọn Pokémon và chiêu của nó:'; }
+  if (Photo.broken) why = t('ask.broken');
+  else try { lines = await Photo.read(file); } catch (err) { why = t('ask.unreadable'); }
   // a screen from another generation (Gen III "KNOWN MOVES" while White is selected), or of this generation that fits no
   // Pokémon here (FireRed's photo while Emerald is selected): offer the games it fits
   const gen = lines ? Read.screenGen(lines) : 0;
@@ -148,7 +154,7 @@ async function askPhoto(file) {
   ask.busy = false;
   if (!lines) return askPush({ kind: 'pick', text: why, mon: lastOf() ? lastOf().mon : [...party][0] });
   if (fits.length) return askPush({ kind: 'pick', switchTo: fits, lines, moves: here.moves, newMove: here.newMove, mon: Read.guessMons(DATA, hereAll, { team: [...party], lines })[0] ?? [...party][0],
-    text: `Ảnh này giống ${Vi.list(fits.map(k => gameOf(k).n))}, bạn đang chọn ${gameOf(DATA.key).n}. Đổi game, hoặc sửa chiêu bên dưới:` });
+    text: t('ask.looksLike', { games: I18n.list(fits.map(k => gameOf(k).n)), game: gameOf(DATA.key).n }) });
   answerLines(lines);
 }
 /* the games of generation `gen` (other than the selected one) where a Pokémon learns the moves read */
@@ -173,15 +179,15 @@ function answerLines(lines) {
   // names this game doesn't have, or a move screen where little matched: probably another game's photo
   if (r.foreign.length || (screen && all.length < 3))
     return askPush({ kind: 'pick', games: true, moves: r.moves, newMove: r.newMove, mon: (all.length ? Read.guessMons(DATA, all, { team: [...party], lines })[0] : null) ?? [...party][0],
-      text: `Vài chiêu không khớp với ${DATA.name}${r.foreign.length ? ` (${r.foreign.slice(0, 3).join(', ')} không có trong game này)` : ''}. Hãy kiểm tra game đang chọn, hoặc sửa chiêu bên dưới:` });
+      text: t('ask.mismatch', { game: DATA.name, foreign: r.foreign.length ? t('ask.foreign', { names: r.foreign.slice(0, 3).join(', ') }) : '' }) });
   // a menu, a blurry photo, or only the new move: too little to advise on
-  if (all.length < 3) return pickFrom(all.length ? 'Mình chỉ đọc được một phần màn hình. Hãy điền phần còn lại:' : 'Mình không đọc được chiêu nào trong ảnh. Hãy chọn Pokémon và chiêu của nó:');
+  if (all.length < 3) return pickFrom(t(all.length ? 'ask.partial' : 'ask.noMoves'));
   const cands = Read.guessMons(DATA, all, { team: [...party], lines });
   // nobody learns them all, and the ones that learn all but one are of several families: let the player pick
-  if (cands.length && !cands.sure) return pickFrom('Mình chưa chắc đây là con nào. Hãy chọn Pokémon rồi xem lời khuyên:');
-  if (!cands.length) return askPush({ kind: 'pick', text: 'Không có Pokémon nào trong game này học được hết các chiêu đó. Hãy kiểm tra bên dưới:', moves: r.moves, newMove: r.newMove });
+  if (cands.length && !cands.sure) return pickFrom(t('ask.unsure'));
+  if (!cands.length) return askPush({ kind: 'pick', text: t('ask.nobody'), moves: r.moves, newMove: r.newMove });
   try { askPush(moveEntry(cands[0], r.moves, r.newMove, cands)); }
-  catch (err) { pickFrom('Có lỗi với các chiêu này. Hãy kiểm tra bên dưới:'); }
+  catch (err) { pickFrom(t('ask.error')); }
 }
 
 /* The answer for one kind of question and what was found in it (a parse from Understand.parse), as a thread entry. */
@@ -189,7 +195,7 @@ function askAnswer(kind, p) {
   const team = [...party], mon = p.mon;
   const known = mon != null && byId.has(mon);
   if (mon == null && p.notInGame && p.notInGame.length && (NEEDS_MON.has(kind) || kind === 'catch' || kind === 'team_fit'))
-    return { kind: 'info', text: `${p.notInGame[0]} không có trong ${DATA.name}.` };
+    return { kind: 'info', text: t('ask.notIn', { name: p.notInGame[0], game: DATA.name }) };
   if (NEEDS_MON.has(kind) && !known && !(kind === 'move' && p.move < 0 && lastOf())) return { kind: 'which', for: kind, parse: p };
   const L = lastOf();
   if (known) ask.lasts[DATA.key] = L && L.mon === mon ? L : { mon, moves: [], newMove: -1 };
@@ -227,7 +233,7 @@ function askAnswer(kind, p) {
     case 'matchup': return out(Advise.matchup(DATA, { mon: known ? mon : null, type: p.type, other: p.mons.find(x => x !== mon) ?? null }));
     case 'info': return out(Advise.info(DATA, { mon, move: p.move }));
   }
-  return { kind: 'info', text: CAN };
+  return { kind: 'info', text: t('ask.can') };
 }
 
 async function askText(text) {
@@ -240,11 +246,11 @@ async function askText(text) {
   if (L && L.moves.length && (p.mon == null || p.mon === L.mon)) p.choices = ['move', ...p.choices.filter(k => k !== 'move')].slice(0, 4);
   // nothing recognised at all ("help", "?"): offer the kinds of question
   const nothing = p.mon == null && p.boss < 0 && p.move < 0 && p.place < 0 && p.type < 0 && !p.notInGame.length;
-  if (p.kind === 'other' && nothing && !Model.ready()) return askPush({ kind: 'didyoumean', choices: p.choices, parse: p, text: 'Mình trả lời được những câu này:' });
+  if (p.kind === 'other' && nothing && !Model.ready()) return askPush({ kind: 'didyoumean', choices: p.choices, parse: p, text: t('ask.canThese') });
   if (p.kind !== 'other' && Model.ready()) {
     // the app isn't sure: the model picks the kind from the app's short list (names stay the app's)
     ask.busy = true;
-    const wait = askPush({ kind: 'wait', text: 'Đang nghĩ…' });
+    const wait = askPush({ kind: 'wait', text: t('ask.thinking') });
     const found = [p.mon != null && 'Pokémon: ' + monName(p.mon), p.boss >= 0 && 'boss: ' + DATA.bosses[p.boss][1], p.myTeam && 'my team'].filter(Boolean).join('; ');
     const pick = await Model.classify(text, found, p.choices);
     askDrop(wait);
@@ -252,16 +258,16 @@ async function askText(text) {
     if (pick) return askPush(askAnswer(pick, p));
   }
   if (p.kind !== 'other') return askPush({ kind: 'didyoumean', choices: p.choices, parse: p });
-  if (!Model.ready()) return askPush({ kind: 'info', text: CAN + ' Câu khác thì tải trợ lý ở Options → Assistant.' });
+  if (!Model.ready()) return askPush({ kind: 'info', text: t('ask.can') + t('ask.canMore') });
   ask.busy = true;
-  const wait = askPush({ kind: 'wait', text: 'Đang nghĩ…' });
+  const wait = askPush({ kind: 'wait', text: t('ask.thinking') });
   const last = askThread().slice().reverse().find(e => e.kind === 'answer');
   let reply;
   try { reply = await Model.ask(Advise.facts(DATA, last ? last.answer : null, { mon: p.mon, team: [...party], boss: askBoss() }), text); }
   catch (err) { reply = null; }
   askDrop(wait);
   ask.busy = false;
-  askPush(reply ? { kind: 'bubble', text: reply } : { kind: 'info', text: 'Trợ lý chưa trả lời được lúc này. Các câu trả lời của app vẫn dùng được.' });
+  askPush(reply ? { kind: 'bubble', text: reply } : { kind: 'info', text: t('ask.aiFail') });
 }
 
 function askSend() { const t = $('ask-text').value; $('ask-text').value = ''; askText(t); }
@@ -291,16 +297,16 @@ $('view-ask').addEventListener('click', async e => {
     if (ask.busy || DATA.key === key || !entry) return;
     ask.busy = true;
     try { setGame(await loadGame(key)); }
-    catch (err) { return askPush({ kind: 'info', text: `Chưa tải được ${gameOf(key).n}. Hãy kết nối mạng một lần rồi thử lại.` }); }
+    catch (err) { return askPush({ kind: 'info', text: t('ask.loadFail', { game: gameOf(key).n }) }); }
     finally { ask.busy = false; }
-    askPush({ kind: 'info', text: `Đã đổi sang ${gameOf(key).n}.` });
+    askPush({ kind: 'info', text: t('ask.switched', { game: gameOf(key).n }) });
     answerLines(entry.lines);
     return;
   }
   if (b.dataset.which) {
     const id = +b.dataset.which, kind = entry && entry.for, L = lastOf();
     if (entry && entry.parse) return askPush(askAnswer(kind, { ...entry.parse, mon: id, mons: [id, ...entry.parse.mons.filter(x => x !== id)] }));
-    return askPush(kind === 'moves' && !(L && L.mon === id) ? { kind: 'info', text: `Gửi ảnh chiêu của ${monName(id)} bằng nút + để mình nói nên giữ chiêu nào.` } : kind === 'moves' ? moveEntry(id, L.moves, L.newMove, null) : itemsEntry(id));
+    return askPush(kind === 'moves' && !(L && L.mon === id) ? { kind: 'info', text: t('ask.addPhoto', { name: monName(id) }) } : kind === 'moves' ? moveEntry(id, L.moves, L.newMove, null) : itemsEntry(id));
   }
   if (!entry) return;
   if (b.hasAttribute('data-more')) { entry.allKinds = true; return askShow(); }
@@ -312,7 +318,7 @@ $('view-ask').addEventListener('click', async e => {
     return askPush(askAnswer(b.dataset.follow, { ...base, mon: entry.mon, mons: entry.mon != null ? [entry.mon] : [], place: -1 }));
   }
   if (b.dataset.mon) { Object.assign(entry, moveEntry(+b.dataset.mon, entry.moves, entry.newMove, entry.cands)); return askShow(); }
-  if (b.dataset.move) { askPush({ kind: 'pick', text: 'Sửa Pokémon hoặc chiêu rồi hỏi lại:', mon: entry.mon, moves: entry.moves, newMove: entry.newMove }); return; }
+  if (b.dataset.move) { askPush({ kind: 'pick', text: t('ask.fixThen'), mon: entry.mon, moves: entry.moves, newMove: entry.newMove }); return; }
   if (b.dataset.follow === 'items') return askPush(itemsEntry(entry.mon));
   if (b.dataset.follow === 'team') return askPush(teamEntry());
   if (b.dataset.boss !== undefined) { entry.choosing = !entry.choosing; return askShow(); }
