@@ -34,7 +34,7 @@ const Model = {
     // iOS may have cleared the files to free space: never start a 0.7 GB download from a question
     if (!mayDownload && !(await lib.hasModelInCache(LLM_ID))) {
       this.flag(false); this.have = false;
-      throw new Error('The assistant is no longer on this phone. Download it again in Options → Assistant.');
+      throw new Error(t('ai.gone'));
     }
     this.mark(true);
     try { this.engine = await lib.CreateMLCEngine(LLM_ID, { initProgressCallback: r => onProgress(r.progress) }, { context_window_size: 2048 }); }
@@ -108,13 +108,12 @@ async function fillAssistant() {
   const box = $('assistant-box'); if (!box) return;
   const body = $('assistant-body');
   const say = (html, msg) => { body.innerHTML = html; $('assistant-msg').textContent = msg; };
-  if (Model.off) return say('<button class="btn flat wide" id="assistant-retry">Try again</button>',
-    'The assistant was switched off on this phone because the app closed while loading it. Ask still answers from the app.');
-  if (!(await Model.supported())) return say('', 'This phone can’t run the assistant (it needs WebGPU). Ask still answers move, item and team questions from the app’s data.');
+  if (Model.off) return say(`<button class="btn flat wide" id="assistant-retry">${t('ai.retry')}</button>`, t('ai.off'));
+  if (!(await Model.supported())) return say('', t('ai.noGpu'));
   if (!Model.have) await Model.check();   // a download finished in this visit stays known
   if (!$('assistant-box')) return;
-  if (Model.have) return say('<button class="btn flat wide" id="assistant-rm">Remove</button>', 'Ready. Typed questions the app can’t answer itself go to the assistant.');
-  say('<button class="btn flat wide" id="assistant-dl">Download assistant (~0.7 GB, Wi-Fi recommended)</button><div class="meter" id="assistant-progress" hidden><i style="width:0"></i></div>', assistantNote);
+  if (Model.have) return say(`<button class="btn flat wide" id="assistant-rm">${t('ai.remove')}</button>`, t('ai.ready'));
+  say(`<button class="btn flat wide" id="assistant-dl">${t('ai.download')}</button><div class="meter" id="assistant-progress" hidden><i style="width:0"></i></div>`, assistantNote);
 }
 $('view-more').addEventListener('click', async e => {
   const msg = t => { const m = $('assistant-msg'); if (m) m.textContent = t; };
@@ -126,12 +125,12 @@ $('view-more').addEventListener('click', async e => {
   }
   if (e.target.closest('#assistant-dl')) {
     const btn = $('assistant-dl'), bar = $('assistant-progress');
-    btn.disabled = true; bar.hidden = false; msg('Downloading… keep this screen open.');
+    btn.disabled = true; bar.hidden = false; msg(t('ai.downloading'));
     try {
       await Model.download(p => { const i = $('assistant-progress'); if (i) i.firstElementChild.style.width = Math.round(p * 100) + '%'; });
       assistantNote = '';
-    } catch (err) { assistantNote = 'The download stopped: ' + (err && err.message || err) + '. Ask still works; try again on Wi-Fi.'; }
+    } catch (err) { assistantNote = t('ai.stopped', { err: (err && err.message) || err }); }
     return fillAssistant();
   }
-  if (e.target.closest('#assistant-rm')) { await Model.remove(); assistantNote = 'Removed from this phone.'; return fillAssistant(); }
+  if (e.target.closest('#assistant-rm')) { await Model.remove(); assistantNote = t('ai.removed'); return fillAssistant(); }
 });

@@ -24,11 +24,11 @@
       <div class="seg">
         <button class="chip" id="dex-unova" aria-pressed="true">Unova</button>
         <button class="chip" id="dex-nat" aria-pressed="false">All</button>
-        <button class="chip" id="only-new" aria-pressed="false">Uncaught</button>
+        <button class="chip" id="only-new" aria-pressed="false" data-i18n="list.uncaught">Uncaught</button>
         <button class="chip push" id="type-toggle" aria-expanded="false" aria-controls="typebar">Type ▾</button>
       </div>
     </div>
-    <div class="typebar" id="typebar" aria-label="Filter by type" hidden></div>
+    <div class="typebar" id="typebar" aria-label="Filter by type" data-i18n-attr="aria-label:list.filter" hidden></div>
     <div class="count" id="count"></div>
     <ul class="list" id="list"></ul>
   </main>
@@ -43,20 +43,20 @@
   <main id="view-games" hidden></main>
   <main id="view-types" hidden>
     <section class="box">
-      <h2><span class="ico">▶</span>My move is type…</h2>
-      <p class="note">Pick a move's type to see what it hits hard.</p>
+      <h2><span class="ico">▶</span><span data-i18n="types.atk">My move is type…</span></h2>
+      <p class="note" data-i18n="types.atkNote">Pick a move's type to see what it hits hard.</p>
       <div class="picker" id="atk-pick"></div>
       <div class="eff" id="atk-out"></div>
     </section>
     <section class="box">
-      <h2><span class="ico">▶</span>The opponent is type…</h2>
-      <p class="note">Pick the opponent's one or two types to see which moves to use.</p>
+      <h2><span class="ico">▶</span><span data-i18n="types.def">The opponent is type…</span></h2>
+      <p class="note" data-i18n="types.defNote">Pick the opponent's one or two types to see which moves to use.</p>
       <div class="picker" id="def-pick"></div>
       <div class="eff" id="def-out"></div>
     </section>
     <section class="box">
-      <h2><span class="ico">▶</span><span id="chart-title">Type chart</span></h2>
-      <p class="note">Rows attack, columns defend. 2 = double, ½ = half, 0 = no effect.</p>
+      <h2><span class="ico">▶</span><span id="chart-title" data-i18n="types.chartTitle">Type chart</span></h2>
+      <p class="note" data-i18n="types.chartNote">Rows attack, columns defend. 2 = double, ½ = half, 0 = no effect.</p>
       <div class="scroll"><table class="mx" id="mx"></table></div>
     </section>
   </main>
@@ -95,7 +95,26 @@ const TYPE_COL = { Normal: '#a8a878', Fighting: '#c03028', Flying: '#a890f0', Po
   Bug: '#a8b820', Ghost: '#705898', Steel: '#b8b8d0', Fire: '#f08030', Water: '#6890f0', Grass: '#78c850', Electric: '#f8d030',
   Psychic: '#f85888', Ice: '#98d8d8', Dragon: '#7038f8', Dark: '#705848', Fairy: '#ee99ac' };
 const LIGHT_TEXT = new Set(['Fighting', 'Poison', 'Ghost', 'Dragon', 'Dark']);
-const CLASS = ['', 'Status', 'Physical', 'Special'];
+const CLASS = ['', 'class.status', 'class.physical', 'class.special'];
+/* data words in the chosen language (vi.js has the Vietnamese ones); names from the games stay as they are */
+const inVi = () => I18n.lang === 'vi';
+const typeName = n => inVi() ? Vi.type(n) : n;
+const STAT_SHORT = { 'Sp. Atk': 'Tấn công ĐB', 'Sp. Def': 'Phòng thủ ĐB' };
+const statName = (n, short = false) => inVi() ? (short && STAT_SHORT[n]) || Vi.stat(n) : n;
+const methText = s => inVi() ? Vi.meth(s) : s;
+const noteText = s => inVi() && s ? Vi.note(s) : s;
+const evoLong = s => inVi() ? Vi.method(s) : s;
+const evoShort = s => !inVi() ? s : s === 'Friendship' ? 'Thân thiết' : s === 'Trade' ? 'Trao đổi' : s === 'Special' ? 'Đặc biệt' : s === 'Affection' ? 'Quý mến'
+  : s.replace(/^Hold /, 'Cầm ').replace(/^Know /, 'Biết ').replace(/^With /, 'Có ');
+const genText = g => inVi() ? g.genName.replace('Generation', 'Đời') : g.genName;
+const BOSS_GROUP_VI = { Gyms: 'Nhà thi đấu (Gym)', 'Elite Four': 'Tứ Thiên Vương', Champion: 'Nhà vô địch', 'Post-game': 'Sau cốt truyện', Trials: 'Thử thách',
+  'Other trainers': 'Huấn luyện viên khác', 'Team Plasma': 'Team Plasma', 'Team Rocket': 'Team Rocket' };
+const bossGroup = g => inVi() ? BOSS_GROUP_VI[g] || g : g;
+const bossWhere = w => inVi() ? w.replace(/Rematch/g, 'Đấu lại').replace(/Elite Four/g, 'Tứ Thiên Vương').replace(/Pokémon League/g, 'Liên đoàn Pokémon')
+  .replace(/Grand trial/g, 'Thử thách lớn').replace(/Trial captain/g, 'Đội trưởng thử thách') : w;
+const bossNote = n => !inVi() || !n ? n : n.replace(/^If your starter is (.+)$/, 'Nếu khởi đầu bằng $1').replace(/^(Pokémon .+) only$/, 'Chỉ có trong $1')
+  .replace(/^If the rival's Eevee evolved into (.+)$/, 'Nếu Eevee của đối thủ tiến hoá thành $1')
+  .replace(/^After the main story, once the Elite Four are beaten again$/, 'Sau cốt truyện chính, khi đã thắng Tứ Thiên Vương lần nữa');
 /* The game being viewed. Everything below reads these, and setGame() swaps them. */
 let DATA = null, T = [], C = [], M = [], LOCS = [], MOVES = [], TMS = [], METH = [], STAT = [], COL = [], WHITE = new Set();
 const byId = new Map(), kids = new Map(), atPlace = new Map();
@@ -146,8 +165,8 @@ const marks = m => (party.has(m.i) ? ' <span class="star">★</span>' : '') + (c
 function hint(m) {
   const k = kids.get(m.i);
   if (!k) return '<i>—</i>';
-  if (k.length > 1) return `<b>${k.length} paths</b>`;
-  return `<b>${esc(k[0].m[0][0])}</b>`;
+  if (k.length > 1) return `<b>${t('list.paths', { n: k.length })}</b>`;
+  return `<b>${esc(evoShort(k[0].m[0][0]))}</b>`;
 }
 const rowHTML = m => `<li><button class="row" data-id="${m.i}">
     ${tile(m)}
@@ -173,15 +192,15 @@ function matches(m, q) {
 function renderList() {
   const all = dexOrder();
   const rows = all.filter(m => (state.type < 0 || m.t.includes(state.type)) && (!state.onlyNew || !caught.has(m.i)));
-  $('count').textContent = `${rows.length} Pokémon · ${all.filter(m => caught.has(m.i)).length} of ${all.length} caught · yellow tag = next evolution`;
+  $('count').textContent = t('list.count', { n: rows.length, c: all.filter(m => caught.has(m.i)).length, all: all.length });
   $('list').innerHTML = rows.length ? rows.map(rowHTML).join('')
-    : `<li class="empty">No Pokémon match. Try “All ${M.length}”, or clear the type and Uncaught filters.</li>`;
+    : `<li class="empty">${t('list.none', { n: M.length })}</li>`;
 }
 
 function defMult(ts) { return T.map((_, a) => ts.reduce((p, d) => p * C[a][d] / 100, 1)); }
 function effRows(groups) {
   return groups.map(([label, cls, list]) =>
-    `<div class="mult ${cls}">${label}</div><div class="tys">${list.length ? list.map(t => badge(t)).join('') : '<span class="none">none</span>'}</div>`).join('');
+    `<div class="mult ${cls}">${label}</div><div class="tys">${list.length ? list.map(x => badge(x)).join('') : `<span class="none">${t('common.none')}</span>`}</div>`).join('');
 }
 function defBlock(ts) {
   const m = defMult(ts), pick = v => m.map((x, i) => x === v ? i : -1).filter(i => i >= 0);
@@ -206,64 +225,64 @@ const rateText = (r0, r1) => r1 ? `<b>${r0 === r1 ? r1 : r0 + '–' + r1}%</b>` 
 
 function locLine(e) {
   const [li, mi, lo, hi, r0, r1, note] = e;
-  const extra = [METH[mi], note].filter(Boolean).join(' · ');
+  const extra = [methText(METH[mi]), noteText(note)].filter(Boolean).join(' · ');
   return `<div class="loc"><button class="pl" data-loc="${li}">${esc(LOCS[li])}</button><div class="how">${esc(extra)}</div><div class="rt">${lvText(lo, hi)} ${rateText(r0, r1)}</div></div>`;
 }
 function locBlock(m) {
   if (m.e) {
     const LIMIT = 6, list = state.allLocs ? m.e : m.e.slice(0, LIMIT);
     return `<div class="locs">${list.map(locLine).join('')}</div>` +
-      (m.e.length > LIMIT ? `<button class="btn flat wide" id="more-locs">${state.allLocs ? 'Show fewer ▲' : `Show ${m.e.length - LIMIT} more places ▼`}</button>` : '');
+      (m.e.length > LIMIT ? `<button class="btn flat wide" id="more-locs">${state.allLocs ? t('detail.fewer') : t('detail.morePlaces', { n: m.e.length - LIMIT })}</button>` : '');
   }
   const fam = M.filter(x => x.c === m.c && x.i !== m.i);
   const src = fam.filter(x => x.e);
   if (src.length) {
     const isAncestor = x => { for (let p = m; p && p.f; p = byId.get(p.f)) if (p.f === x.i) return true; return false; };
-    return `<p class="warn">${esc(m.n)} is not found in the wild in ${esc(DATA.name)}. Catch a relative and ${src.some(isAncestor) ? 'evolve it' : 'breed it'}:</p>
-      <div class="locs">${src.map(x => `<div class="loc"><div class="pl plain">${monBtn(x, m.i)}</div><div class="how">${esc(LOCS[x.e[0][0]])} · ${METH[x.e[0][1]]}</div><div class="rt">${lvText(x.e[0][2], x.e[0][3])}</div></div>`).join('')}</div>`;
+    return `<p class="warn">${esc(t(src.some(isAncestor) ? 'detail.relEvolve' : 'detail.relBreed', { name: m.n, game: DATA.name }))}</p>
+      <div class="locs">${src.map(x => `<div class="loc"><div class="pl plain">${monBtn(x, m.i)}</div><div class="how">${esc(LOCS[x.e[0][0]])} · ${esc(methText(METH[x.e[0][1]]))}</div><div class="rt">${lvText(x.e[0][2], x.e[0][3])}</div></div>`).join('')}</div>`;
   }
   const other = m.bo || (fam.find(x => x.bo) || {}).bo;
   if (other)
-    return `<p class="warn">Only found in ${esc(other)}. To get one in ${esc(DATA.name)} you need to trade with someone playing that version.</p>`;
-  return `<p class="warn">Not obtainable in ${esc(DATA.name)}'s own story. It has to come from another game, an event, or a trade.</p>`;
+    return `<p class="warn">${esc(t('detail.onlyIn', { other, game: DATA.name }))}</p>`;
+  return `<p class="warn">${esc(t('detail.notObtainable', { game: DATA.name }))}</p>`;
 }
 
 function moveLine(label, idx, m) {
   const [name, ty, cls, pw, acc, pp] = MOVES[idx];
   const stab = cls > 1 && m.t.includes(ty) ? ' · <b>STAB</b>' : '';
-  const nums = cls > 1 ? ` · Pwr ${pw > 1 ? pw : '—'}` : '';
-  return `<div class="mv"><span class="lv">${label}</span><span class="mn">${esc(name)}</span>${badge(ty)}<span class="ms">${CLASS[cls]}${nums} · Acc ${acc || '—'} · PP ${pp}${stab}</span></div>`;
+  const nums = cls > 1 ? ' · ' + t('detail.pwr', { n: pw > 1 ? pw : '—' }) : '';
+  return `<div class="mv"><span class="lv">${label}</span><span class="mn">${esc(name)}</span>${badge(ty)}<span class="ms">${t(CLASS[cls])}${nums} · ${t('detail.acc', { n: acc || '—' })} · PP ${pp}${stab}</span></div>`;
 }
 function tmList(m) {
   const bits = BigInt('0x' + (m.tm || '0'));
   return TMS.filter((_, i) => bits >> BigInt(i) & 1n);
 }
-const machineWord = () => TMS.some(t => t[0].startsWith('TR')) ? 'TMs and TRs' : TMS.some(t => t[0].startsWith('HM')) ? 'TMs and HMs' : 'TMs';
+const machineWord = () => t(TMS.some(x => x[0].startsWith('TR')) ? 'mach.tr' : TMS.some(x => x[0].startsWith('HM')) ? 'mach.hm' : 'mach.tm');
 function moveBlock(m) {
   const tms = tmList(m);
-  return `<div class="sub">Learned by level</div>
-    <div>${m.lm.length ? m.lm.map(([lv, i]) => moveLine(lv > 1 ? 'Lv ' + lv : 'Start', i, m)).join('') : '<p class="note">No level-up moves.</p>'}</div>
-    <div class="sub">${machineWord()} it can use · ${tms.length}</div>
+  return `<div class="sub">${t('detail.byLevel')}</div>
+    <div>${m.lm.length ? m.lm.map(([lv, i]) => moveLine(lv > 1 ? 'Lv ' + lv : t('detail.start'), i, m)).join('') : `<p class="note">${t('detail.noLevel')}</p>`}</div>
+    <div class="sub">${t('detail.canUse', { machines: machineWord(), n: tms.length })}</div>
     ${tms.length ? (state.allTms ? `<div>${tms.map(([lb, i]) => moveLine(lb, i, m)).join('')}</div>` : '') +
-      `<button class="btn flat wide" id="more-tms">${state.allTms ? 'Hide the list ▲' : `Show ${tms.length} ${machineWord()} ▼`}</button>` : `<p class="note">Cannot use any ${machineWord()}.</p>`}`;
+      `<button class="btn flat wide" id="more-tms">${state.allTms ? t('detail.hideList') : t('detail.showMachines', { n: tms.length, machines: machineWord() })}</button>` : `<p class="note">${t('detail.noMachines', { machines: machineWord() })}</p>`}`;
 }
 
 function facts(m) {
   const inches = Math.round(m.ht * 3.937), lbs = (m.wt * 0.220462).toFixed(1);
-  const gender = m.gr === undefined ? '' : m.gr < 0 ? 'Genderless' : m.gr === 0 ? '100% ♂' : m.gr === 8 ? '100% ♀' : `${100 - m.gr * 12.5}% ♂ · ${m.gr * 12.5}% ♀`;
-  const hidden = DATA.gen === 5 ? 'hidden, Dream World' : 'hidden';
+  const gender = m.gr === undefined ? '' : m.gr < 0 ? t('detail.genderless') : m.gr === 0 ? '100% ♂' : m.gr === 8 ? '100% ♀' : `${100 - m.gr * 12.5}% ♂ · ${m.gr * 12.5}% ♀`;
+  const hidden = t(DATA.gen === 5 ? 'detail.hiddenDW' : 'detail.hidden');
   const abil = m.a.map(([a, h]) => esc(DATA.abil[a]) + (h ? ` <small>(${hidden})</small>` : '')).join('<br>');
   const rows = [
-    ['Species', esc(m.ge)],
-    ['Height', `${Math.floor(inches / 12)}′${String(inches % 12).padStart(2, '0')}″ <small>(${(m.ht / 10).toFixed(1)} m)</small>`],
-    ['Weight', `${lbs} lbs <small>(${(m.wt / 10).toFixed(1)} kg)</small>`],
-    DATA.gen >= 3 && ['Abilities', abil || '—'],
-    gender && ['Gender', gender],
-    ['Catch rate', `${m.cr} <small>(of 255, higher is easier)</small>`],
-    m.eg && ['Egg groups', m.eg.map(i => DATA.egg[i]).join(', ')],
-    ['Growth', DATA.growth[m.gw]],
-    ['Base Exp', m.bx],
-    DATA.gen >= 3 && ['EV yield', m.ev.map(([s, v]) => `${v} ${STAT[s]}`).join(', ') || '—'],
+    [t('facts.species'), esc(m.ge)],
+    [t('detail.height'), `${Math.floor(inches / 12)}′${String(inches % 12).padStart(2, '0')}″ <small>(${(m.ht / 10).toFixed(1)} m)</small>`],
+    [t('detail.weight'), `${lbs} lbs <small>(${(m.wt / 10).toFixed(1)} kg)</small>`],
+    DATA.gen >= 3 && [t('detail.abilities'), abil || '—'],
+    gender && [t('detail.gender'), gender],
+    [t('facts.catch'), `${m.cr} <small>${t('facts.catchNote')}</small>`],
+    m.eg && [t('facts.egg'), m.eg.map(i => DATA.egg[i]).join(', ')],
+    [t('facts.growth'), DATA.growth[m.gw]],
+    [t('facts.exp'), m.bx],
+    DATA.gen >= 3 && [t('facts.ev'), m.ev.map(([s, v]) => `${v} ${statName(STAT[s])}`).join(', ') || '—'],
   ].filter(Boolean);
   return `<dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
@@ -275,18 +294,18 @@ const sizeText = m => {
 /* The whole family as cards. A straight line of up to three sits in one row; anything that branches stacks by stage. */
 function evoBlock(m) {
   const fam = M.filter(x => x.c === m.c);
-  if (fam.length < 2) return '<p class="note">This Pokémon does not evolve.</p>';
+  if (fam.length < 2) return `<p class="note">${t('evo.none')}</p>`;
   const depth = x => x.f && byId.has(x.f) ? depth(byId.get(x.f)) + 1 : 0;
   const stages = [];
   fam.forEach(x => { const d = depth(x); (stages[d] = stages[d] || []).push(x); });
-  const card = x => `<div class="step"><b class="cond">${x.f ? esc(x.m.map(c => c[0]).join(' / ')) : ''}</b>
+  const card = x => `<div class="step"><b class="cond">${x.f ? esc(x.m.map(c => evoShort(c[0])).join(' / ')) : ''}</b>
     <button class="pcard${x.i === m.i ? ' me' : ''}" data-id="${x.i}" style="--frame:${COL[x.t[0]]}"><span class="bar"><span>No.${String(x.i).padStart(4, '0')}</span><i></i></span><span class="nm">${esc(x.n)}</span>${tile(x)}</button></div>`;
   const linear = stages.length <= 3 && stages.every(st => st.length === 1);
   const cards = linear
     ? `<div class="evo${stages.length === 2 ? ' big' : ''}">${stages.map(st => card(st[0])).join('<span class="arrow">▶</span>')}</div>`
     : `<div class="evo tall">${stages.map(st => `<div class="stagerow">${st.map(card).join('')}</div>`).join('<span class="arrow">▼</span>')}</div>`;
   const lines = fam.filter(x => x.f).sort((a, b) => depth(a) - depth(b) || a.i - b.i)
-    .map(x => `<li><b>${esc(byId.get(x.f).n)} → ${esc(x.n)}:</b> ${x.m.map(c => esc(c[1])).join(' — or — ')}</li>`);
+    .map(x => `<li><b>${esc(byId.get(x.f).n)} → ${esc(x.n)}:</b> ${x.m.map(c => esc(evoLong(c[1]))).join(t('evo.or'))}</li>`);
   return cards + `<ul class="evolist">${lines.join('')}</ul>`;
 }
 
@@ -297,87 +316,87 @@ function renderDetail(m) {
   if (at < 0) { order = M; at = order.indexOf(m); }
   const prev = order[at - 1], nxt = order[at + 1];
   $('view-detail').innerHTML = `
-    <div class="dnav"><button class="btn grow" id="back">◀ Back</button></div>
+    <div class="dnav"><button class="btn grow" id="back">${t('detail.back')}</button></div>
     <section class="box hero" style="--frame:${COL[m.t[0]]}">
       <div class="no">No.${String(m.i).padStart(4, '0')}${m.u !== undefined ? ` · ${esc(DATA.region.toUpperCase())} ${regional(m)}` : ''}</div>
       <h2>${esc(m.n)}</h2>
       <div class="ge">${esc(m.ge)}</div>
       <div class="stage">
-        <button class="round" ${prev ? `data-id="${prev.i}"` : 'disabled'} aria-label="Previous Pokémon${prev ? ': ' + esc(prev.n) : ''}">‹</button>
+        <button class="round" ${prev ? `data-id="${prev.i}"` : 'disabled'} aria-label="${t('detail.prev')}${prev ? ': ' + esc(prev.n) : ''}">‹</button>
         <span class="art" id="hero-art">${tile(m, state.shiny && !!DATA.shiny)}</span>
-        <button class="round" ${nxt ? `data-id="${nxt.i}"` : 'disabled'} aria-label="Next Pokémon${nxt ? ': ' + esc(nxt.n) : ''}">›</button>
+        <button class="round" ${nxt ? `data-id="${nxt.i}"` : 'disabled'} aria-label="${t('detail.next')}${nxt ? ': ' + esc(nxt.n) : ''}">›</button>
       </div>
       <div class="tys">${m.t.map(t => badge(t)).join('')}</div>
       <div class="cells">
-        <div class="cell"><small>Height</small><b>${size.ft}</b><i>${size.m} m</i></div>
-        <div class="cell"><small>Weight</small><b>${size.lbs} lbs</b><i>${size.kg} kg</i></div>
-        <div class="cell"><small>Gender</small>${m.gr === undefined ? '<b>—</b><i>No genders yet</i>' : m.gr < 0 ? '<b>—</b><i>Genderless</i>' : `<b>♂ ${100 - m.gr * 12.5}%</b><i>♀ ${m.gr * 12.5}%</i>`}</div>
+        <div class="cell"><small>${t('detail.height')}</small><b>${size.ft}</b><i>${size.m} m</i></div>
+        <div class="cell"><small>${t('detail.weight')}</small><b>${size.lbs} lbs</b><i>${size.kg} kg</i></div>
+        <div class="cell"><small>${t('detail.gender')}</small>${m.gr === undefined ? `<b>—</b><i>${t('detail.noGender')}</i>` : m.gr < 0 ? `<b>—</b><i>${t('detail.genderless')}</i>` : `<b>♂ ${100 - m.gr * 12.5}%</b><i>♀ ${m.gr * 12.5}%</i>`}</div>
       </div>
-      ${DATA.gen >= 3 ? `<div class="fact"><small>Abilities</small>${m.a.map(([a, h]) => h ? `<span>${esc(DATA.abil[a])} (hidden)</span>` : `<b>${esc(DATA.abil[a])}</b>`).join(' · ') || '—'}</div>` : ''}
+      ${DATA.gen >= 3 ? `<div class="fact"><small>${t('detail.abilities')}</small>${m.a.map(([a, h]) => h ? `<span>${esc(DATA.abil[a])} (${t('detail.hidden')})</span>` : `<b>${esc(DATA.abil[a])}</b>`).join(' · ') || '—'}</div>` : ''}
       <div class="acts">
-        <button class="btn flat" id="party-btn" aria-pressed="${party.has(m.i)}">${party.has(m.i) ? '★ In team' : '☆ Team'}</button>
-        <button class="btn flat" id="caught-btn" aria-pressed="${caught.has(m.i)}">${caught.has(m.i) ? '✔ Caught' : '○ Caught'}</button>
+        <button class="btn flat" id="party-btn" aria-pressed="${party.has(m.i)}">${t(party.has(m.i) ? 'detail.inTeam' : 'detail.team')}</button>
+        <button class="btn flat" id="caught-btn" aria-pressed="${caught.has(m.i)}">${t(caught.has(m.i) ? 'detail.caught' : 'detail.notCaught')}</button>
         ${DATA.shiny ? `<button class="btn flat" id="shiny-btn" aria-pressed="${state.shiny}">✦ Shiny</button>` : ''}
       </div>
     </section>
-    <nav class="jump" aria-label="Jump to section">
-      <button class="chip" data-go="s-atk">Types</button>
-      <button class="chip" data-go="s-evo">Evolve</button>
-      <button class="chip" data-go="s-loc">Catch</button>
-      <button class="chip" data-go="s-mov">Moves</button>
-      <button class="chip" data-go="s-data">Data</button>
+    <nav class="jump" aria-label="${t('detail.jump')}">
+      <button class="chip" data-go="s-atk">${t('detail.jTypes')}</button>
+      <button class="chip" data-go="s-evo">${t('detail.jEvo')}</button>
+      <button class="chip" data-go="s-loc">${t('detail.jCatch')}</button>
+      <button class="chip" data-go="s-mov">${t('detail.jMoves')}</button>
+      <button class="chip" data-go="s-data">${t('detail.jData')}</button>
     </nav>
     <section class="box" id="s-atk">
-      <h2><span class="ico">▶</span>Attacking</h2>
-      <p class="note">What ${esc(m.n)}'s own-type moves hit hard. Own-type moves also get ×1.5 damage (STAB).</p>
-      ${m.t.map(t => `<div class="sub">${badge(t)} moves</div><div class="eff">${atkBlock(t)}</div>`).join('')}
+      <h2><span class="ico">▶</span>${t('detail.attacking')}</h2>
+      <p class="note">${esc(t('detail.attackNote', { name: m.n }))}</p>
+      ${m.t.map(x => `<div class="sub">${t('detail.typeMoves', { badge: badge(x) })}</div><div class="eff">${atkBlock(x)}</div>`).join('')}
     </section>
     <section class="box" id="s-def">
-      <h2><span class="ico">▶</span>Defending</h2>
-      <p class="note">Damage ${esc(m.n)} takes, by the type of the incoming move.</p>
+      <h2><span class="ico">▶</span>${t('detail.defending')}</h2>
+      <p class="note">${esc(t('detail.defendNote', { name: m.n }))}</p>
       <div class="eff">${defBlock(m.t)}</div>
     </section>
     <section class="box" id="s-evo">
-      <h2><span class="ico">▶</span>Evolution</h2>
+      <h2><span class="ico">▶</span>${t('detail.evolution')}</h2>
       ${evoBlock(m)}
     </section>
     <section class="box" id="s-loc">
-      <h2><span class="ico">▶</span>Where to catch in ${esc(DATA.name)}</h2>
+      <h2><span class="ico">▶</span>${esc(t('detail.where', { game: DATA.name }))}</h2>
       ${locBlock(m)}
-      <p class="note" style="margin-top:10px">% is the encounter rate for that method. Tap a place to see everything found there. Swarms are not listed.</p>
+      <p class="note" style="margin-top:10px">${t('detail.whereNote')}</p>
     </section>
     <section class="box" id="s-mov">
-      <h2><span class="ico">▶</span>Moves in ${esc(DATA.name)}</h2>
+      <h2><span class="ico">▶</span>${esc(t('detail.moves', { game: DATA.name }))}</h2>
       ${moveBlock(m)}
     </section>
     <section class="box" id="s-data">
-      <h2><span class="ico">▶</span>Pokédex data</h2>
+      <h2><span class="ico">▶</span>${t('detail.data')}</h2>
       ${facts(m)}
     </section>
     <section class="box">
-      <h2><span class="ico">▶</span>Base stats · total ${total}</h2>
-      <div class="stats">${m.s.map((v, i) => `<span>${STAT[i]}</span><span class="v">${v}</span><span class="bar"><i style="width:${Math.min(100, v / 2)}%"></i></span>`).join('')}</div>
+      <h2><span class="ico">▶</span>${t('detail.stats', { n: total })}</h2>
+      <div class="stats">${m.s.map((v, i) => `<span>${statName(STAT[i], true)}</span><span class="v">${v}</span><span class="bar"><i style="width:${Math.min(100, v / 2)}%"></i></span>`).join('')}</div>
     </section>`;
 }
 
 /* ---- places ---- */
 const speciesAt = li => new Set((atPlace.get(li) || []).map(x => x[0].i));
 function renderPlaces() {
-  $('view-places').innerHTML = `<p class="note">Pick a place to see every Pokémon found there in ${esc(DATA.name)}, and which ones you still need.</p>
+  $('view-places').innerHTML = `<p class="note">${esc(t('places.note', { game: DATA.name }))}</p>
     <ul class="list">${LOCS.map((n, li) => {
       const s = [...speciesAt(li)], left = s.filter(i => !caught.has(i)).length;
-      return `<li><button class="row prow" data-loc="${li}"><span>${esc(n)}</span><span>${left ? left + ' to catch' : '✔ all caught'} · ${s.length}</span></button></li>`;
+      return `<li><button class="row prow" data-loc="${li}"><span>${esc(n)}</span><span>${left ? t('places.left', { n: left }) : t('places.all')} · ${s.length}</span></button></li>`;
     }).join('')}</ul>`;
 }
 function renderPlace(li) {
   const rows = atPlace.get(li) || [], s = [...speciesAt(li)];
   const groups = METH.map((label, mi) => [label, rows.filter(x => x[1][1] === mi).sort((a, b) => b[1][5] - a[1][5] || a[1][2] - b[1][2])]).filter(g => g[1].length);
   $('view-place').innerHTML = `
-    <div class="dnav"><button class="btn grow" id="back-places">◀ Places</button></div>
+    <div class="dnav"><button class="btn grow" id="back-places">${t('places.back')}</button></div>
     <section class="box"><h2><span class="ico">▶</span>${esc(LOCS[li])}</h2>
-      <p class="note">${s.length} species · ${s.filter(i => caught.has(i)).length} caught. ✔ marks the ones you already have.</p></section>
-    ${groups.map(([label, list]) => `<section class="box"><h2><span class="ico">▶</span>${label}</h2><div class="locs">${list.map(([m, e]) => {
-      const extra = e[6] || '';
+      <p class="note">${t('places.summary', { n: s.length, c: s.filter(i => caught.has(i)).length })}</p></section>
+    ${groups.map(([label, list]) => `<section class="box"><h2><span class="ico">▶</span>${esc(methText(label))}</h2><div class="locs">${list.map(([m, e]) => {
+      const extra = noteText(e[6] || '');
       return `<div class="loc"><div>${monBtn(m, 0)}</div><div class="rt">${lvText(e[2], e[3])} ${rateText(e[4], e[5])}</div>${extra ? `<div class="how" style="grid-column:1/-1">${esc(extra)}</div>` : ''}</div>`;
     }).join('')}</div></section>`).join('')}`;
 }
@@ -389,47 +408,47 @@ function bossBox([group, name, where, note, ty, team]) {
   const mine = [...party].map(i => byId.get(i)).filter(Boolean)
     .map(p => [p, mons.filter(([m]) => p.t.some(a => defMult(m.t)[a] >= 2)).length]).filter(x => x[1]).sort((x, y) => y[1] - x[1]);
   return `<section class="box"><h2><span class="ico">▶</span>${esc(name)}${ty >= 0 ? `<span class="end">${badge(ty)}</span>` : ''}</h2>
-    <p class="note">${esc(where)}${note ? ' · ' + esc(note) : ''}</p>
+    <p class="note">${esc(bossWhere(where))}${note ? ' · ' + esc(bossNote(note)) : ''}</p>
     <div class="squad">${mons.map(([m, lv]) => `<div class="m">${monBtn(m, 0)}<span class="r"><span class="l">Lv ${lv}</span>${m.t.map(t => badge(t)).join('')}</span></div>`).join('')}</div>
-    <div class="sub">Best move types to bring</div>
-    <div class="tips">${hits.map(([a, n]) => `<span class="t">${badge(a)}hits ${n} of ${mons.length}</span>`).join('')}</div>
-    ${party.size ? `<div class="sub">From your team</div><div class="tips">${mine.length ? mine.map(([p, n]) => `<span class="t">${esc(p.n)} · ${n} of ${mons.length}</span>`).join('') : '<span class="t" style="color:var(--mute)">Nobody has a type advantage yet.</span>'}</div>` : ''}
+    <div class="sub">${t('bosses.bring')}</div>
+    <div class="tips">${hits.map(([a, n]) => `<span class="t">${badge(a)}${t('bosses.hits', { n, m: mons.length })}</span>`).join('')}</div>
+    ${party.size ? `<div class="sub">${t('bosses.yours')}</div><div class="tips">${mine.length ? mine.map(([p, n]) => `<span class="t">${esc(p.n)} · ${t('bosses.ofN', { n, m: mons.length })}</span>`).join('') : `<span class="t" style="color:var(--mute)">${t('bosses.nobody')}</span>`}</div>` : ''}
   </section>`;
 }
 function renderBosses() {
   let last = '';
   $('view-bosses').innerHTML = DATA.bosses.length
-    ? `<p class="note">Teams for the first playthrough of ${esc(DATA.name)}, then the post-game rematches. “Hits” counts opponents weak to that move type.</p>` +
-      DATA.bosses.map(b => (b[0] !== last ? `<h3 class="group">${last = b[0]}</h3>` : '') + bossBox(b)).join('')
-    : `<section class="box"><h2><span class="ico">▶</span>Bosses</h2><p class="note">Boss teams for ${esc(DATA.name)} are not in the app yet.</p></section>`;
+    ? `<p class="note">${esc(t('bosses.note', { game: DATA.name }))}</p>` +
+      DATA.bosses.map(b => (b[0] !== last ? `<h3 class="group">${esc(bossGroup(last = b[0]))}</h3>` : '') + bossBox(b)).join('')
+    : `<section class="box"><h2><span class="ico">▶</span>${t('bosses.title')}</h2><p class="note">${esc(t('bosses.none', { game: DATA.name }))}</p></section>`;
 }
 
 /* ---- team ---- */
 function renderTeam() {
   const team = [...party].map(i => byId.get(i)).filter(Boolean);
   if (!team.length) {
-    $('view-team').innerHTML = `<section class="box"><h2><span class="ico">▶</span>My team</h2>
-      <p class="note">Your team is empty. Open a Pokémon you are using and tap “☆ Team”. This page then shows who to send out against each type, and what your whole team is weak to.</p>
-      <button class="btn" id="team-go">Open the Pokédex</button></section>`;
+    $('view-team').innerHTML = `<section class="box"><h2><span class="ico">▶</span>${t('team.title')}</h2>
+      <p class="note">${t('team.empty')}</p>
+      <button class="btn" id="team-go">${t('team.open')}</button></section>`;
     return;
   }
   const cover = T.map((_, d) => team.filter(m => m.t.some(a => C[a][d] === 200)));
   const weak = T.map((_, a) => [a, team.filter(m => defMult(m.t)[a] >= 2)]).filter(x => x[1].length >= Math.min(2, team.length)).sort((x, y) => y[1].length - x[1].length);
   $('view-team').innerHTML = `
-    <section class="box"><h2><span class="ico">▶</span>My team · ${team.length}</h2>
+    <section class="box"><h2><span class="ico">▶</span>${t('team.titleN', { n: team.length })}</h2>
       <ul class="list">${team.map(rowHTML).join('')}</ul>
-      <button class="btn flat wide" id="dock-go">Dock view · or turn the phone sideways</button></section>
-    <section class="box"><h2><span class="ico">▶</span>Who to use against…</h2>
-      <p class="note">Team members whose own-type moves hit that type for ×2.</p>
-      <div class="cover">${cover.map((l, d) => `${badge(d)}<span class="who${l.length ? '' : ' no'}">${l.length ? l.map(m => esc(m.n)).join(', ') : 'nobody yet'}</span>`).join('')}</div></section>
-    <section class="box"><h2><span class="ico">▶</span>Shared weaknesses</h2>
-      ${weak.length ? `<p class="note">Move types that hit ${team.length > 1 ? 'two or more members' : 'this member'} for ×2 or more.</p>
+      <button class="btn flat wide" id="dock-go">${t('team.dock')}</button></section>
+    <section class="box"><h2><span class="ico">▶</span>${t('team.who')}</h2>
+      <p class="note">${t('team.whoNote')}</p>
+      <div class="cover">${cover.map((l, d) => `${badge(d)}<span class="who${l.length ? '' : ' no'}">${l.length ? l.map(m => esc(m.n)).join(', ') : t('team.nobody')}</span>`).join('')}</div></section>
+    <section class="box"><h2><span class="ico">▶</span>${t('team.shared')}</h2>
+      ${weak.length ? `<p class="note">${t(team.length > 1 ? 'team.sharedMany' : 'team.sharedOne')}</p>
       <div class="cover">${weak.map(([a, l]) => `${badge(a)}<span class="who">${l.map(m => esc(m.n)).join(', ')}</span>`).join('')}</div>`
-      : '<p class="note">No move type hits two or more members hard.</p>'}</section>`;
+      : `<p class="note">${t('team.sharedNone')}</p>`}</section>`;
 }
 
 /* ---- options ---- */
-const ZOOMS = [['Small', .9], ['Normal', 1], ['Large', 1.15], ['Largest', 1.3]];
+const ZOOMS = [['zoom.small', .9], ['zoom.normal', 1], ['zoom.large', 1.15], ['zoom.largest', 1.3]];
 let zoom = 1;
 try { zoom = +localStorage.getItem('zoom') || 1; } catch (e) {}
 const applyZoom = () => { document.body.style.zoom = zoom === 1 ? '' : zoom; };
@@ -449,52 +468,52 @@ function renderMore() {
   $('view-more').innerHTML = `
     <section class="box"><h2><span class="ico">▶</span>${t('opt.lang')}</h2>
       <div class="sizes">${[['en', 'English'], ['vi', 'Tiếng Việt']].map(([k, n]) => `<button class="btn flat" data-lang="${k}" aria-pressed="${I18n.lang === k}">${n}</button>`).join('')}</div></section>
-    <section class="box"><h2><span class="ico">▶</span>Progress</h2>
-      <div>${esc(DATA.region)} Pokédex · ${cu} of ${un.length} caught</div><div class="meter"><i style="width:${cu / un.length * 100}%"></i></div>
-      <div>All Pokémon · ${caught.size} of ${M.length} caught</div><div class="meter" style="margin-bottom:0"><i style="width:${caught.size / M.length * 100}%"></i></div></section>
-    <section class="box"><h2><span class="ico">▶</span>Text size</h2>
-      <div class="sizes">${ZOOMS.map(([n, z]) => `<button class="btn flat" data-zoom="${z}" aria-pressed="${z === zoom}">${n}</button>`).join('')}</div></section>
-    <section class="box"><h2><span class="ico">▶</span>Backup</h2>
-      <p class="note">Your ${esc(DATA.name)} team and caught list live only on this device. Copy this code somewhere safe (Notes, a message to yourself) to keep them. Each game has its own code.</p>
-      <textarea class="code" id="code-out" readonly aria-label="Backup code">${makeCode()}</textarea>
-      <button class="btn flat wide" id="code-copy">Copy backup code</button>
-      <div class="sub" style="margin-top:14px">Restore from a code</div>
-      <textarea class="code" id="code-in" placeholder="Paste a backup code here" aria-label="Backup code to restore"></textarea>
-      <button class="btn flat wide" id="code-load">Restore (replaces current team and caught list)</button>
+    <section class="box"><h2><span class="ico">▶</span>${t('opt.progress')}</h2>
+      <div>${esc(t('opt.regional', { region: DATA.region, c: cu, n: un.length }))}</div><div class="meter"><i style="width:${cu / un.length * 100}%"></i></div>
+      <div>${t('opt.allMons', { c: caught.size, n: M.length })}</div><div class="meter" style="margin-bottom:0"><i style="width:${caught.size / M.length * 100}%"></i></div></section>
+    <section class="box"><h2><span class="ico">▶</span>${t('opt.size')}</h2>
+      <div class="sizes">${ZOOMS.map(([n, z]) => `<button class="btn flat" data-zoom="${z}" aria-pressed="${z === zoom}">${t(n)}</button>`).join('')}</div></section>
+    <section class="box"><h2><span class="ico">▶</span>${t('opt.backup')}</h2>
+      <p class="note">${esc(t('opt.backupNote', { game: DATA.name }))}</p>
+      <textarea class="code" id="code-out" readonly aria-label="${t('opt.code')}">${makeCode()}</textarea>
+      <button class="btn flat wide" id="code-copy">${t('opt.copyCode')}</button>
+      <div class="sub" style="margin-top:14px">${t('opt.restoreTitle')}</div>
+      <textarea class="code" id="code-in" placeholder="${t('opt.pastePh')}" aria-label="${t('opt.codeIn')}"></textarea>
+      <button class="btn flat wide" id="code-load">${t('opt.restore')}</button>
       <p class="status" id="opt-msg" role="status">${esc(optMsg)}</p></section>
-    <section class="box"><h2><span class="ico">▶</span>Home screen widget</h2>
-      <p class="note">Shows your team on the Home Screen through the free Scriptable app. A web app cannot make a widget on its own.</p>
+    <section class="box"><h2><span class="ico">▶</span>${t('opt.widget')}</h2>
+      <p class="note">${t('opt.widgetNote')}</p>
       <ol class="steps">
-        <li>Install <b>Scriptable</b> from the App Store.</li>
-        <li>Tap “Copy widget script” below. In Scriptable tap +, paste, and name the script Pokédex.</li>
-        <li>Add a Scriptable widget to the Home Screen. Long-press it, tap Edit Widget, and choose Script: Pokédex.</li>
-        <li>In Parameter, paste your team code (second button) or type names: Pignite, Pidove.</li>
+        <li>${t('opt.step1')}</li>
+        <li>${t('opt.step2')}</li>
+        <li>${t('opt.step3')}</li>
+        <li>${t('opt.step4')}</li>
       </ol>
-      <button class="btn flat wide" id="widget-copy">Copy widget script</button>
-      <button class="btn flat wide" id="team-copy">Copy my team code</button>
-      <textarea class="code" id="widget-out" readonly aria-label="Text to copy" hidden></textarea>
+      <button class="btn flat wide" id="widget-copy">${t('opt.copyWidget')}</button>
+      <button class="btn flat wide" id="team-copy">${t('opt.copyTeam')}</button>
+      <textarea class="code" id="widget-out" readonly aria-label="${t('opt.textToCopy')}" hidden></textarea>
       <p class="status" id="widget-msg" role="status"></p>
-      <p class="note">The widget keeps its own copy of the team. After you change your team here, copy the team code again and replace the Parameter.</p></section>
-    <section class="box" id="assistant-box"><h2><span class="ico">▶</span>Assistant</h2>
-      <p class="note">An optional AI that runs on this phone and answers follow-up questions in Ask. The app’s own advice works without it. Its replies are marked “May be wrong”.</p>
+      <p class="note">${t('opt.widgetAfter')}</p></section>
+    <section class="box" id="assistant-box"><h2><span class="ico">▶</span>${t('opt.assistant')}</h2>
+      <p class="note">${t('opt.assistantNote')}</p>
       <div id="assistant-body"></div>
-      <p class="status" id="assistant-msg" role="status">Checking this phone…</p>
-      <p class="note">Safari and the Home Screen app keep separate copies. Built with Llama.</p></section>
-    <section class="box"><h2><span class="ico">▶</span>About the data</h2>
-      <p class="note">Everything follows the rules of ${esc(DATA.name)}: its ${T.length} types${T.includes('Fairy') ? '' : ' (no Fairy yet)'}, base stats, ${DATA.gen >= 3 ? 'abilities, ' : ''}move power and category, ${machineWord()}, evolution methods and where to catch each Pokémon.</p>
-      <p class="note">Game data comes from PokeAPI. Boss teams${DATA.key === 'white' ? ' and the White Forest list' : ''} come from Pokémon Database. Swarms and other special events may be missing, and moves use their current English names.</p>
-      <p class="note">${DATA.sprite ? 'Pokémon pictures are the sprites of this game\'s era, loaded from the PokeAPI sprite collection when you view them and kept on this device for offline use. They are © The Pokémon Company. When a picture cannot load, a simple drawn mascot is shown instead.' : 'The pixel pictures are original mascots drawn from each Pokémon\'s body shape, colour and type. They are not the game\'s sprites; use “Sprites ↗” on a Pokémon\'s page to see those.'}</p></section>`;
+      <p class="status" id="assistant-msg" role="status">${t('opt.checking')}</p>
+      <p class="note">${t('opt.copies')}</p></section>
+    <section class="box"><h2><span class="ico">▶</span>${t('opt.about')}</h2>
+      <p class="note">${esc(t('opt.about1', { game: DATA.name, n: T.length, fairy: T.includes('Fairy') ? '' : t('opt.noFairy'), abil: DATA.gen >= 3 ? t('opt.abil') : '', machines: machineWord() }))}</p>
+      <p class="note">${esc(t('opt.about2', { white: DATA.key === 'white' ? t('opt.white') : '' }))}</p>
+      <p class="note">${t(DATA.sprite ? 'opt.sprites' : 'opt.mascots')}</p></section>`;
   optMsg = '';
   fillAssistant();
 }
 
 function renderTypes() {
   $('atk-pick').innerHTML = T.map((_, t) => badge(t, 'button', ` data-t="${t}" aria-pressed="${state.atk === t}"`)).join('');
-  $('atk-out').innerHTML = `<div class="lbl">${T[state.atk]} moves against:</div>` + atkBlock(state.atk);
+  $('atk-out').innerHTML = `<div class="lbl">${t('types.movesAgainst', { type: typeName(T[state.atk]) })}</div>` + atkBlock(state.atk);
   $('def-pick').innerHTML = T.map((_, t) => badge(t, 'button', ` data-t="${t}" aria-pressed="${state.def.includes(t)}"`)).join('');
   $('def-out').innerHTML = state.def.length
-    ? `<div class="lbl">A ${state.def.map(t => T[t]).join(' / ')} opponent takes, by move type:</div>` + defBlock(state.def)
-    : '<div class="lbl">Pick at least one type above.</div>';
+    ? `<div class="lbl">${t('types.opTakes', { types: state.def.map(x => typeName(T[x])).join(' / ') })}</div>` + defBlock(state.def)
+    : `<div class="lbl">${t('types.pickOne')}</div>`;
 }
 function renderMatrix() {
   const ab = t => T[t].slice(0, 3).toUpperCase(), cls = t => WHITE.has(t) ? ' class="w"' : '';
@@ -519,17 +538,17 @@ function renderDock() {
     const hits = T.map((_, d) => d).filter(d => m.t.some(a => C[a][d] === 200));
     const dm = defMult(m.t), weak = T.map((_, a) => a).filter(a => dm[a] >= 2);
     const k = kids.get(m.i);
-    const line = (cls, label, list) => `<div class="ln ${cls}"><span class="mult ${cls === 'hits' ? 'g' : 'b'}">${label}</span><span class="tys">${list.length ? list.map(t => badge(t)).join('') : '<span class="nx">none</span>'}</span></div>`;
+    const line = (cls, label, list) => `<div class="ln ${cls}"><span class="mult ${cls === 'hits' ? 'g' : 'b'}">${label}</span><span class="tys">${list.length ? list.map(x => badge(x)).join('') : `<span class="nx">${t('common.none')}</span>`}</span></div>`;
     return `<button class="dcard" data-id="${m.i}">${tile(m)}
       <span><span class="nm">${esc(m.n)}</span><span class="tys">${m.t.map(t => badge(t)).join('')}</span>
-      <span class="nx">${k ? 'Evolves: ' + esc(k.map(c => c.m[0][0]).join(' / ')) : 'Final form'}</span></span>
-      ${line('hits', 'HIT', hits)}${line('weak', 'FEAR', weak)}</button>`;
+      <span class="nx">${k ? esc(t('dock.evolves', { x: k.map(c => evoShort(c.m[0][0])).join(' / ') })) : t('dock.final')}</span></span>
+      ${line('hits', t('dock.hit'), hits)}${line('weak', t('dock.fear'), weak)}</button>`;
   };
   $('view-dock').innerHTML = `
-    <div class="dhead"><button class="btn" id="dock-close">◀ Close</button><h2>TEAM DOCK</h2><span class="clock" id="dock-clock">${clockText()}</span></div>
+    <div class="dhead"><button class="btn" id="dock-close">${t('dock.close')}</button><h2>${t('dock.title')}</h2><span class="clock" id="dock-clock">${clockText()}</span></div>
     ${team.length ? `<div class="dgrid">${team.map(card).join('')}</div>
-      <p class="note">HIT = types its own-type moves hit for ×2. FEAR = move types that hit it for ×2 or more. Tap a card for details.</p>`
-      : `<section class="box"><p class="note">Your team is empty. Open a Pokémon you are using and tap “☆ Team”, then come back here.</p></section>`}`;
+      <p class="note">${t('dock.note')}</p>`
+      : `<section class="box"><p class="note">${t('dock.empty')}</p></section>`}`;
 }
 setInterval(() => { const c = $('dock-clock'); if (c && currentView === 'dock') c.textContent = clockText(); }, 20000);
 
@@ -543,12 +562,12 @@ function renderGames() {
   const groups = [];
   GAMES.forEach(g => { const last = groups[groups.length - 1]; if (last && last[0] === g.genName) last[1].push(g); else groups.push([g.genName, [g]]); });
   $('view-games').innerHTML = `
-    <section class="box"><h2><span class="ico">▶</span>Which game are you playing?</h2>
-      <p class="note">Everything in the app follows the game you pick: its Pokédex, types, moves, where to catch each Pokémon and its bosses. Your team and caught list are kept separately for every game.</p>
+    <section class="box"><h2><span class="ico">▶</span>${t('games.title')}</h2>
+      <p class="note">${t('games.note')}</p>
       ${gameMsg ? `<p class="warn" role="status">${esc(gameMsg)}</p>` : ''}</section>
-    ${groups.map(([name, list]) => `<h3 class="group">${esc(name)} · ${esc(list[0].region)}</h3>
+    ${groups.map(([name, list]) => `<h3 class="group">${esc(genText(list[0]))} · ${esc(list[0].region)}</h3>
       <div class="ggrid">${list.map(g => `<button class="gpick" data-game="${g.k}" aria-pressed="${!!DATA && DATA.key === g.k}">${label(g)}
-        <span class="gsub">${g.count} Pokémon${savedTeam(g.k) ? ` · team of ${savedTeam(g.k)}` : ''}</span></button>`).join('')}</div>`).join('')}`;
+        <span class="gsub">${t('games.count', { n: g.count })}${savedTeam(g.k) ? t('games.teamOf', { n: savedTeam(g.k) }) : ''}</span></button>`).join('')}</div>`).join('')}`;
   gameMsg = '';
 }
 async function loadGame(key) {
@@ -573,8 +592,7 @@ function setGame(data) {
   $('game-label').innerHTML = label(g, 'small');
   setGameLabels();
   $('dex-unova').textContent = data.region;
-  $('dex-nat').textContent = `All ${M.length}`;
-  $('chart-title').textContent = `${g.genName.replace('Generation', 'Gen')} type chart`;
+  setGameLabels();
   $('team-n').textContent = party.size;
   $('typebar').innerHTML = T.map((_, t) => badge(t, 'button', ` data-t="${t}" aria-pressed="false"`)).join('');
   document.title = `Pokédex · ${g.n}`;
@@ -583,12 +601,15 @@ function setGame(data) {
 }
 /* texts about the game being played, redrawn when the language changes */
 function setGameLabels() {
-  $('game-btn').setAttribute('aria-label', t('top.playing', { game: gameOf(DATA.key).n }));
+  const g = gameOf(DATA.key);
+  $('game-btn').setAttribute('aria-label', t('top.playing', { game: g.n }));
+  $('dex-nat').textContent = t('list.all', { n: M.length });
+  $('chart-title').textContent = t('types.chart', { gen: inVi() ? genText(g) : g.genName.replace('Generation', 'Gen') });
 }
 async function chooseGame(key) {
   if (DATA && DATA.key === key) return go('');
   try { setGame(await loadGame(key)); go(''); }
-  catch (e) { gameMsg = `${gameOf(key).n} could not be loaded. Connect to the internet once to download it, then it works offline.`; renderGames(); window.scrollTo(0, 0); }
+  catch (e) { gameMsg = t('games.loadFail', { game: gameOf(key).n }); renderGames(); window.scrollTo(0, 0); }
 }
 /* Teams and caught lists saved before the app had several games belong to White. */
 function migrate() {
@@ -645,7 +666,7 @@ function syncFilters() {
   $('dex-nat').setAttribute('aria-pressed', state.dex === 'nat');
   $('only-new').setAttribute('aria-pressed', state.onlyNew);
   $('typebar').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.t === state.type)));
-  $('type-toggle').textContent = state.type < 0 ? 'Type ▾' : `${T[state.type]} ✕`;
+  $('type-toggle').textContent = state.type < 0 ? t('list.type') : `${T[state.type]} ✕`;
   store('dex', state.dex);
   renderList();
 }
@@ -678,8 +699,8 @@ function renderResults() {
   resultsEl.hidden = false;
   resultsEl.innerHTML = hits.length
     ? hits.slice(0, MAX).map(m => `<button data-id="${m.i}">${pic(m)}<span><span class="no">#${num(m)}</span><br><span class="nm">${esc(m.n)}${marks(m)}</span></span><span class="tys">${m.t.map(t => badge(t)).join('')}</span></button>`).join('')
-      + (hits.length > MAX ? `<div class="empty">${hits.length - MAX} more. Keep typing to narrow it down.</div>` : '')
-    : '<div class="empty">No Pokémon match. Try a name, a number, a type, or “lv 17”.</div>';
+      + (hits.length > MAX ? `<div class="empty">${t('search.more', { n: hits.length - MAX })}</div>` : '')
+    : `<div class="empty">${t('search.none')}</div>`;
   resultsEl.scrollTop = 0;
 }
 function closeSearch() { qEl.value = ''; renderResults(); qEl.blur(); ride(); }
@@ -748,16 +769,16 @@ $('view-more').addEventListener('click', e => {
   if (z) { zoom = +z.dataset.zoom; store('zoom', String(zoom)); applyZoom(); return renderMore(); }
   const copyOut = (text, what) => {
     const box = $('widget-out'), done = t => { $('widget-msg').textContent = t; };
-    const fallback = () => { box.hidden = false; box.value = text; box.focus(); box.select(); done('Could not copy automatically. The text is selected below: use Copy from the menu.'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(what + ' copied.'), fallback);
+    const fallback = () => { box.hidden = false; box.value = text; box.focus(); box.select(); done(t('opt.copyFail')); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(what), fallback);
     else fallback();
   };
-  if (e.target.closest('#widget-copy')) copyOut(WIDGET_SCRIPT, 'Widget script');
-  if (e.target.closest('#team-copy')) copyOut(makeCode(), 'Team code');
+  if (e.target.closest('#widget-copy')) copyOut(WIDGET_SCRIPT, t('opt.copiedWidget'));
+  if (e.target.closest('#team-copy')) copyOut(makeCode(), t('opt.copiedTeam'));
   if (e.target.closest('#code-copy')) {
     const box = $('code-out'), done = t => { $('opt-msg').textContent = t; };
-    const fallback = () => { box.focus(); box.select(); done('Code selected. Use Copy from the menu.'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(() => done('Backup code copied.'), fallback);
+    const fallback = () => { box.focus(); box.select(); done(t('opt.codeSelected')); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(() => done(t('opt.codeCopied')), fallback);
     else fallback();
   }
   if (e.target.closest('#code-load')) {
@@ -765,9 +786,9 @@ $('view-more').addEventListener('click', e => {
       const d = readCode($('code-in').value);
       store('party:' + d.g, new Set(d.t)); store('caught:' + d.g, new Set(d.c));
       if (d.g === DATA.key) { party = new Set(d.t); caught = new Set(d.c); saveParty(); }
-      optMsg = `Restored ${d.t.length} team members and ${d.c.length} caught Pokémon to ${gameOf(d.g).n}.`;
+      optMsg = t('opt.restored', { t: d.t.length, c: d.c.length, game: gameOf(d.g).n });
       renderMore();
-    } catch (err) { $('opt-msg').textContent = 'That code is not valid. Paste the whole code, starting with PDX1.'; }
+    } catch (err) { $('opt-msg').textContent = t('opt.badCode'); }
   }
 });
 $('atk-pick').onclick = e => { const b = e.target.closest('button'); if (b) { state.atk = +b.dataset.t; renderTypes(); } };
@@ -787,7 +808,7 @@ window.addEventListener('langchange', () => { if (DATA) { syncFilters(); setGame
   try { key = key || localStorage.getItem('game'); } catch (e) {}
   if (key && gameOf(key)) {
     try { setGame(await loadGame(key)); }
-    catch (e) { gameMsg = `${gameOf(key).n} could not be loaded. Connect to the internet once to download it, then it works offline.`; }
+    catch (e) { gameMsg = t('games.loadFail', { game: gameOf(key).n }); }
   }
   route();
 })();

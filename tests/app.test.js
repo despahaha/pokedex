@@ -504,6 +504,36 @@ test('lang: Options switches to Tiếng Việt at once and for good; a Vietnames
   assert.strictEqual(await three.page.locator('#tab-places').textContent(), 'Places');
   await three.ctx.close();
 });
+/* the visible text of the page with every name from the game's data and the allowed game words taken out */
+const leftoverEnglish = page => page.evaluate(() => {
+  const view = [...document.querySelectorAll('main')].find(m => !m.hidden);
+  let text = [view, document.querySelector('.top'), document.querySelector('.tabs')].map(e => e ? e.innerText : '').join('\n');
+  const names = [...M.map(m => m.n), ...M.map(m => m.ge || ''), ...MOVES.map(m => m[0]), ...LOCS, ...(DATA.abil || []), ...(DATA.egg || []), ...(DATA.growth || []),
+    ...(DATA.items || []).map(i => i[0]), ...DATA.bosses.map(b => b[1]), ...DATA.bosses.map(b => b[2]), ...GAMES.map(g => g.n), ...GAMES.map(g => g.region), DATA.region, DATA.name]
+    .filter(n => n && n.length > 1).sort((a, b) => b.length - a.length);
+  for (const n of names) text = text.split(n).join(' ');
+  const allowed = /\b(Built with Llama|The Pokémon Company|Pokémon|Pokédex|Dex|Lv|PP|STAB|HP|Gym|TMs?|HMs?|TRs?|Scriptable|Llama|Safari|PokeAPI|Pokémon Database|VERSION|ATK|DEF|HIT|FEAR|Team Plasma|Team Rocket|Generation|English|App Store|Notes|Sprites|Unova|Kanto|Johto|Hoenn|Sinnoh|Kalos|Alola|Galar|Edit Widget|Script|Parameter|Copy)\b/gi;
+  text = text.replace(allowed, ' ');
+  return (text.match(/\b(the|and|your|with|from|this|that|tap|show|catch|caught|moves?|team|types?|learned|open|backup|found|evolves?|weight|height|abilities|species|which|what|pick|places?)\b/gi) || []).slice(0, 8);
+});
+test('lang: every view in Vietnamese has no English sentence, fits a phone, and redraws on a switch', async browser => {
+  const { ctx, page } = await open(browser, { lang: 'vi', storage: { game: 'white', 'party:white': '[561,534,537,500,604,611]', lang: 'vi' } });
+  const fra = await page.evaluate(() => M.find(m => m.n === 'Fraxure').i);
+  for (const h of ['', 'p' + fra, 'types', 'places', 'l3', 'bosses', 'team', 'more', 'dock', 'games', 'ask']) {
+    await page.evaluate(x => { location.hash = x; }, h);
+    await page.waitForTimeout(150);
+    assert.deepStrictEqual(await leftoverEnglish(page), [], 'view #' + h);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), 'no sideways scroll on #' + h);
+  }
+  await page.evaluate(x => { location.hash = x; }, 'p' + fra);
+  await page.waitForTimeout(150);
+  await page.evaluate(() => I18n.set('en'));
+  assert.ok((await page.locator('#view-detail').textContent()).includes('Evolution'));
+  await page.evaluate(() => I18n.set('vi'));
+  assert.ok((await page.locator('#view-detail').textContent()).includes('Tiến hoá'));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
 test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {
   const { ctx, page } = await open(browser);
