@@ -498,6 +498,26 @@ test('photo from FireRed while White is selected: offer the switch, then answer 
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
+test('photo review: the switch answers its own photo; same generation that does not fit still offers; one tap only', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await photo(page, FIRERED_LINES);
+  const sw = page.locator('#view-ask [data-switch="firered"]').first();
+  assert.ok(await page.locator('#view-ask .ask-card').last().locator('select[name="mon"]').count() === 1, 'pickers stay under the offer');
+  await photo(page, A_LINES);
+  await sw.dblclick();
+  await page.waitForFunction(() => DATA.key === 'firered' && [...document.querySelectorAll('#view-ask .ask-card')].some(c => c.querySelector('.ask-decision')));
+  await page.waitForTimeout(300);
+  assert.strictEqual(await lastCard(page).locator('.ask-understood').textContent(), 'Chiêu · Charizard');
+  assert.strictEqual(await page.locator('#view-ask .ask-decision').count(), 1, 'one answer for a double tap');
+  await ctx.close();
+  const two = await open(browser, { storage: { game: 'emerald' } });
+  await two.page.click('#tab-ask');
+  await photo(two.page, FIRERED_LINES);
+  assert.ok(await lastCard(two.page).locator('[data-switch="firered"]').count() === 1, (await lastCard(two.page).textContent()));
+  assert.deepStrictEqual(two.page.errors, []);
+  await two.ctx.close();
+});
 test('paste: an image pasted into the Ask box is read like a photo; text is left alone', async browser => {
   const { ctx, page } = await open(browser);
   await page.click('#tab-ask');

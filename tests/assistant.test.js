@@ -154,6 +154,16 @@ test('photo: a FireRed KNOWN MOVES screen (the friend\'s photo)', () => {
   const W = load('white');
   assert.ok(names(W, Read.moveScreen(W, ['NORMALSLASH']).moves).includes('Slash'), 'a name glued to a type label in capitals');
 });
+test('photo review: a guess from all-but-one moves is sure only for one family, a name read, or a team member', () => {
+  const F = load('firered'), r = Read.moveScreen(F, FR);
+  assert.strictEqual(Read.guessMons(F, [...r.moves, r.newMove], { lines: FR }).sure, true, 'only the Charizard line fits');
+  const W = load('white'), set = ['Tackle', 'Growl', 'Tail Whip', 'Dragon Dance'].map(n => mv(W, n));   // nobody learns all four
+  const loose = Read.guessMons(W, set);
+  assert.ok(loose.length >= 2 && loose.sure === false, 'Ponyta, Eevee, Zigzagoon…: not sure');
+  const team = Read.guessMons(W, set, { team: [W.mons.find(m => m.n === 'Eevee').i] });
+  assert.strictEqual(team.sure, true);
+  assert.strictEqual(Read.guessMons(W, Read.moveScreen(W, A).moves).sure, true, 'all moves learnable: sure as before');
+});
 test('a Gen V move read while Red is selected is not used', () => {
   const R = load('red'), r = Read.moveScreen(R, ['Dragon Claw Slash', 'Leer Bite']);
   assert.ok(!names(R, r.moves).includes('Dragon Claw'));

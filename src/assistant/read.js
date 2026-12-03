@@ -117,12 +117,17 @@ const Read = (() => {
     // a move from a move tutor or an event is not in the data (Charizard's Mega Punch in FireRed): when nobody learns them
     // all, the Pokémon that learn all but one
     let can = data.mons.filter(m => { const L = learnable(data, m); return moves.every(i => L.has(i)); });
-    if (!can.length && moves.length >= 4) can = data.mons.filter(m => { const L = learnable(data, m); return moves.filter(i => !L.has(i)).length === 1; });
+    const loose = !can.length && moves.length >= 4;
+    if (loose) can = data.mons.filter(m => { const L = learnable(data, m); return moves.filter(i => !L.has(i)).length === 1; });
     const named = new Set();
     const monNames = can.map(m => m.n);
     for (const line of lines) namesIn(line, monNames, n => n >= 6 ? 1 : 0).forEach(i => named.add(can[i].i));
     const rank = m => named.has(m.i) ? 0 : team.includes(m.i) ? 1 : 2;
-    return can.slice().sort((a, b) => rank(a) - rank(b) || stage(data, a) - stage(data, b) || a.i - b.i).map(m => m.i);
+    const out = can.slice().sort((a, b) => rank(a) - rank(b) || stage(data, a) - stage(data, b) || a.i - b.i).map(m => m.i);
+    // a guess from all-but-one moves is sure only when it points at one evolution family, a name read, or a team member
+    const root = m => { let r = m; for (let n = 0; r.f && n < 3; n++) r = data.mons.find(x => x.i === r.f) || { f: 0, i: r.f }; return r.i; };
+    out.sure = !loose || new Set(can.map(root)).size === 1 || (can.length > 0 && rank(can.find(m => m.i === out[0])) < 2);
+    return out;
   }
 
   return { moveScreen, partyScreen, looksLikeMoveScreen, screenGen, guessMons, namesIn, _learnable: learnable };

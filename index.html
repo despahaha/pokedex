@@ -1943,12 +1943,17 @@ const Read = (() => {
     // a move from a move tutor or an event is not in the data (Charizard's Mega Punch in FireRed): when nobody learns them
     // all, the Pokémon that learn all but one
     let can = data.mons.filter(m => { const L = learnable(data, m); return moves.every(i => L.has(i)); });
-    if (!can.length && moves.length >= 4) can = data.mons.filter(m => { const L = learnable(data, m); return moves.filter(i => !L.has(i)).length === 1; });
+    const loose = !can.length && moves.length >= 4;
+    if (loose) can = data.mons.filter(m => { const L = learnable(data, m); return moves.filter(i => !L.has(i)).length === 1; });
     const named = new Set();
     const monNames = can.map(m => m.n);
     for (const line of lines) namesIn(line, monNames, n => n >= 6 ? 1 : 0).forEach(i => named.add(can[i].i));
     const rank = m => named.has(m.i) ? 0 : team.includes(m.i) ? 1 : 2;
-    return can.slice().sort((a, b) => rank(a) - rank(b) || stage(data, a) - stage(data, b) || a.i - b.i).map(m => m.i);
+    const out = can.slice().sort((a, b) => rank(a) - rank(b) || stage(data, a) - stage(data, b) || a.i - b.i).map(m => m.i);
+    // a guess from all-but-one moves is sure only when it points at one evolution family, a name read, or a team member
+    const root = m => { let r = m; for (let n = 0; r.f && n < 3; n++) r = data.mons.find(x => x.i === r.f) || { f: 0, i: r.f }; return r.i; };
+    out.sure = !loose || new Set(can.map(root)).size === 1 || (can.length > 0 && rank(can.find(m => m.i === out[0])) < 2);
+    return out;
   }
 
   return { moveScreen, partyScreen, looksLikeMoveScreen, screenGen, guessMons, namesIn, _learnable: learnable };
@@ -2439,7 +2444,7 @@ function pickHtml(e, k) {
   const mons = M.slice().sort((x, y) => (party.has(y.i) - party.has(x.i)) || x.n.localeCompare(y.n));
   const moves = MOVES.map((m, i) => [m[0], i]).sort((x, y) => x[0].localeCompare(y[0]));
   const sel = (name, chosen, label) => `<select name="${name}" aria-label="${label}"><option value="-1">—</option>${moves.map(([n, i]) => `<option value="${i}"${i === chosen ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text)}</p>${e.games ? '<div class="ask-row"><button class="btn flat" data-games>Đổi game</button></div>' : ''}<div class="ask-pick">
+  return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text)}</p>${e.switchTo ? `<div class="ask-chips">${e.switchTo.map(g => `<button class="chip" data-switch="${g}">Đổi sang ${esc(gameOf(g).n)}</button>`).join('')}</div>` : ''}${e.games ? '<div class="ask-row"><button class="btn flat" data-games>Đổi game</button></div>' : ''}<div class="ask-pick">
     <select name="mon" aria-label="Pokémon">${mons.map(m => `<option value="${m.i}"${m.i === e.mon ? ' selected' : ''}>${esc(m.n)}</option>`).join('')}</select>
     ${[0, 1, 2, 3].map(j => sel('m' + j, (e.moves || [])[j] ?? -1, 'Chiêu ' + (j + 1))).join('')}
     <label class="note">Chiêu mới (nếu nó muốn học)</label>${sel('new', e.newMove ?? -1, 'Chiêu mới')}
@@ -2451,8 +2456,6 @@ function entryHtml(e, k) {
   if (e.kind === 'wait') return `<div class="ask-wait note" role="status">${esc(e.text)}</div>`;
   if (e.kind === 'bubble') return `<section class="box ask-card ask-bubble maybe"><p>${esc(e.text)}</p><p class="note">Trợ lý · Có thể sai</p></section>`;
   if (e.kind === 'pick') return pickHtml(e, k);
-  if (e.kind === 'switch') return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text)}</p><div class="ask-chips">${
-    e.games.map(g => `<button class="chip" data-switch="${g}">Đổi sang ${esc(gameOf(g).n)}</button>`).join('')}</div></section>`;
   if (e.kind === 'which') return `<section class="box ask-card" data-k="${k}"><p class="note">Con nào?</p><div class="ask-chips">${
     [...party].map(id => `<button class="chip" data-which="${id}">${esc(monName(id))}</button>`).join('') ||
     '<span class="note">Ghi tên nó trong câu hỏi, ví dụ “Axew nên cầm item gì?”</span>'}</div></section>`;
@@ -2505,14 +2508,16 @@ async function askPhoto(file) {
   let lines = null, why = '';
   if (Photo.broken) why = 'Đọc ảnh đã ngừng chạy trên máy này. Hãy chọn Pokémon và chiêu của nó:';
   else try { lines = await Photo.read(file); } catch (err) { why = 'Mình không đọc được ảnh này. Hãy chọn Pokémon và chiêu của nó:'; }
-  // a screen from another generation (Gen III "KNOWN MOVES" while White is selected): offer the games it fits
+  // a screen from another generation (Gen III "KNOWN MOVES" while White is selected), or of this generation that fits no
+  // Pokémon here (FireRed's photo while Emerald is selected): offer the games it fits
   const gen = lines ? Read.screenGen(lines) : 0;
-  const fits = gen && gen !== DATA.gen ? await otherGames(lines, gen) : [];
+  const here = lines ? Read.moveScreen(DATA, lines) : null, hereAll = here ? (here.newMove >= 0 ? [...here.moves, here.newMove] : here.moves) : [];
+  const fits = gen && (gen !== DATA.gen || !Read.guessMons(DATA, hereAll, { lines }).length) ? await otherGames(lines, gen) : [];
   askDrop(wait);
   ask.busy = false;
   if (!lines) return askPush({ kind: 'pick', text: why, mon: lastOf() ? lastOf().mon : [...party][0] });
-  ask.lines = lines;     // kept for this visit only, to answer again after switching game
-  if (fits.length) return askPush({ kind: 'switch', games: fits, text: `Ảnh này giống ${Vi.list(fits.map(k => gameOf(k).n))}, bạn đang chọn ${gameOf(DATA.key).n}.` });
+  if (fits.length) return askPush({ kind: 'pick', switchTo: fits, lines, moves: here.moves, newMove: here.newMove, mon: Read.guessMons(DATA, hereAll, { team: [...party], lines })[0] ?? [...party][0],
+    text: `Ảnh này giống ${Vi.list(fits.map(k => gameOf(k).n))}, bạn đang chọn ${gameOf(DATA.key).n}. Đổi game, hoặc sửa chiêu bên dưới:` });
   answerLines(lines);
 }
 /* the games of generation `gen` (other than the selected one) where a Pokémon learns the moves read */
@@ -2541,6 +2546,8 @@ function answerLines(lines) {
   // a menu, a blurry photo, or only the new move: too little to advise on
   if (all.length < 3) return pickFrom(all.length ? 'Mình chỉ đọc được một phần màn hình. Hãy điền phần còn lại:' : 'Mình không đọc được chiêu nào trong ảnh. Hãy chọn Pokémon và chiêu của nó:');
   const cands = Read.guessMons(DATA, all, { team: [...party], lines });
+  // nobody learns them all, and the ones that learn all but one are of several families: let the player pick
+  if (cands.length && !cands.sure) return pickFrom('Mình chưa chắc đây là con nào. Hãy chọn Pokémon rồi xem lời khuyên:');
   if (!cands.length) return askPush({ kind: 'pick', text: 'Không có Pokémon nào trong game này học được hết các chiêu đó. Hãy kiểm tra bên dưới:', moves: r.moves, newMove: r.newMove });
   try { askPush(moveEntry(cands[0], r.moves, r.newMove, cands)); }
   catch (err) { pickFrom('Có lỗi với các chiêu này. Hãy kiểm tra bên dưới:'); }
@@ -2648,12 +2655,15 @@ $('view-ask').addEventListener('click', async e => {
   if (!b) return;
   if (b.hasAttribute('data-games')) return go('games');
   if (b.dataset.switch) {
-    // switch game without leaving Ask, then answer the same photo there
+    // switch game without leaving Ask, then answer that card's photo there (once: not while reading, not twice)
     const key = b.dataset.switch;
+    if (ask.busy || DATA.key === key || !entry) return;
+    ask.busy = true;
     try { setGame(await loadGame(key)); }
     catch (err) { return askPush({ kind: 'info', text: `Chưa tải được ${gameOf(key).n}. Hãy kết nối mạng một lần rồi thử lại.` }); }
+    finally { ask.busy = false; }
     askPush({ kind: 'info', text: `Đã đổi sang ${gameOf(key).n}.` });
-    if (ask.lines) answerLines(ask.lines);
+    answerLines(entry.lines);
     return;
   }
   if (b.dataset.which) {
