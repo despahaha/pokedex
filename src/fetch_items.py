@@ -87,13 +87,16 @@ def core_section(wikitext):
 
 
 def split_top(s, seps='|'):
-    """Split at the given characters, but not inside {{ }}, [[ ]] or ( )."""
+    """Split at the given characters, but not inside {{ }}, [[ ]], ( ) or an HTML tag."""
     parts, cur, depth, i = [], '', 0, 0
     while i < len(s):
         two = s[i:i + 2]
         if two in ('{{', '[['): depth += 1; cur += two; i += 2; continue
         if two in ('}}', ']]'): depth -= 1; cur += two; i += 2; continue
         c = s[i]
+        if c == '<':  # an HTML tag such as </sup> is never split
+            j = s.find('>', i)
+            if j > i: cur += s[i:j + 1]; i = j + 1; continue
         if c == '(': depth += 1
         elif c == ')': depth -= 1
         if c in seps and depth <= 0: parts.append(cur); cur = ''

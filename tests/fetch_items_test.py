@@ -48,6 +48,8 @@ class Reader(unittest.TestCase):
         self.assertEqual(only_games(parts[1], 5), {"white"})
         self.assertEqual(only_games("{{a|Pickup}}{{sup/3|E}}", 3), {"emerald"})
         self.assertEqual(split_places("Route 4 (north, west), Mt. Moon"), ["Route 4 (north, west)", "Mt. Moon"])
+        self.assertEqual(split_places("[[Goldenrod Game Corner]]<sup>JP only</sup>, [[Celadon Department Store]]"),
+                         ["[[Goldenrod Game Corner]]<sup>JP only</sup>", "[[Celadon Department Store]]"])
 
     def test_parse_tm_and_hm_pages(self):
         tm78 = parse_page(fixture("TM78"))

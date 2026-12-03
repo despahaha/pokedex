@@ -22,6 +22,9 @@ const Words = {
     /* a whole set of moves for a Pokémon, without a photo (understand.js adds weight when no move is named) */
     moveset: [['best moves', 4], ['best move', 3], ['best moveset', 4], ['moveset', 4], ['all moves', 4], ['all move', 4], ['strongest moves', 4],
       ['strongest move', 3], ['good moves', 3], ['chieu manh nhat', 4], ['bo chieu', 3], ['hoc chieu gi', 3], ['chieu gi', 2], ['skill gi', 3]],
+    /* where to get an item: counts only with an item named (understand.js) */
+    itemwhere: [['where', 3], ['find', 3], ['get', 2], ['obtain', 4], ['buy', 4], ['how do i get', 4], ['o dau', 3], ['lay', 3],
+      ['kiem', 3], ['mua', 4], ['co duoc', 3], ['tim', 2]],
     item: [['hold', 4], ['holding', 4], ['held', 4], ['item', 4], ['items', 4], ['cam', 3], ['vat pham', 4], ['give', 1]],
     catch: [['where', 3], ['find', 3], ['catch', 3], ['get a', 2], ['get', 1], ['location', 3], ['rare', 3], ['spawn', 3], ['encounter', 2],
       ['bat', 3], ['o dau', 3], ['tim', 2], ['gap', 2], ['hiem', 3], ['ti le', 3], ['xuat hien', 3], ['how early', 3]],
@@ -31,6 +34,20 @@ const Words = {
     info: [['stats', 4], ['stat', 3], ['base stats', 4], ['ability', 4], ['abilities', 4], ['what type is', 4], ['chi so', 4], ['dac tinh', 4],
       ['what moves will', 4], ['learn later', 3], ['can learn', 2]],
   },
+  /* other names for items (folded): Vietnamese names and short forms. "rod" and "Bicycle" stand for a group below */
+  itemAliases: {
+    'da lua': 'Fire Stone', 'da nuoc': 'Water Stone', 'da sam': 'Thunder Stone', 'da dien': 'Thunder Stone', 'da la': 'Leaf Stone',
+    'da mat trang': 'Moon Stone', 'da trang': 'Moon Stone', 'da mat troi': 'Sun Stone', 'da sang': 'Shiny Stone', 'da toi': 'Dusk Stone',
+    'da binh minh': 'Dawn Stone', 'da bang': 'Ice Stone', 'xe dap': 'Bicycle', bike: 'Bicycle', bikes: 'Bicycle',
+    'can cau': 'rod', rod: 'rod', rods: 'rod', 'fishing rod': 'rod',
+  },
+  /* an item that stands for all of its kind in the game: the ones the selected game has are asked about */
+  itemGroups: {
+    Bicycle: ['Bicycle', 'Mach Bike', 'Acro Bike', 'Rotom Bike'],
+    rod: ['Old Rod', 'Good Rod', 'Super Rod', 'Fishing Rod'],
+  },
+  /* item names that are also everyday words: they count only in a "where do I get" question */
+  itemPlain: ['Tea', 'Up-Grade', 'Protector'],
   /* Vietnamese type names; only read after "he" (hệ), since most are also everyday words once the accents are gone */
   types: {
     thuong: 'Normal', lua: 'Fire', nuoc: 'Water', co: 'Grass', dien: 'Electric', bang: 'Ice', 'giac dau': 'Fighting',

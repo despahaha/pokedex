@@ -77,11 +77,50 @@ const Understand = (() => {
     return out;
   }
 
+  /* The items a question names, as { names, words, tmMove }: canonical names or TM labels; the word positions they
+     take (kind words there don't count); and, for "TM Bulldoze", the move that is that TM. A group name ("rod", "bike")
+     becomes the members this game has. */
+  function itemsNamed(data, tokens, folded, hits, itemList, aliasKeys) {
+    const out = [], words = new Set(), inGame = (data.itemNames || []);
+    const take = (h, name) => { for (let j = h.from; j < h.to; j++) words.add(j); if (name && !out.includes(name)) out.push(name); };
+    for (const h of hits) {
+      if (h.tag === 'item') take(h, itemList[h.idx]);
+      if (h.tag === 'ialias') take(h, W.itemAliases[aliasKeys[h.idx]]);
+    }
+    // "TM78", "tm 78", "TM078", "HM03", "TR01"
+    for (const m of folded.matchAll(/\b(tm|hm|tr) ?0*(\d{1,3})\b/g)) {
+      const label = m[1].toUpperCase() + String(+m[2]).padStart(2, '0');
+      if (!out.includes(label)) out.push(label);
+      const at = folded.slice(0, m.index).split(' ').filter(Boolean).length;
+      for (let j = at; j < at + (m[0].includes(' ') ? 2 : 1); j++) words.add(j);
+    }
+    // "TM Bulldoze", "Bulldoze TM", "TM của Bulldoze": the move's TM in this game
+    let tmMove = -1;
+    for (const h of hits.filter(x => x.tag === 'move')) {
+      const before = tokens[h.from - 1] === 'cua' ? h.from - 2 : h.from - 1;
+      const at = /^(tm|hm)$/.test(tokens[before] || '') ? before : /^(tm|hm)$/.test(tokens[h.to] || '') ? h.to : -1;
+      const tm = inGame.find(x => x.length > 4 && x[4] === h.idx);
+      if (at < 0 || !tm) continue;
+      if (!out.includes(tm[0])) out.push(tm[0]);
+      take(h); words.add(at); if (at === before && tokens[h.from - 1] === 'cua') words.add(h.from - 1);
+      tmMove = h.idx;
+    }
+    // a group stands for the members this game has places for (else itself)
+    const names = [];
+    for (const n of out) {
+      const group = W.itemGroups[n === 'Fishing Rod' ? 'rod' : n];
+      const has = group ? group.filter(g => (inGame.find(x => x[0] === g) || [])[3]) : [];
+      for (const g of has.length ? has : [group ? (n === 'rod' ? group[0] : n) : n]) if (!names.includes(g)) names.push(g);
+    }
+    return { names, words, tmMove };
+  }
+
   function names(data, text, { lastMon = null, team = [] } = {}) {
     let folded = fold(text);
     folded = folded.replace(/\bduong (\d+)\b/g, 'route $1');            // "đường 6" = Route 6
     const padded = ' ' + folded + ' ', tokens = folded.split(' ').filter(Boolean);
     const monNames = data.mons.map(m => m.n), others = data.otherMons || [];
+    const itemNames = data.itemNames || [], itemList = itemNames.map(x => x[0]), aliasKeys = Object.keys(W.itemAliases || {});
     const places = data.locs.map(shortPlace);
     const hits = settle([
       ...find(tokens, monNames, 'mon'), ...find(tokens, others, 'other'),
@@ -89,8 +128,12 @@ const Understand = (() => {
       ...find(tokens, data.bosses.map(b => b[1]), 'boss'), ...find(tokens, places, 'place'),
       // type names exactly, so "electric" is the type and not a one-letter-off Electrike
       ...find(tokens, data.types, 'type').filter(h => h.dist === 0),
+      // items: their names, and other names for them ("đá lửa", "xe đạp", "rod"); a longer item name wins over a move,
+      // type or Pokémon inside it ("Thunder Stone", "Fire Stone")
+      ...find(tokens, itemList, 'item'), ...find(tokens, aliasKeys, 'ialias'),
     ]);
     const of = tag => hits.filter(h => h.tag === tag);
+    const items = itemsNamed(data, tokens, folded, hits, itemList, aliasKeys);
     const mons = of('mon').map(h => data.mons[h.idx].i);
     for (const [alias, name] of Object.entries(W.aliases)) {
       const m = has(padded, [alias]) && data.mons.find(x => x.n === name);
@@ -127,25 +170,37 @@ const Understand = (() => {
     const taken = new Set(hits.filter(h => ['move', 'othermove', 'boss', 'place'].includes(h.tag)).flatMap(h => Array.from({ length: h.to - h.from }, (_, j) => h.from + j)));
     const games = gamesNamed(tokens, taken), other = k => k && k !== data.key ? k : null;
     return {
+      items: items.names, itemWords: items.words,
       from: other(games.from), dest: other(games.dest), toGame: !!games.dest,
       mons, mon: mons.length ? mons[0] : null, boss,
-      move: of('move').length ? of('move')[0].idx : -1,
+      move: hits.filter(h => h.tag === 'move' && !items.words.has(h.from)).length ? hits.filter(h => h.tag === 'move' && !items.words.has(h.from))[0].idx : -1,
+      tmMove: items.tmMove,
       type, typeLike, place: of('place').length ? of('place')[0].idx : -1, notInGame,
       myTeam: has(padded, W.team), nextBoss: has(padded, W.groups.next),
     };
   }
 
-  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer'];
+  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer', 'itemwhere'];
 
   /* The kind of question: word weights, then the names found shift them. `sure` needs a clear winner backed by
      enough evidence; otherwise `choices` are offered (or the model picks among them). */
   function parse(data, text, ctx = {}) {
     const n = names(data, text, ctx);
-    const padded = ' ' + fold(text) + ' ';
+    // the words of an item's name don't point to a kind ("good" in Good Rod, "đạp" in xe đạp)
+    const words = fold(text).split(' ').filter((t, i) => !n.itemWords.has(i)).join(' ');
+    const padded = ' ' + words + ' ';
     // the same words without plural endings: "weaknesses" → weakness, "resists" → resist
-    const single = ' ' + fold(text).split(' ').map(t => t.length > 4 && /sses$/.test(t) ? t.slice(0, -2) : t.length > 3 && /[^s]s$/.test(t) ? t.slice(0, -1) : t).join(' ') + ' ';
+    const single = ' ' + words.split(' ').map(t => t.length > 4 && /sses$/.test(t) ? t.slice(0, -2) : t.length > 3 && /[^s]s$/.test(t) ? t.slice(0, -1) : t).join(' ') + ' ';
     const score = Object.fromEntries(KINDS.map(k => [k, 0]));
     for (const k of KINDS) for (const [w, v] of W.kinds[k] || []) if (padded.includes(' ' + w + ' ') || single.includes(' ' + w + ' ')) score[k] += v;
+    // items: "where is TM78", "where to get the move Bulldoze" (a TM in this game); else the kind's words count for nothing
+    if (!score.itemwhere) n.items = n.items.filter(x => !(W.itemPlain || []).includes(x));
+    if (!n.items.length && n.move >= 0 && n.mon == null && score.itemwhere) {
+      const tm = (data.itemNames || []).find(x => x.length > 4 && x[4] === n.move);
+      if (tm) { n.items = [tm[0]]; score.itemwhere += 6; }
+    }
+    if (n.items.length) { score.itemwhere += 3; score.catch -= 3; if (score.item > 0) score.item += 3; }
+    else score.itemwhere = 0;
     const team = ctx.team || [];
     const fitWords = score.team_fit;                          // swap / replace / add / fit … in the words themselves
     const stranger = n.mons.find(id => !team.includes(id));

@@ -15,6 +15,8 @@ D = SRC + 'data/'
 sys.path.insert(0, SRC)
 from games import GAMES, LEGACY_GAME
 from items import ITEMS
+# where to get the important items, per game (src/fetch_items.py reads it from Bulbapedia once; the build stays offline)
+ITEM_PLACES = json.load(open(SRC + 'item_places.json', encoding='utf-8'))['items'] if os.path.exists(SRC + 'item_places.json') else {}
 
 def rd(n): return list(csv.DictReader(open(D + n + '.csv', encoding='utf-8')))
 EN = '9'
@@ -403,6 +405,17 @@ def build_game(g):
     items = [] if g.get('no_items') else [[it['name'], it['kind'], tindex.get(it.get('type'), -1), it['text'], it['vi']] for it in ITEMS
              if it['since'] <= gen and (it['kind'] != 'boost' or it['type'] in tindex)]
 
+    # Item places: every covered item's name, so a question is understood before the places are loaded, with its kind,
+    # its first generation and how many places this game has. TMs and HMs only as this game numbers them, with the move.
+    tm_move = dict((lab, mi) for lab, mi in TMS)
+    item_names = []
+    for name, it in ITEM_PLACES.items():
+        here = len(it['games'].get(key, []))
+        if it['kind'] in ('tm', 'hm'):
+            if name in tm_move: item_names.append([name, it['kind'], it['since'], here, tm_move[name]])
+        elif not (it['kind'] == 'held' and g.get('no_items')):
+            item_names.append([name, it['kind'], it['since'], here])
+
     # every other move name in the series, so the photo reader can tell "a move from another game" from a misread
     in_game_moves = {m[0] for m in MOVES}
     other_moves = sorted({n for n in MOVE_NAME.values() if n not in in_game_moves})
@@ -418,7 +431,7 @@ def build_game(g):
         'sprite': sprites, 'shiny': (sprites + 'shiny/') if gen >= 2 else '', 'fallback': SPRITE_BASE,
         'smooth': g['sprites'].startswith('other/'),   # 3D renders, not pixel art: draw them smoothly
         'mons': mons, 'locs': locs, 'meths': meths, 'moves': MOVES, 'tms': TMS, 'abil': ABIL, 'egg': EGG, 'growth': GROWTH,
-        'bosses': bosses, 'items': items, 'otherMoves': other_moves, 'otherMons': other_mons, 'siblings': [VERSION_NAME[s['id']] for s in siblings],
+        'bosses': bosses, 'items': items, 'itemNames': item_names, 'otherMoves': other_moves, 'otherMons': other_mons, 'siblings': [VERSION_NAME[s['id']] for s in siblings],
     }
 
 
@@ -493,6 +506,16 @@ where_name = 'where-%s.json' % hashlib.sha1(where_blob.encode()).hexdigest()[:10
 open(ROOT + 'data/' + where_name, 'w', encoding='utf-8').write(where_blob)
 print('where table      %6.0f KB' % (len(where_blob) / 1024), file=sys.stderr)
 
+# Item places, one small file per game, loaded when a question needs it (the service worker keeps it offline).
+item_blobs = {}
+for entry in index:
+    k, d = entry['k'], built[entry['k']][0]
+    names = [x[0] for x in d['itemNames'] if x[3]]
+    item_blobs[k] = dump({'v': 1, 'key': k, 'items': {n: ITEM_PLACES[n]['games'][k] for n in names}})
+    entry['items'] = 'items-%s-%s.json' % (k, hashlib.sha1(item_blobs[k].encode()).hexdigest()[:10])
+    open(ROOT + 'data/' + entry['items'], 'w', encoding='utf-8').write(item_blobs[k])
+print('item places      %6.0f KB largest (%s)' % (max(len(b) for b in item_blobs.values()) / 1024, max(item_blobs, key=lambda k: len(item_blobs[k]))), file=sys.stderr)
+
 # Widgets installed before per-game data existed fetch widget.json: keep it as the original game.
 import shutil
 shutil.copy(ROOT + 'widget-data/%s.json' % LEGACY_GAME, ROOT + 'widget.json')
@@ -504,16 +527,16 @@ page = page.replace('/*SPRITES*/', open(SRC + 'sprites.js', encoding='utf-8').re
 # the assistant (Ask tab): advice and photo matching are plain functions shared with tests/assistant.test.js
 page = page.replace('/*I18N*/', open(SRC + 'i18n.js', encoding='utf-8').read())
 page = page.replace('/*ASSISTANT*/', '\n'.join(open(SRC + 'assistant/' + f, encoding='utf-8').read()
-                                              for f in ('vi.js', 'en.js', 'say.js', 'advise.js', 'transfer.js', 'read.js', 'words.js', 'understand.js', 'photo.js', 'model.js', 'ask.js')))
+                                              for f in ('vi.js', 'en.js', 'say.js', 'advise.js', 'transfer.js', 'itemwhere.js', 'read.js', 'words.js', 'understand.js', 'photo.js', 'model.js', 'ask.js')))
 page = page.replace('/*WIDGET*/', json.dumps(widget_js, ensure_ascii=False).replace('</', '<\\/'))
 
 # claude.ai copy: one game built in, and no outside images (they are blocked there), so the drawn mascots show.
 legacy = built[LEGACY_GAME][0]
 artifact_index = [x for x in index if x['k'] == LEGACY_GAME]
-artifact = page.replace('/*WHERE*/', 'null').replace('/*WHERE_INLINE*/', where_blob.replace('</', '<\\/')).replace('/*GAMES*/', dump(artifact_index)).replace('/*INLINE*/', dump({**legacy, 'sprite': '', 'shiny': '', 'fallback': ''}).replace('</', '<\\/'))
+artifact = page.replace('/*ITEMS_INLINE*/', item_blobs[LEGACY_GAME].replace('</', '<\\/')).replace('/*WHERE*/', 'null').replace('/*WHERE_INLINE*/', where_blob.replace('</', '<\\/')).replace('/*GAMES*/', dump(artifact_index)).replace('/*INLINE*/', dump({**legacy, 'sprite': '', 'shiny': '', 'fallback': ''}).replace('</', '<\\/'))
 open(D + 'artifact.html', 'w', encoding='utf-8').write(artifact)
 
-html = page.replace('/*WHERE*/', json.dumps('data/' + where_name)).replace('/*WHERE_INLINE*/', 'null').replace('/*GAMES*/', dump(index)).replace('/*INLINE*/', 'null')
+html = page.replace('/*ITEMS_INLINE*/', 'null').replace('/*WHERE*/', json.dumps('data/' + where_name)).replace('/*WHERE_INLINE*/', 'null').replace('/*GAMES*/', dump(index)).replace('/*INLINE*/', 'null')
 
 # ---- installable (PWA) build: full document, local fonts, manifest, service worker ----
 body = html.replace('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">', '')
@@ -564,7 +587,7 @@ manifest = {
 json.dump(manifest, open(ROOT + 'manifest.webmanifest', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 fonts = sorted('fonts/' + f for f in os.listdir(ROOT + 'fonts'))
 assets = ['./', 'index.html', 'fonts.css', 'manifest.webmanifest', 'widget.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'] + fonts + ['assistant/ocr-glue.js']
-data_files = ['data/' + x['file'] for x in index] + ['data/' + where_name]
+data_files = ['data/' + x['file'] for x in index] + ['data/' + where_name] + ['data/' + x['items'] for x in index]
 ver = hashlib.sha1((doc + open(ROOT + 'fonts.css').read() + open(ROOT + 'assistant/ocr-glue.js').read()).encode()).hexdigest()[:10]
 SW = """/* Offline cache. The version changes whenever the page changes, so an update replaces the old copy. */
 const CACHE = 'pokedex-%s';

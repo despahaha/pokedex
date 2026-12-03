@@ -20,6 +20,13 @@ function loadWhere() {
   if (!file) throw new Error('no built where table');
   return (cache.where = JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8')));
 }
+/* one game's item places: data/items-<key>-<hash>.json */
+function loadItems(key) {
+  if (cache['items:' + key]) return cache['items:' + key];
+  const file = fs.readdirSync(DATA_DIR).find(f => new RegExp('^items-' + key + '-[0-9a-f]{10}\\.json$').test(f));
+  if (!file) throw new Error('no built item places for ' + key);
+  return (cache['items:' + key] = JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8')));
+}
 /* index of a move in a game's move list, by its English name */
 function mv(data, name) {
   const i = data.moves.findIndex(m => m[0] === name);
@@ -875,6 +882,72 @@ test('final review: items, moves and bosses named after "to/sang/qua" are not ga
   assert.strictEqual(Understand.parse(H, 'I keep losing to Red').dest, null);
   assert.strictEqual(Understand.parse(W, 'bắt Lucario ở game khác').kind, 'transfer');
   assert.strictEqual(Understand.parse(W, 'Lucario o game khac').kind, 'transfer');
+});
+
+test('item places: per-game file and item names in the game data', () => {
+  const w = load('white'), fr = load('firered'), lg = load('lets-go-pikachu');
+  const tm78 = w.itemNames.find(x => x[0] === 'TM78');
+  assert.strictEqual(w.moves[tm78[4]][0], 'Bulldoze');
+  assert.ok(!fr.itemNames.some(x => x[0] === 'TM78'), 'FireRed has 50 TMs');
+  const dusk = fr.itemNames.find(x => x[0] === 'Dusk Stone');
+  assert.ok(dusk && dusk[2] === 4 && dusk[3] === 0, 'known, newer, no places in FireRed');
+  assert.ok(!lg.itemNames.some(x => x[0] === 'Leftovers'), "Let's Go has no held items");
+  const wi = loadItems('white');
+  assert.deepStrictEqual(wi.items.TM78[0].slice(0, 2), ['Clay', 'prize']);
+  assert.strictEqual(wi.items.Bicycle[0][0], 'Nimbasa City');
+  assert.strictEqual(loadItems('firered').items.Leftovers[0][0], 'Routes 12 and 16');
+  const raw = fs.readdirSync(DATA_DIR).filter(f => /^items-/.test(f))
+    .map(f => Object.values(JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8')).items).flat().map(p => p[0] + ' ' + p[2]).join('\n')).join('\n');
+  assert.ok(raw.length && !/\{\{|\}\}|\[\[|\]\]/.test(raw), 'no wiki markup');
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').includes('data/items-white-'));
+});
+
+let ItemWhere;
+try { ItemWhere = require('../src/assistant/itemwhere.js'); } catch (e) { ItemWhere = new Proxy({}, { get: () => { throw new Error('src/assistant/itemwhere.js missing'); } }); }
+test('item answers: places with how they are got', () => inEnglish(() => {
+  const w = load('white'), fr = load('firered');
+  let a = ItemWhere.answer(w, loadItems('white'), ['TM78']);
+  assert.strictEqual(a.decision, 'TM78 (Bulldoze) in White: prize for beating Clay (Gym 5 · Driftveil City · Quake Badge)');
+  a = ItemWhere.answer(w, loadItems('white'), ['Bicycle']);
+  assert.ok(a.decision.startsWith('Bicycle in White: Nimbasa City, a gift'), a.decision);
+  assert.ok(a.reasons.some(r => r.includes('Day-Care Man')), a.reasons.join(' | '));
+  a = ItemWhere.answer(fr, loadItems('firered'), ['Moon Stone']);
+  assert.ok(/^Moon Stone in FireRed: Mt\. Moon/.test(a.decision), a.decision);
+  assert.ok(a.reasons.length <= 5 && (a.reasons.length < 5 || /\+\d+ more/.test(a.reasons[4])), a.reasons.join(' | '));
+}));
+test('item answers: not here, newer, no TM, TR, not loaded', () => inEnglish(() => {
+  const fr = load('firered'), sw = load('sword');
+  assert.strictEqual(ItemWhere.answer(fr, loadItems('firered'), ['Dusk Stone']).decision, "There's no Dusk Stone in FireRed: it came in Gen 4.");
+  assert.strictEqual(ItemWhere.answer(fr, loadItems('firered'), ['TM78']).decision, 'FireRed has no TM78.');
+  assert.strictEqual(ItemWhere.answer(sw, loadItems('sword'), ['TR01']).decision, "TR places aren't covered yet.");
+  assert.ok(/aren't loaded/.test(ItemWhere.answer(fr, null, ['Leftovers']).decision));
+  assert.ok(ItemWhere.answer(fr, loadItems('firered'), ['Old Rod', 'Good Rod', 'Super Rod']).decision.startsWith('In FireRed:'));
+}));
+test('item answers in Vietnamese', () => {
+  const a = ItemWhere.answer(load('white'), loadItems('white'), ['TM78']);
+  assert.strictEqual(a.decision, 'TM78 (Bulldoze) trong White: phần thưởng khi thắng Clay (Gym 5 · Driftveil City · Quake Badge)');
+});
+
+test('understand: item questions', () => {
+  const w = load('white'), fr = load('firered'), P = (d, q) => Understand.parse(d, q, {});
+  const is = (d, q, items) => { const p = P(d, q); assert.strictEqual(p.kind, 'itemwhere', q); assert.deepStrictEqual(p.items, items, q); };
+  is(w, 'where is TM78', ['TM78']);
+  is(w, 'where do I get TM Bulldoze', ['TM78']);
+  is(w, 'tm của bulldoze ở đâu', ['TM78']);
+  is(w, 'where to get the move bulldoze', ['TM78']);
+  is(fr, 'where is the good rod', ['Good Rod']);
+  is(w, 'lấy xe đạp ở đâu', ['Bicycle']);
+  is(fr, 'where can i find a fire stone', ['Fire Stone']);
+  is(fr, 'thunderstone ở đâu', ['Thunder Stone']);
+  is(fr, 'đá mặt trăng kiếm ở đâu', ['Moon Stone']);
+  is(fr, 'cần câu ở đâu', ['Old Rod', 'Good Rod', 'Super Rod']);
+  is(w, 'cần câu ở đâu', ['Super Rod']);   // Black/White have only the Super Rod
+  is(load('ruby'), 'where do i get a bike', ['Mach Bike', 'Acro Bike']);
+  is(fr, 'where do i get leftovers', ['Leftovers']);
+  assert.strictEqual(P(fr, 'leftovers cầm cho ai').kind, 'item');
+  assert.strictEqual(P(w, 'what should pikachu hold').kind, 'item');
+  assert.strictEqual(P(w, 'where is pikachu').kind, 'catch');
+  assert.deepStrictEqual(P(w, 'where is pikachu').items, []);
 });
 
 let failed = 0;

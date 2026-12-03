@@ -6,6 +6,21 @@ const Say = (() => {
   /* key: [English, Vietnamese] */
   const TABLE = {
     'decision.hold': ['Hold {item}', 'Cầm {item}'],
+    /* where to get an item (itemwhere.js) */
+    "iw.at": ["{x} in {game}: {places}", "{x} trong {game}: {places}"],
+    "iw.gift": ["a gift", "được tặng"],
+    "iw.prize": ["prize for beating {who}", "phần thưởng khi thắng {who}"],
+    "iw.buy": ["buy for {price}", "mua {price}"],
+    "iw.buyAt": ["buy", "mua"],
+    "iw.held": ["held by {who}", "{who} cầm sẵn"],
+    "iw.more": ["+{n} more places", "+{n} chỗ khác"],
+    "iw.later": ["There's no {x} in {game}: it came in Gen {g}.", "{game} chưa có {x}: item này có từ Gen {g}."],
+    "iw.none": ["Bulbapedia lists no normal way to get {x} in {game}.", "Bulbapedia không ghi cách lấy {x} trong {game}."],
+    "iw.noneWhy": ["It may not be in this game, or only came through events or other games.", "Có thể game này không có, hoặc chỉ có qua sự kiện hay game khác."],
+    "iw.noTm": ["{game} has no {x}.", "{game} không có {x}."],
+    "iw.tr": ["TR places aren't covered yet.", "Chưa có vị trí TR."],
+    "iw.missing": ["The item places aren't loaded yet. Open the app once online, then ask again.", "Chưa tải được vị trí item. Mở app khi có mạng một lần rồi hỏi lại."],
+    "iw.several": ["In {game}: {list}", "Trong {game}: {list}"],
     /* bringing a Pokémon from another game (transfer.js) */
     "tr.route": ["{x}: catch {y} in {src} ({place}) → {steps}", "{x}: bắt {y} ở {src} ({place}) → {steps}"],
     "tr.step": ["{how} to {to}", "{how} sang {to}"],

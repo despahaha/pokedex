@@ -1081,9 +1081,11 @@ else {
 const t = I18n.t;
 
 /* Every supported game, oldest first, and (claude.ai copy only) one game's data built into the page. */
-const GAMES = [{"k":"red","n":"Red","gen":1,"genName":"Generation I","region":"Kanto","file":"red-b6f1f30be6.json","bg":"#d8312a","fg":"#ffffff","ol":"#5a0a06","count":151},{"k":"blue","n":"Blue","gen":1,"genName":"Generation I","region":"Kanto","file":"blue-18fa60438c.json","bg":"#2f5fc4","fg":"#ffffff","ol":"#0b1f52","count":151},{"k":"yellow","n":"Yellow","gen":1,"genName":"Generation I","region":"Kanto","file":"yellow-ba60c97a0b.json","bg":"#f8d030","fg":"#1d1a10","ol":"#ffffff","count":151},{"k":"gold","n":"Gold","gen":2,"genName":"Generation II","region":"Johto","file":"gold-cf3708f26d.json","bg":"#c99a2e","fg":"#fff6d6","ol":"#4a3300","count":251},{"k":"silver","n":"Silver","gen":2,"genName":"Generation II","region":"Johto","file":"silver-3b837b90de.json","bg":"#c5cbd6","fg":"#1c2230","ol":"#ffffff","count":251},{"k":"crystal","n":"Crystal","gen":2,"genName":"Generation II","region":"Johto","file":"crystal-e6206b1b7a.json","bg":"#6fcbe0","fg":"#0d2a3a","ol":"#ffffff","count":251},{"k":"ruby","n":"Ruby","gen":3,"genName":"Generation III","region":"Hoenn","file":"ruby-b4550f7e69.json","bg":"#b5122e","fg":"#ffffff","ol":"#3f0410","count":386},{"k":"sapphire","n":"Sapphire","gen":3,"genName":"Generation III","region":"Hoenn","file":"sapphire-5e7a5e1146.json","bg":"#1f4fb3","fg":"#ffffff","ol":"#081a45","count":386},{"k":"emerald","n":"Emerald","gen":3,"genName":"Generation III","region":"Hoenn","file":"emerald-de91e88d37.json","bg":"#13a05a","fg":"#ffffff","ol":"#043a1e","count":386},{"k":"firered","n":"FireRed","gen":3,"genName":"Generation III","region":"Kanto","file":"firered-8e876d5172.json","bg":"#f06a1f","fg":"#fff3c4","ol":"#6e1b00","count":386},{"k":"leafgreen","n":"LeafGreen","gen":3,"genName":"Generation III","region":"Kanto","file":"leafgreen-55ee1e4370.json","bg":"#5bb83a","fg":"#ffffff","ol":"#1d4a0c","count":386},{"k":"diamond","n":"Diamond","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"diamond-ff8eef2dea.json","bg":"#a9cdea","fg":"#10294a","ol":"#ffffff","count":493},{"k":"pearl","n":"Pearl","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"pearl-b5bb4ddf01.json","bg":"#efc0d2","fg":"#4a1530","ol":"#ffffff","count":493},{"k":"platinum","n":"Platinum","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"platinum-33813a17fd.json","bg":"#8d93a3","fg":"#ffffff","ol":"#262a35","count":493},{"k":"heartgold","n":"HeartGold","gen":4,"genName":"Generation IV","region":"Johto","file":"heartgold-c10626ae3c.json","bg":"#d7a21e","fg":"#fff6d6","ol":"#4a3300","count":493},{"k":"soulsilver","n":"SoulSilver","gen":4,"genName":"Generation IV","region":"Johto","file":"soulsilver-20c06419b8.json","bg":"#b9c3d0","fg":"#18202e","ol":"#ffffff","count":493},{"k":"black","n":"Black","gen":5,"genName":"Generation V","region":"Unova","file":"black-76f056582a.json","bg":"#16181d","fg":"#ffffff","ol":"#000000","count":649},{"k":"white","n":"White","gen":5,"genName":"Generation V","region":"Unova","file":"white-17f4e0691e.json","bg":"#f4f5f7","fg":"#111318","ol":"#ffffff","count":649},{"k":"black-2","n":"Black 2","gen":5,"genName":"Generation V","region":"Unova","file":"black-2-4a91229329.json","bg":"#1b1e26","fg":"#7fc4ff","ol":"#000000","count":649},{"k":"white-2","n":"White 2","gen":5,"genName":"Generation V","region":"Unova","file":"white-2-1d6f7c8184.json","bg":"#f2f2f4","fg":"#e0452b","ol":"#ffffff","count":649},{"k":"x","n":"X","gen":6,"genName":"Generation VI","region":"Kalos","file":"x-4e3e484d95.json","bg":"#1867b5","fg":"#ffffff","ol":"#062446","count":721},{"k":"y","n":"Y","gen":6,"genName":"Generation VI","region":"Kalos","file":"y-efdb2e1a71.json","bg":"#c81e34","fg":"#ffffff","ol":"#470610","count":721},{"k":"omega-ruby","n":"Omega Ruby","gen":6,"genName":"Generation VI","region":"Hoenn","file":"omega-ruby-e7e174a6f4.json","bg":"#a40f27","fg":"#ffd9a0","ol":"#3a020c","count":721},{"k":"alpha-sapphire","n":"Alpha Sapphire","gen":6,"genName":"Generation VI","region":"Hoenn","file":"alpha-sapphire-c3cdee5824.json","bg":"#1844a6","fg":"#bfe4ff","ol":"#061642","count":721},{"k":"sun","n":"Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"sun-8054761de9.json","bg":"#f39a1c","fg":"#ffffff","ol":"#6b3500","count":802},{"k":"moon","n":"Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"moon-5fdba56064.json","bg":"#5b48b5","fg":"#ffffff","ol":"#1d1450","count":802},{"k":"ultra-sun","n":"Ultra Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-sun-74e5c071e4.json","bg":"#f2612a","fg":"#ffffff","ol":"#5e1800","count":807},{"k":"ultra-moon","n":"Ultra Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-moon-9727859ec8.json","bg":"#3346b6","fg":"#ffffff","ol":"#0c1550","count":807},{"k":"lets-go-pikachu","n":"Let’s Go, Pikachu!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-pikachu-caf54685a4.json","bg":"#f7d334","fg":"#2a1d05","ol":"#ffffff","count":153},{"k":"lets-go-eevee","n":"Let’s Go, Eevee!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-eevee-d9c087ee33.json","bg":"#b57a3e","fg":"#fff4e0","ol":"#3d2208","count":153},{"k":"sword","n":"Sword","gen":8,"genName":"Generation VIII","region":"Galar","file":"sword-08ea8ed3f6.json","bg":"#2a79d6","fg":"#ffffff","ol":"#08254d","count":664},{"k":"shield","n":"Shield","gen":8,"genName":"Generation VIII","region":"Galar","file":"shield-48b3f34105.json","bg":"#c4174a","fg":"#ffffff","ol":"#460518","count":664}];
+const GAMES = [{"k":"red","n":"Red","gen":1,"genName":"Generation I","region":"Kanto","file":"red-118a58abfa.json","bg":"#d8312a","fg":"#ffffff","ol":"#5a0a06","count":151,"items":"items-red-a3e26011e5.json"},{"k":"blue","n":"Blue","gen":1,"genName":"Generation I","region":"Kanto","file":"blue-1e8a13c503.json","bg":"#2f5fc4","fg":"#ffffff","ol":"#0b1f52","count":151,"items":"items-blue-73df9b18b5.json"},{"k":"yellow","n":"Yellow","gen":1,"genName":"Generation I","region":"Kanto","file":"yellow-e817d9c119.json","bg":"#f8d030","fg":"#1d1a10","ol":"#ffffff","count":151,"items":"items-yellow-0081c2546c.json"},{"k":"gold","n":"Gold","gen":2,"genName":"Generation II","region":"Johto","file":"gold-08b5a58585.json","bg":"#c99a2e","fg":"#fff6d6","ol":"#4a3300","count":251,"items":"items-gold-089a31f9c7.json"},{"k":"silver","n":"Silver","gen":2,"genName":"Generation II","region":"Johto","file":"silver-ad60e75ed1.json","bg":"#c5cbd6","fg":"#1c2230","ol":"#ffffff","count":251,"items":"items-silver-febbce4dc9.json"},{"k":"crystal","n":"Crystal","gen":2,"genName":"Generation II","region":"Johto","file":"crystal-ca3b716951.json","bg":"#6fcbe0","fg":"#0d2a3a","ol":"#ffffff","count":251,"items":"items-crystal-c3ee1b9805.json"},{"k":"ruby","n":"Ruby","gen":3,"genName":"Generation III","region":"Hoenn","file":"ruby-1075698b2a.json","bg":"#b5122e","fg":"#ffffff","ol":"#3f0410","count":386,"items":"items-ruby-5bb9bbdf3b.json"},{"k":"sapphire","n":"Sapphire","gen":3,"genName":"Generation III","region":"Hoenn","file":"sapphire-0f244db01f.json","bg":"#1f4fb3","fg":"#ffffff","ol":"#081a45","count":386,"items":"items-sapphire-360e9b62d6.json"},{"k":"emerald","n":"Emerald","gen":3,"genName":"Generation III","region":"Hoenn","file":"emerald-341ea66bd7.json","bg":"#13a05a","fg":"#ffffff","ol":"#043a1e","count":386,"items":"items-emerald-132b5ded1a.json"},{"k":"firered","n":"FireRed","gen":3,"genName":"Generation III","region":"Kanto","file":"firered-02c71a444e.json","bg":"#f06a1f","fg":"#fff3c4","ol":"#6e1b00","count":386,"items":"items-firered-e529a87cb8.json"},{"k":"leafgreen","n":"LeafGreen","gen":3,"genName":"Generation III","region":"Kanto","file":"leafgreen-6a86e42709.json","bg":"#5bb83a","fg":"#ffffff","ol":"#1d4a0c","count":386,"items":"items-leafgreen-c201cb87af.json"},{"k":"diamond","n":"Diamond","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"diamond-6d700dfee4.json","bg":"#a9cdea","fg":"#10294a","ol":"#ffffff","count":493,"items":"items-diamond-282dad9550.json"},{"k":"pearl","n":"Pearl","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"pearl-0ac951fa95.json","bg":"#efc0d2","fg":"#4a1530","ol":"#ffffff","count":493,"items":"items-pearl-36858cee75.json"},{"k":"platinum","n":"Platinum","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"platinum-7ab5d2cf98.json","bg":"#8d93a3","fg":"#ffffff","ol":"#262a35","count":493,"items":"items-platinum-a62e304c2a.json"},{"k":"heartgold","n":"HeartGold","gen":4,"genName":"Generation IV","region":"Johto","file":"heartgold-e6123b3e6f.json","bg":"#d7a21e","fg":"#fff6d6","ol":"#4a3300","count":493,"items":"items-heartgold-7c49b692b6.json"},{"k":"soulsilver","n":"SoulSilver","gen":4,"genName":"Generation IV","region":"Johto","file":"soulsilver-3c354c1e62.json","bg":"#b9c3d0","fg":"#18202e","ol":"#ffffff","count":493,"items":"items-soulsilver-d4a8822a17.json"},{"k":"black","n":"Black","gen":5,"genName":"Generation V","region":"Unova","file":"black-706459e3d1.json","bg":"#16181d","fg":"#ffffff","ol":"#000000","count":649,"items":"items-black-02ea74cfae.json"},{"k":"white","n":"White","gen":5,"genName":"Generation V","region":"Unova","file":"white-0b65d3faaf.json","bg":"#f4f5f7","fg":"#111318","ol":"#ffffff","count":649,"items":"items-white-4c73057a73.json"},{"k":"black-2","n":"Black 2","gen":5,"genName":"Generation V","region":"Unova","file":"black-2-5a9809e1de.json","bg":"#1b1e26","fg":"#7fc4ff","ol":"#000000","count":649,"items":"items-black-2-6ca9d98078.json"},{"k":"white-2","n":"White 2","gen":5,"genName":"Generation V","region":"Unova","file":"white-2-294662c1cc.json","bg":"#f2f2f4","fg":"#e0452b","ol":"#ffffff","count":649,"items":"items-white-2-45ed6df8f3.json"},{"k":"x","n":"X","gen":6,"genName":"Generation VI","region":"Kalos","file":"x-e212a5b8d8.json","bg":"#1867b5","fg":"#ffffff","ol":"#062446","count":721,"items":"items-x-9c014dd0bf.json"},{"k":"y","n":"Y","gen":6,"genName":"Generation VI","region":"Kalos","file":"y-0350794e78.json","bg":"#c81e34","fg":"#ffffff","ol":"#470610","count":721,"items":"items-y-7ff0e12a8f.json"},{"k":"omega-ruby","n":"Omega Ruby","gen":6,"genName":"Generation VI","region":"Hoenn","file":"omega-ruby-95be42e36f.json","bg":"#a40f27","fg":"#ffd9a0","ol":"#3a020c","count":721,"items":"items-omega-ruby-448c4baad3.json"},{"k":"alpha-sapphire","n":"Alpha Sapphire","gen":6,"genName":"Generation VI","region":"Hoenn","file":"alpha-sapphire-1cfdacc884.json","bg":"#1844a6","fg":"#bfe4ff","ol":"#061642","count":721,"items":"items-alpha-sapphire-9403176aef.json"},{"k":"sun","n":"Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"sun-4f488e454e.json","bg":"#f39a1c","fg":"#ffffff","ol":"#6b3500","count":802,"items":"items-sun-7da42db1f9.json"},{"k":"moon","n":"Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"moon-f1723991c9.json","bg":"#5b48b5","fg":"#ffffff","ol":"#1d1450","count":802,"items":"items-moon-fc5605aaa6.json"},{"k":"ultra-sun","n":"Ultra Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-sun-5fc50bfc4d.json","bg":"#f2612a","fg":"#ffffff","ol":"#5e1800","count":807,"items":"items-ultra-sun-08c8dd07b2.json"},{"k":"ultra-moon","n":"Ultra Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-moon-192b9c2dab.json","bg":"#3346b6","fg":"#ffffff","ol":"#0c1550","count":807,"items":"items-ultra-moon-f0c94cfaec.json"},{"k":"lets-go-pikachu","n":"Let’s Go, Pikachu!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-pikachu-a1fef95415.json","bg":"#f7d334","fg":"#2a1d05","ol":"#ffffff","count":153,"items":"items-lets-go-pikachu-41c731cdc6.json"},{"k":"lets-go-eevee","n":"Let’s Go, Eevee!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-eevee-776233495e.json","bg":"#b57a3e","fg":"#fff4e0","ol":"#3d2208","count":153,"items":"items-lets-go-eevee-01989f509d.json"},{"k":"sword","n":"Sword","gen":8,"genName":"Generation VIII","region":"Galar","file":"sword-f42cb042d5.json","bg":"#2a79d6","fg":"#ffffff","ol":"#08254d","count":664,"items":"items-sword-5f7a7e8bb3.json"},{"k":"shield","n":"Shield","gen":8,"genName":"Generation VIII","region":"Galar","file":"shield-1f52dc2046.json","bg":"#c4174a","fg":"#ffffff","ol":"#460518","count":664,"items":"items-shield-6511f6a626.json"}];
 /* the cross-game table ("bring it from another game"): its file, or the table itself in the claude.ai copy */
 const WHERE_FILE = "data/where-a044a9958a.json", WHERE_INLINE = null;
+/* where to get the important items: the claude.ai copy has its one game's places here; the web app loads data/items-*.json */
+const ITEMS_INLINE = null;
 const INLINE = null;
 const TYPE_COL = { Normal: '#a8a878', Fighting: '#c03028', Flying: '#a890f0', Poison: '#a040a0', Ground: '#e0c068', Rock: '#b8a038',
   Bug: '#a8b820', Ghost: '#705898', Steel: '#b8b8d0', Fire: '#f08030', Water: '#6890f0', Grass: '#78c850', Electric: '#f8d030',
@@ -1814,6 +1816,21 @@ const Say = (() => {
   /* key: [English, Vietnamese] */
   const TABLE = {
     'decision.hold': ['Hold {item}', 'Cầm {item}'],
+    /* where to get an item (itemwhere.js) */
+    "iw.at": ["{x} in {game}: {places}", "{x} trong {game}: {places}"],
+    "iw.gift": ["a gift", "được tặng"],
+    "iw.prize": ["prize for beating {who}", "phần thưởng khi thắng {who}"],
+    "iw.buy": ["buy for {price}", "mua {price}"],
+    "iw.buyAt": ["buy", "mua"],
+    "iw.held": ["held by {who}", "{who} cầm sẵn"],
+    "iw.more": ["+{n} more places", "+{n} chỗ khác"],
+    "iw.later": ["There's no {x} in {game}: it came in Gen {g}.", "{game} chưa có {x}: item này có từ Gen {g}."],
+    "iw.none": ["Bulbapedia lists no normal way to get {x} in {game}.", "Bulbapedia không ghi cách lấy {x} trong {game}."],
+    "iw.noneWhy": ["It may not be in this game, or only came through events or other games.", "Có thể game này không có, hoặc chỉ có qua sự kiện hay game khác."],
+    "iw.noTm": ["{game} has no {x}.", "{game} không có {x}."],
+    "iw.tr": ["TR places aren't covered yet.", "Chưa có vị trí TR."],
+    "iw.missing": ["The item places aren't loaded yet. Open the app once online, then ask again.", "Chưa tải được vị trí item. Mở app khi có mạng một lần rồi hỏi lại."],
+    "iw.several": ["In {game}: {list}", "Trong {game}: {list}"],
     /* bringing a Pokémon from another game (transfer.js) */
     "tr.route": ["{x}: catch {y} in {src} ({place}) → {steps}", "{x}: bắt {y} ở {src} ({place}) → {steps}"],
     "tr.step": ["{how} to {to}", "{how} sang {to}"],
@@ -2920,6 +2937,66 @@ const Transfer = (() => {
 })();
 if (typeof module === 'object' && module.exports) module.exports = Transfer;
 
+/* "Where do I get item X?": the places of the selected game's important items (data/items-<key>-*.json, built by
+   build.py from Bulbapedia's item pages) as a short answer. Runs in the page (built in by build.py) and in Node tests. */
+const ItemWhere = (() => {
+  const Sy = typeof Say !== 'undefined' ? Say : require('./say.js');
+  const S = (k, v) => Sy.s(k, v);
+  const SHOWN = 3, LINES = 4;
+
+  /* [name, kind, first generation, places here, move index for a TM/HM] from the game data */
+  const entry = (data, name) => (data.itemNames || []).find(x => x[0] === name);
+  /* "TM78 (Bulldoze)" for a TM or HM of this game, else the name */
+  function label(data, name) {
+    const e = entry(data, name);
+    return e && e.length > 4 ? `${name} (${data.moves[e[4]][0]})` : name;
+  }
+  const money = p => '₽' + p.toLocaleString('en-US');
+  /* "Gym 5 · Driftveil City" for a boss of this game */
+  const bossAt = (data, who) => { const b = (data.bosses || []).find(x => x[1] === who); return b && b[2] ? b[2] : ''; };
+
+  /* one place in a few words: "Nimbasa City, a gift"; "prize for beating Clay (Gym 5 · Driftveil City)" */
+  function short(data, [place, how, , price]) {
+    if (how === 'prize') { const at = bossAt(data, place); return S('iw.prize', { who: place }) + (at ? ` (${at})` : ''); }
+    if (how === 'held') return S('iw.held', { who: place });
+    if (how === 'gift') return place + ', ' + S('iw.gift');
+    if (how === 'buy') return place + ', ' + (price ? S('iw.buy', { price: money(price) }) : S('iw.buyAt'));
+    return place;
+  }
+  /* the same with Bulbapedia's note, kept in English: "Nimbasa City, a gift (from the Day-Care Man …)" */
+  const full = (data, p) => short(data, p) + (p[2] ? ` (${p[2]})` : '');
+
+  /* The card for "where do I get …": `names` are item names or TM labels (several for "rod" or "bike"); `file` is
+     this game's item places, or null when they couldn't be loaded. */
+  function answer(data, file, names) {
+    const card = (decision, reasons = []) => ({ kind: 'itemwhere', decision, reasons });
+    const game = data.name, first = names[0];
+    if (!file) return card(S('iw.missing'));
+    if (/^TR\d+$/.test(first)) return card(S('iw.tr'));
+    const places = n => (file.items && file.items[n]) || [];
+    const had = names.filter(n => places(n).length);
+    if (had.length > 1) {
+      const list = had.map(n => `${label(data, n)}: ${short(data, places(n)[0])}`).join('; ');
+      return card(S('iw.several', { game, list }), had.map(n => `${label(data, n)}: ${places(n).map(p => full(data, p)).join('; ')}`));
+    }
+    const name = had[0] || first, e = entry(data, name);
+    if (/^(TM|HM)\d+$/.test(name) && !e) return card(S('iw.noTm', { x: name, game }));
+    const x = label(data, name), at = places(name);
+    if (!at.length) {
+      if (e && e[2] > data.gen) return card(S('iw.later', { x, game, g: e[2] }));
+      return card(S('iw.none', { x, game }), [S('iw.noneWhy')]);
+    }
+    const decision = S('iw.at', { x, game, places: at.slice(0, SHOWN).map(p => short(data, p)).join('; ') });
+    // the places beyond the first few, and any place whose note says more
+    const more = at.filter((p, i) => i >= SHOWN || p[2]).map(p => full(data, p));
+    const reasons = more.length > LINES ? [...more.slice(0, LINES), S('iw.more', { n: more.length - LINES })] : more;
+    return card(decision, reasons);
+  }
+
+  return { answer, label };
+})();
+if (typeof module === 'object' && module.exports) module.exports = ItemWhere;
+
 /* Turns the text read from a photo of the game screen into this game's moves and Pokémon. Reading errors are
    expected ("Dragon Cla", "NORMAU"), so names are matched loosely, but only against the selected game's own names.
    Runs in the page (built in by build.py) and in Node tests. */
@@ -3080,6 +3157,9 @@ const Words = {
     /* a whole set of moves for a Pokémon, without a photo (understand.js adds weight when no move is named) */
     moveset: [['best moves', 4], ['best move', 3], ['best moveset', 4], ['moveset', 4], ['all moves', 4], ['all move', 4], ['strongest moves', 4],
       ['strongest move', 3], ['good moves', 3], ['chieu manh nhat', 4], ['bo chieu', 3], ['hoc chieu gi', 3], ['chieu gi', 2], ['skill gi', 3]],
+    /* where to get an item: counts only with an item named (understand.js) */
+    itemwhere: [['where', 3], ['find', 3], ['get', 2], ['obtain', 4], ['buy', 4], ['how do i get', 4], ['o dau', 3], ['lay', 3],
+      ['kiem', 3], ['mua', 4], ['co duoc', 3], ['tim', 2]],
     item: [['hold', 4], ['holding', 4], ['held', 4], ['item', 4], ['items', 4], ['cam', 3], ['vat pham', 4], ['give', 1]],
     catch: [['where', 3], ['find', 3], ['catch', 3], ['get a', 2], ['get', 1], ['location', 3], ['rare', 3], ['spawn', 3], ['encounter', 2],
       ['bat', 3], ['o dau', 3], ['tim', 2], ['gap', 2], ['hiem', 3], ['ti le', 3], ['xuat hien', 3], ['how early', 3]],
@@ -3089,6 +3169,20 @@ const Words = {
     info: [['stats', 4], ['stat', 3], ['base stats', 4], ['ability', 4], ['abilities', 4], ['what type is', 4], ['chi so', 4], ['dac tinh', 4],
       ['what moves will', 4], ['learn later', 3], ['can learn', 2]],
   },
+  /* other names for items (folded): Vietnamese names and short forms. "rod" and "Bicycle" stand for a group below */
+  itemAliases: {
+    'da lua': 'Fire Stone', 'da nuoc': 'Water Stone', 'da sam': 'Thunder Stone', 'da dien': 'Thunder Stone', 'da la': 'Leaf Stone',
+    'da mat trang': 'Moon Stone', 'da trang': 'Moon Stone', 'da mat troi': 'Sun Stone', 'da sang': 'Shiny Stone', 'da toi': 'Dusk Stone',
+    'da binh minh': 'Dawn Stone', 'da bang': 'Ice Stone', 'xe dap': 'Bicycle', bike: 'Bicycle', bikes: 'Bicycle',
+    'can cau': 'rod', rod: 'rod', rods: 'rod', 'fishing rod': 'rod',
+  },
+  /* an item that stands for all of its kind in the game: the ones the selected game has are asked about */
+  itemGroups: {
+    Bicycle: ['Bicycle', 'Mach Bike', 'Acro Bike', 'Rotom Bike'],
+    rod: ['Old Rod', 'Good Rod', 'Super Rod', 'Fishing Rod'],
+  },
+  /* item names that are also everyday words: they count only in a "where do I get" question */
+  itemPlain: ['Tea', 'Up-Grade', 'Protector'],
   /* Vietnamese type names; only read after "he" (hệ), since most are also everyday words once the accents are gone */
   types: {
     thuong: 'Normal', lua: 'Fire', nuoc: 'Water', co: 'Grass', dien: 'Electric', bang: 'Ice', 'giac dau': 'Fighting',
@@ -3218,11 +3312,50 @@ const Understand = (() => {
     return out;
   }
 
+  /* The items a question names, as { names, words, tmMove }: canonical names or TM labels; the word positions they
+     take (kind words there don't count); and, for "TM Bulldoze", the move that is that TM. A group name ("rod", "bike")
+     becomes the members this game has. */
+  function itemsNamed(data, tokens, folded, hits, itemList, aliasKeys) {
+    const out = [], words = new Set(), inGame = (data.itemNames || []);
+    const take = (h, name) => { for (let j = h.from; j < h.to; j++) words.add(j); if (name && !out.includes(name)) out.push(name); };
+    for (const h of hits) {
+      if (h.tag === 'item') take(h, itemList[h.idx]);
+      if (h.tag === 'ialias') take(h, W.itemAliases[aliasKeys[h.idx]]);
+    }
+    // "TM78", "tm 78", "TM078", "HM03", "TR01"
+    for (const m of folded.matchAll(/\b(tm|hm|tr) ?0*(\d{1,3})\b/g)) {
+      const label = m[1].toUpperCase() + String(+m[2]).padStart(2, '0');
+      if (!out.includes(label)) out.push(label);
+      const at = folded.slice(0, m.index).split(' ').filter(Boolean).length;
+      for (let j = at; j < at + (m[0].includes(' ') ? 2 : 1); j++) words.add(j);
+    }
+    // "TM Bulldoze", "Bulldoze TM", "TM của Bulldoze": the move's TM in this game
+    let tmMove = -1;
+    for (const h of hits.filter(x => x.tag === 'move')) {
+      const before = tokens[h.from - 1] === 'cua' ? h.from - 2 : h.from - 1;
+      const at = /^(tm|hm)$/.test(tokens[before] || '') ? before : /^(tm|hm)$/.test(tokens[h.to] || '') ? h.to : -1;
+      const tm = inGame.find(x => x.length > 4 && x[4] === h.idx);
+      if (at < 0 || !tm) continue;
+      if (!out.includes(tm[0])) out.push(tm[0]);
+      take(h); words.add(at); if (at === before && tokens[h.from - 1] === 'cua') words.add(h.from - 1);
+      tmMove = h.idx;
+    }
+    // a group stands for the members this game has places for (else itself)
+    const names = [];
+    for (const n of out) {
+      const group = W.itemGroups[n === 'Fishing Rod' ? 'rod' : n];
+      const has = group ? group.filter(g => (inGame.find(x => x[0] === g) || [])[3]) : [];
+      for (const g of has.length ? has : [group ? (n === 'rod' ? group[0] : n) : n]) if (!names.includes(g)) names.push(g);
+    }
+    return { names, words, tmMove };
+  }
+
   function names(data, text, { lastMon = null, team = [] } = {}) {
     let folded = fold(text);
     folded = folded.replace(/\bduong (\d+)\b/g, 'route $1');            // "đường 6" = Route 6
     const padded = ' ' + folded + ' ', tokens = folded.split(' ').filter(Boolean);
     const monNames = data.mons.map(m => m.n), others = data.otherMons || [];
+    const itemNames = data.itemNames || [], itemList = itemNames.map(x => x[0]), aliasKeys = Object.keys(W.itemAliases || {});
     const places = data.locs.map(shortPlace);
     const hits = settle([
       ...find(tokens, monNames, 'mon'), ...find(tokens, others, 'other'),
@@ -3230,8 +3363,12 @@ const Understand = (() => {
       ...find(tokens, data.bosses.map(b => b[1]), 'boss'), ...find(tokens, places, 'place'),
       // type names exactly, so "electric" is the type and not a one-letter-off Electrike
       ...find(tokens, data.types, 'type').filter(h => h.dist === 0),
+      // items: their names, and other names for them ("đá lửa", "xe đạp", "rod"); a longer item name wins over a move,
+      // type or Pokémon inside it ("Thunder Stone", "Fire Stone")
+      ...find(tokens, itemList, 'item'), ...find(tokens, aliasKeys, 'ialias'),
     ]);
     const of = tag => hits.filter(h => h.tag === tag);
+    const items = itemsNamed(data, tokens, folded, hits, itemList, aliasKeys);
     const mons = of('mon').map(h => data.mons[h.idx].i);
     for (const [alias, name] of Object.entries(W.aliases)) {
       const m = has(padded, [alias]) && data.mons.find(x => x.n === name);
@@ -3268,25 +3405,37 @@ const Understand = (() => {
     const taken = new Set(hits.filter(h => ['move', 'othermove', 'boss', 'place'].includes(h.tag)).flatMap(h => Array.from({ length: h.to - h.from }, (_, j) => h.from + j)));
     const games = gamesNamed(tokens, taken), other = k => k && k !== data.key ? k : null;
     return {
+      items: items.names, itemWords: items.words,
       from: other(games.from), dest: other(games.dest), toGame: !!games.dest,
       mons, mon: mons.length ? mons[0] : null, boss,
-      move: of('move').length ? of('move')[0].idx : -1,
+      move: hits.filter(h => h.tag === 'move' && !items.words.has(h.from)).length ? hits.filter(h => h.tag === 'move' && !items.words.has(h.from))[0].idx : -1,
+      tmMove: items.tmMove,
       type, typeLike, place: of('place').length ? of('place')[0].idx : -1, notInGame,
       myTeam: has(padded, W.team), nextBoss: has(padded, W.groups.next),
     };
   }
 
-  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer'];
+  const KINDS = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer', 'itemwhere'];
 
   /* The kind of question: word weights, then the names found shift them. `sure` needs a clear winner backed by
      enough evidence; otherwise `choices` are offered (or the model picks among them). */
   function parse(data, text, ctx = {}) {
     const n = names(data, text, ctx);
-    const padded = ' ' + fold(text) + ' ';
+    // the words of an item's name don't point to a kind ("good" in Good Rod, "đạp" in xe đạp)
+    const words = fold(text).split(' ').filter((t, i) => !n.itemWords.has(i)).join(' ');
+    const padded = ' ' + words + ' ';
     // the same words without plural endings: "weaknesses" → weakness, "resists" → resist
-    const single = ' ' + fold(text).split(' ').map(t => t.length > 4 && /sses$/.test(t) ? t.slice(0, -2) : t.length > 3 && /[^s]s$/.test(t) ? t.slice(0, -1) : t).join(' ') + ' ';
+    const single = ' ' + words.split(' ').map(t => t.length > 4 && /sses$/.test(t) ? t.slice(0, -2) : t.length > 3 && /[^s]s$/.test(t) ? t.slice(0, -1) : t).join(' ') + ' ';
     const score = Object.fromEntries(KINDS.map(k => [k, 0]));
     for (const k of KINDS) for (const [w, v] of W.kinds[k] || []) if (padded.includes(' ' + w + ' ') || single.includes(' ' + w + ' ')) score[k] += v;
+    // items: "where is TM78", "where to get the move Bulldoze" (a TM in this game); else the kind's words count for nothing
+    if (!score.itemwhere) n.items = n.items.filter(x => !(W.itemPlain || []).includes(x));
+    if (!n.items.length && n.move >= 0 && n.mon == null && score.itemwhere) {
+      const tm = (data.itemNames || []).find(x => x.length > 4 && x[4] === n.move);
+      if (tm) { n.items = [tm[0]]; score.itemwhere += 6; }
+    }
+    if (n.items.length) { score.itemwhere += 3; score.catch -= 3; if (score.item > 0) score.item += 3; }
+    else score.itemwhere = 0;
     const team = ctx.team || [];
     const fitWords = score.team_fit;                          // swap / replace / add / fit … in the words themselves
     const stranger = n.mons.find(id => !team.includes(id));
