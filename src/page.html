@@ -665,6 +665,7 @@ function route() {
   ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   document.body.classList.toggle('asking', view === 'ask');
   if (view === 'ask' && typeof loadWhere === 'function') loadWhere();   // the other games' table, ready before the first question
+  if (view === 'ask' && typeof loadItems === 'function') loadItems();   // this game's item places, likewise
   $('open-more').setAttribute('aria-pressed', view === 'more');
   document.body.classList.toggle('dock', view === 'dock');
   document.body.classList.toggle('picking', view === 'games');

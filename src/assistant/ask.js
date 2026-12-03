@@ -11,7 +11,7 @@ const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss(), levels: ask.
 const lastOf = () => ask.lasts[DATA.key] || null;
 
 /* the kinds of question the app answers itself (understand.js picks one), with their labels on the card */
-const KINDS_ASKED = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer'];
+const KINDS_ASKED = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer', 'itemwhere'];
 const KIND_LABEL = new Proxy({}, { get: (_, k) => typeof k === 'string' && KINDS_ASKED.includes(k) ? t('kind.' + k) : undefined, has: (_, k) => KINDS_ASKED.includes(k),
   ownKeys: () => KINDS_ASKED, getOwnPropertyDescriptor: (_, k) => KINDS_ASKED.includes(k) ? { enumerable: true, configurable: true } : undefined });
 const NEEDS_MON = new Set(['worth', 'move', 'moveset', 'item', 'evolve', 'info']);
@@ -28,6 +28,17 @@ function loadWhere() {
   if (typeof WHERE_FILE === 'undefined' || !WHERE_FILE) return Promise.resolve(null);
   return WHERE_LOAD = WHERE_LOAD || fetch(WHERE_FILE).then(r => r.ok ? r.json() : null).then(j => (WHERE = j))
     .catch(() => null).finally(() => { if (!WHERE) WHERE_LOAD = null; });
+}
+/* where to get the important items, one file per game: built in for the claude.ai copy's game, else fetched once and kept */
+let ITEMS_FOR = {}, ITEMS_LOAD = {};
+function loadItems() {
+  const key = DATA.key;
+  if (ITEMS_FOR[key]) return Promise.resolve(ITEMS_FOR[key]);
+  if (typeof ITEMS_INLINE !== 'undefined' && ITEMS_INLINE && ITEMS_INLINE.key === key) return Promise.resolve(ITEMS_FOR[key] = ITEMS_INLINE);
+  const g = typeof gameOf === 'function' && gameOf(key);
+  if (!g || !g.items) return Promise.resolve(null);
+  return ITEMS_LOAD[key] = ITEMS_LOAD[key] || fetch('data/' + g.items).then(r => r.ok ? r.json() : null).then(j => (ITEMS_FOR[key] = j))
+    .catch(() => null).finally(() => { if (!ITEMS_FOR[key]) delete ITEMS_LOAD[key]; });
 }
 
 function answerHtml(e, k) {
@@ -78,6 +89,7 @@ function understoodText(kind, p, mon) {
   if (kind === 'catch' && p.place >= 0 && p.mon == null) parts.push(LOCS[p.place]);
   if (kind === 'matchup' && m == null && p.type >= 0) parts.push(typeName(T[p.type]));
   if (['move', 'info'].includes(kind) && p.move >= 0) parts.push(moveName(p.move));
+  if (kind === 'itemwhere' && p.items && p.items.length) parts.push(ItemWhere.label(DATA, p.items[0]) + (p.items.length > 1 ? '…' : ''));
   return [KIND_LABEL[kind], ...parts].join(' · ');
 }
 function pickHtml(e, k) {
@@ -256,6 +268,9 @@ function askAnswer(kind, p) {
     case 'transfer':
       if (p.dest || !WHERE) return transferEntry(p, null);
       return known ? out(Transfer.answer(WHERE, DATA, mon, { from: p.from })) : { kind: 'which', for: kind, parse: p };
+    case 'itemwhere':
+      if (!p.items || !p.items.length) return { kind: 'info', text: t('ask.whichItem') };
+      return { kind: 'answer', akind: kind, parse: p, mon: null, answer: ItemWhere.answer(DATA, ITEMS_FOR[DATA.key] || null, p.items) };
   }
   return { kind: 'info', text: t('ask.can') };
 }
@@ -268,6 +283,11 @@ async function askText(text) {
   if (!WHERE && (p.kind === 'transfer' || p.kind === 'catch' || p.from || p.toGame)) {
     ask.busy = true;
     await Promise.race([loadWhere(), new Promise(r => setTimeout(r, 3000))]);
+    ask.busy = false;
+  }
+  if (!ITEMS_FOR[DATA.key] && ((p.items && p.items.length) || p.kind === 'itemwhere')) {
+    ask.busy = true;
+    await Promise.race([loadItems(), new Promise(r => setTimeout(r, 3000))]);
     ask.busy = false;
   }
   if (p.kind !== 'other' && p.sure) return askPush(askAnswer(p.kind, p));

@@ -571,6 +571,7 @@ const I18n = (() => {
     "kind.matchup": "Matchups",
     "kind.info": "Facts",
     "kind.transfer": "From another game",
+    "kind.itemwhere": "Where to get an item",
     "f.worth": "Is it worth training?",
     "f.fit": "Does it fit my team?",
     "f.where": "Where to catch it?",
@@ -579,7 +580,8 @@ const I18n = (() => {
     "f.evolve": "When does it evolve?",
     "f.hold": "What should it hold?",
     "f.ready": "Is my team ready?",
-    "ask.can": "I can answer questions about moves, items, your team, where to catch, bringing a Pokémon from another game, evolutions, matchups and bosses.",
+    "ask.can": "I can answer questions about moves, items, your team, where to catch, bringing a Pokémon from another game, where to get an item, evolutions, matchups and bosses.",
+    "ask.whichItem": "Which item? Type its name, for example TM28 or Moon Stone.",
     "ask.canMore": " For anything else, download the assistant in Options → Assistant.",
     "ask.fix": "Fix",
     "ask.newTag": " · new",
@@ -760,7 +762,7 @@ const I18n = (() => {
     "opt.about1": "Everything follows the rules of {game}: its {n} types{fairy}, base stats, {abil}move power and category, {machines}, evolution methods and where to catch each Pokémon.",
     "opt.noFairy": " (no Fairy yet)",
     "opt.abil": "abilities, ",
-    "opt.about2": "Game data comes from PokeAPI. Boss teams{white} come from Pokémon Database. Swarms and other special events may be missing, and moves use their current English names.",
+    "opt.about2": "Game data comes from PokeAPI. Boss teams{white} come from Pokémon Database. Item places come from Bulbapedia (CC BY-NC-SA). Swarms and other special events may be missing, and moves use their current English names.",
     "opt.white": " and the White Forest list",
     "opt.sprites": "Pokémon pictures are the sprites of this game's era, loaded from the PokeAPI sprite collection when you view them and kept on this device for offline use. They are © The Pokémon Company. When a picture cannot load, a simple drawn mascot is shown instead.",
     "opt.mascots": "The pixel pictures are original mascots drawn from each Pokémon's body shape, colour and type. They are not the game's sprites; use “Sprites ↗” on a Pokémon's page to see those.",
@@ -817,6 +819,7 @@ const I18n = (() => {
     "kind.matchup": "Khắc hệ",
     "kind.info": "Thông tin",
     "kind.transfer": "Chuyển từ game khác",
+    "kind.itemwhere": "Lấy item ở đâu",
     "f.worth": "Có đáng nuôi không?",
     "f.fit": "Có hợp đội không?",
     "f.where": "Bắt ở đâu?",
@@ -825,7 +828,8 @@ const I18n = (() => {
     "f.evolve": "Khi nào tiến hoá?",
     "f.hold": "Nên cầm item gì?",
     "f.ready": "Đội đã sẵn sàng chưa?",
-    "ask.can": "Mình trả lời được câu hỏi về chiêu, item, đội hình, nơi bắt, chuyển Pokémon từ game khác, tiến hoá, khắc hệ và boss.",
+    "ask.can": "Mình trả lời được câu hỏi về chiêu, item, đội hình, nơi bắt, chuyển Pokémon từ game khác, lấy item ở đâu, tiến hoá, khắc hệ và boss.",
+    "ask.whichItem": "Item nào? Gõ tên item, ví dụ TM28 hay Moon Stone.",
     "ask.canMore": " Câu khác thì tải trợ lý ở Tùy chọn → Trợ lý.",
     "ask.fix": "Sửa",
     "ask.newTag": " · mới",
@@ -1006,7 +1010,7 @@ const I18n = (() => {
     "opt.about1": "Mọi thứ theo luật của {game}: {n} hệ{fairy}, chỉ số gốc, {abil}sức mạnh và loại chiêu, {machines}, cách tiến hoá và nơi bắt từng Pokémon.",
     "opt.noFairy": " (chưa có hệ Tiên)",
     "opt.abil": "đặc tính, ",
-    "opt.about2": "Dữ liệu game lấy từ PokeAPI. Đội hình boss{white} lấy từ Pokémon Database. Có thể thiếu bầy (swarm) và sự kiện đặc biệt; tên chiêu là tên tiếng Anh hiện nay.",
+    "opt.about2": "Dữ liệu game lấy từ PokeAPI. Đội hình boss{white} lấy từ Pokémon Database. Vị trí item lấy từ Bulbapedia (CC BY-NC-SA). Có thể thiếu bầy (swarm) và sự kiện đặc biệt; tên chiêu là tên tiếng Anh hiện nay.",
     "opt.white": " và danh sách White Forest",
     "opt.sprites": "Hình Pokémon là sprite đúng đời game, tải từ bộ sprite của PokeAPI khi bạn xem và giữ trên máy để dùng offline. Bản quyền © The Pokémon Company. Khi không tải được hình, app hiện một linh vật vẽ đơn giản.",
     "opt.mascots": "Hình pixel là linh vật vẽ riêng theo dáng, màu và hệ của từng Pokémon, không phải sprite của game; bấm “Sprites ↗” ở trang Pokémon để xem sprite.",
@@ -3677,7 +3681,7 @@ const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss(), levels: ask.
 const lastOf = () => ask.lasts[DATA.key] || null;
 
 /* the kinds of question the app answers itself (understand.js picks one), with their labels on the card */
-const KINDS_ASKED = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer'];
+const KINDS_ASKED = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer', 'itemwhere'];
 const KIND_LABEL = new Proxy({}, { get: (_, k) => typeof k === 'string' && KINDS_ASKED.includes(k) ? t('kind.' + k) : undefined, has: (_, k) => KINDS_ASKED.includes(k),
   ownKeys: () => KINDS_ASKED, getOwnPropertyDescriptor: (_, k) => KINDS_ASKED.includes(k) ? { enumerable: true, configurable: true } : undefined });
 const NEEDS_MON = new Set(['worth', 'move', 'moveset', 'item', 'evolve', 'info']);
@@ -3694,6 +3698,17 @@ function loadWhere() {
   if (typeof WHERE_FILE === 'undefined' || !WHERE_FILE) return Promise.resolve(null);
   return WHERE_LOAD = WHERE_LOAD || fetch(WHERE_FILE).then(r => r.ok ? r.json() : null).then(j => (WHERE = j))
     .catch(() => null).finally(() => { if (!WHERE) WHERE_LOAD = null; });
+}
+/* where to get the important items, one file per game: built in for the claude.ai copy's game, else fetched once and kept */
+let ITEMS_FOR = {}, ITEMS_LOAD = {};
+function loadItems() {
+  const key = DATA.key;
+  if (ITEMS_FOR[key]) return Promise.resolve(ITEMS_FOR[key]);
+  if (typeof ITEMS_INLINE !== 'undefined' && ITEMS_INLINE && ITEMS_INLINE.key === key) return Promise.resolve(ITEMS_FOR[key] = ITEMS_INLINE);
+  const g = typeof gameOf === 'function' && gameOf(key);
+  if (!g || !g.items) return Promise.resolve(null);
+  return ITEMS_LOAD[key] = ITEMS_LOAD[key] || fetch('data/' + g.items).then(r => r.ok ? r.json() : null).then(j => (ITEMS_FOR[key] = j))
+    .catch(() => null).finally(() => { if (!ITEMS_FOR[key]) delete ITEMS_LOAD[key]; });
 }
 
 function answerHtml(e, k) {
@@ -3744,6 +3759,7 @@ function understoodText(kind, p, mon) {
   if (kind === 'catch' && p.place >= 0 && p.mon == null) parts.push(LOCS[p.place]);
   if (kind === 'matchup' && m == null && p.type >= 0) parts.push(typeName(T[p.type]));
   if (['move', 'info'].includes(kind) && p.move >= 0) parts.push(moveName(p.move));
+  if (kind === 'itemwhere' && p.items && p.items.length) parts.push(ItemWhere.label(DATA, p.items[0]) + (p.items.length > 1 ? '…' : ''));
   return [KIND_LABEL[kind], ...parts].join(' · ');
 }
 function pickHtml(e, k) {
@@ -3922,6 +3938,9 @@ function askAnswer(kind, p) {
     case 'transfer':
       if (p.dest || !WHERE) return transferEntry(p, null);
       return known ? out(Transfer.answer(WHERE, DATA, mon, { from: p.from })) : { kind: 'which', for: kind, parse: p };
+    case 'itemwhere':
+      if (!p.items || !p.items.length) return { kind: 'info', text: t('ask.whichItem') };
+      return { kind: 'answer', akind: kind, parse: p, mon: null, answer: ItemWhere.answer(DATA, ITEMS_FOR[DATA.key] || null, p.items) };
   }
   return { kind: 'info', text: t('ask.can') };
 }
@@ -3934,6 +3953,11 @@ async function askText(text) {
   if (!WHERE && (p.kind === 'transfer' || p.kind === 'catch' || p.from || p.toGame)) {
     ask.busy = true;
     await Promise.race([loadWhere(), new Promise(r => setTimeout(r, 3000))]);
+    ask.busy = false;
+  }
+  if (!ITEMS_FOR[DATA.key] && ((p.items && p.items.length) || p.kind === 'itemwhere')) {
+    ask.busy = true;
+    await Promise.race([loadItems(), new Promise(r => setTimeout(r, 3000))]);
     ask.busy = false;
   }
   if (p.kind !== 'other' && p.sure) return askPush(askAnswer(p.kind, p));
@@ -4064,6 +4088,7 @@ function route() {
   ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   document.body.classList.toggle('asking', view === 'ask');
   if (view === 'ask' && typeof loadWhere === 'function') loadWhere();   // the other games' table, ready before the first question
+  if (view === 'ask' && typeof loadItems === 'function') loadItems();   // this game's item places, likewise
   $('open-more').setAttribute('aria-pressed', view === 'more');
   document.body.classList.toggle('dock', view === 'dock');
   document.body.classList.toggle('picking', view === 'games');

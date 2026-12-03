@@ -1249,6 +1249,40 @@ test('Ask: a slow table never holds up other questions; a transfer question wait
   await ctx.close();
 });
 
+test('Ask item: TM của Bulldoze ở đâu answers the Clay prize in Vietnamese', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'TM của Bulldoze ở đâu');
+  assert.match(await lastCard(page).locator('.ask-decision').textContent(), /^TM78 \(Bulldoze\) trong White: phần thưởng khi thắng Clay/);
+  assert.match(await understood(page), /^Lấy item ở đâu · TM78 \(Bulldoze\)/);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('Ask item: a held-item question still gets the held-item answer', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'Leftovers cầm cho ai');   // no Pokémon named: the held-item answer asks which one, as before
+  assert.doesNotMatch(await lastCard(page).textContent(), /Lấy item ở đâu|trong White:/);
+  await typed(page, 'Excadrill nên cầm gì');
+  assert.match(await understood(page), /^Item/);
+  await ctx.close();
+});
+test('Ask item: item places that cannot be loaded give a plain sentence, without waiting long', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await page.evaluate(() => { ITEMS_FOR = {}; ITEMS_LOAD = {}; window.fetch = () => new Promise(() => {}); });
+  const t0 = Date.now();
+  await typed(page, 'lấy xe đạp ở đâu');
+  assert.ok(Date.now() - t0 < 6000);
+  assert.match(await lastCard(page).textContent(), /Chưa tải được vị trí item/);
+  await ctx.close();
+});
+test('items in English: where do I get the bicycle; Options credits Bulbapedia', async browser => {
+  const { ctx, page } = await askOpen(browser);
+  await typed(page, 'where do I get the bicycle');
+  assert.match(await lastCard(page).locator('.ask-decision').textContent(), /^Bicycle in White: Nimbasa City, a gift/);
+  await page.click('#open-more'); await page.waitForSelector('#view-more h2');
+  assert.match(await page.locator('#view-more').textContent(), /Bulbapedia \(CC BY-NC-SA\)/);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));
