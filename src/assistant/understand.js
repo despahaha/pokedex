@@ -115,6 +115,14 @@ const Understand = (() => {
     return { names, words, tmMove };
   }
 
+  /* an item read with a typo must be one word for one word, each at most one letter off ("choise scarf", "leftover"):
+     ordinary words joined up are not an item ("hardest one" is not Hard Stone, "everyone" is not Everstone) */
+  function itemLike(tokens, h, name) {
+    if (!h.dist) return true;
+    const want = fold(name).split(' '), got = tokens.slice(h.from, h.to);
+    return got.length === want.length && got.every((t, j) => editDist(t, want[j]) <= Math.min(1, slack(want[j].length)));
+  }
+
   function names(data, text, { lastMon = null, team = [] } = {}) {
     let folded = fold(text);
     folded = folded.replace(/\bduong (\d+)\b/g, 'route $1');            // "đường 6" = Route 6
@@ -130,7 +138,7 @@ const Understand = (() => {
       ...find(tokens, data.types, 'type').filter(h => h.dist === 0),
       // items: their names, and other names for them ("đá lửa", "xe đạp", "rod"); a longer item name wins over a move,
       // type or Pokémon inside it ("Thunder Stone", "Fire Stone")
-      ...find(tokens, itemList, 'item'), ...find(tokens, aliasKeys, 'ialias'),
+      ...find(tokens, itemList, 'item').filter(h => itemLike(tokens, h, itemList[h.idx])), ...find(tokens, aliasKeys, 'ialias'),
     ]);
     const of = tag => hits.filter(h => h.tag === tag);
     const items = itemsNamed(data, tokens, folded, hits, itemList, aliasKeys);
@@ -199,8 +207,16 @@ const Understand = (() => {
       const tm = (data.itemNames || []).find(x => x.length > 4 && x[4] === n.move);
       if (tm) { n.items = [tm[0]]; score.itemwhere += 6; }
     }
-    if (n.items.length) { score.itemwhere += 3; score.catch -= 3; if (score.item > 0) score.item += 3; }
+    // an item with a where word, or alone, is where to get it; beside a Pokémon or another kind's words it is not
+    // ("should Excadrill learn TM26", "Onix Metal Coat")
+    const alone = n.mon == null && KINDS.every(k => k === 'itemwhere' || score[k] <= 0);
+    if (n.items.length && (score.itemwhere > 0 || alone)) { score.itemwhere += 3; score.catch -= 3; if (score.item > 0) score.item += 3; }
     else score.itemwhere = 0;
+    // a TM or HM named stands for its move too ("should Excadrill learn TM26")
+    if (n.move < 0) {
+      const tm = n.items.map(x => (data.itemNames || []).find(e => e[0] === x && e.length > 4)).find(Boolean);
+      if (tm) n.move = tm[4];
+    }
     const team = ctx.team || [];
     const fitWords = score.team_fit;                          // swap / replace / add / fit … in the words themselves
     const stranger = n.mons.find(id => !team.includes(id));

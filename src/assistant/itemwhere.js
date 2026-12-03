@@ -13,13 +13,23 @@ const ItemWhere = (() => {
     return e && e.length > 4 ? `${name} (${data.moves[e[4]][0]})` : name;
   }
   const money = p => '₽' + p.toLocaleString('en-US');
-  /* "Gym 5 · Driftveil City" for a boss of this game */
-  const bossAt = (data, who) => { const b = (data.bosses || []).find(x => x[1] === who); return b && b[2] ? b[2] : ''; };
+  /* "Gym 5 · Driftveil City" for a boss of this game; "Cilan, Chili or Cress" and "Tate and Liza" find theirs too */
+  const bossAt = (data, who) => {
+    const names = [who, who.replace(/ and /g, ' & '), ...who.split(/, | or | and /)];
+    const b = names.map(n => (data.bosses || []).find(x => x[1] === n)).find(Boolean);
+    return b && b[2] ? b[2] : '';
+  };
 
   /* one place in a few words: "Nimbasa City, a gift"; "prize for beating Clay (Gym 5 · Driftveil City)" */
+  /* a stored list ("A, B and C") said in the answer's language; the names stay English */
+  const listOf = (names, word) => names.length > 1 ? names.slice(0, -1).join(', ') + S(word) + names[names.length - 1] : names[0];
   function short(data, [place, how, , price]) {
-    if (how === 'prize') { const at = bossAt(data, place); return S('iw.prize', { who: place }) + (at ? ` (${at})` : ''); }
-    if (how === 'held') return S('iw.held', { who: place });
+    if (how === 'prize') { const at = bossAt(data, place); return S('iw.prize', { who: listOf(place.replace(/ and /g, ' & ').split(/, | or /), 'iw.or') }) + (at ? ` (${at})` : ''); }
+    if (how === 'held') {
+      const names = place.split(/, | and /);
+      if (names.every(n => n.startsWith('wild '))) return S('iw.heldWild', { who: listOf(names.map(n => S('iw.wildName', { x: n.slice(5) })), 'iw.and') });
+      return S('iw.held', { who: listOf(names, 'iw.and') });
+    }
     if (how === 'gift') return place + ', ' + S('iw.gift');
     if (how === 'buy') return place + ', ' + (price ? S('iw.buy', { price: money(price) }) : S('iw.buyAt'));
     return place;
@@ -45,6 +55,7 @@ const ItemWhere = (() => {
     const x = label(data, name), at = places(name);
     if (!at.length) {
       if (e && e[2] > data.gen) return card(S('iw.later', { x, game, g: e[2] }));
+      if (e && e[1] === 'held' && !(data.items || []).length) return card(S('iw.noHeld', { game }));   // Let's Go
       return card(S('iw.none', { x, game }), [S('iw.noneWhy')]);
     }
     const decision = S('iw.at', { x, game, places: at.slice(0, SHOWN).map(p => short(data, p)).join('; ') });

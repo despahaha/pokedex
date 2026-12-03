@@ -71,6 +71,27 @@ class Reader(unittest.TestCase):
         self.assertTrue(all(p[0] != "Pickup" or p[1] == "other" for g in moon.values() for p in g))
         self.assertEqual(parse_page(fixture("Choice_Scarf"))["x"], [["Battle Maison", "buy", "48 BP", 0, 1]])
 
+    def test_one_game_notes_inside_lists(self):
+        page = lambda rows: "==In the core series games==\n{{ItemAvailability/head|items}}\n" + "".join("|-\n| %s\n| %s\n| \n" % r for r in rows) + "|}\n"
+        held = parse_page(page([("{{gameabbrev7|SMUSUM}}", "Held by {{wild|Grimer}} and {{wild|Garbodor}}{{sup/7|SM}} (5% chance each)")]))
+        self.assertEqual(held["ultra-sun"], [["wild Grimer", "held", "5% chance each", 0, 0]])
+        self.assertEqual(held["sun"], [["wild Grimer and wild Garbodor", "held", "5% chance each", 0, 0]])
+        belt = parse_page(page([("{{gameabbrev5|BW}}", "Held by {{wild|Sawk}}{{sup/5|B}} and {{wild|Throh}}{{sup/5|W}} (1% chance each)")]))
+        self.assertEqual([belt["black"][0][0], belt["white"][0][0]], ["wild Sawk", "wild Throh"])
+        routes = parse_page(page([("{{gameabbrev4|DPPt}}", "[[Route]]s {{rtn|212|Sinnoh}}{{sup/4|Pt}} and {{rtn|225|Sinnoh}}")]))
+        self.assertEqual([routes["diamond"][0][0], routes["platinum"][0][0]], ["Route 225", "Routes 212 and 225"])
+        elec = parse_page(page([("{{gameabbrev4|DPPt}}", "Held by {{wild|Elekid}} (50%{{sup/4|D}}/5%{{sup/4|P}} chance) and {{wild|Electabuzz}}{{sup/4|Pt}} (5% chance)")]))
+        self.assertTrue(elec["platinum"][0][0].startswith("wild Elekid"), elec["platinum"])
+        tm = lambda rows: "==In the core series games==\n" + "".join("{{TMtable/row|%s|%s|N/A|N/A}}\n" % r for r in rows)
+        tm83 = parse_page(tm([("{{gameabbrev5|BW}}", "Prize for defeating [[Cilan]], [[Chili]], or [[Cress]]")]))
+        self.assertEqual(tm83["white"], [["Cilan, Chili or Cress", "prize", "", 0, 0]])
+        tm03 = parse_page(tm([("{{gameabbrev3|RSE}}", "Prize for defeating [[Wallace]]{{sup/3|RS}}/[[Juan]]{{sup/3|E}}")]))
+        self.assertEqual([tm03["ruby"], tm03["emerald"]], [[["Wallace", "prize", "", 0, 0]], [["Juan", "prize", "", 0, 0]]])
+        tm82 = parse_page(tm([("{{gameabbrev5|BW}}", "Prize for defeating [[Drayden]]{{sup/5|Bl}} or [[Iris]]{{sup/5|W}}")]))
+        self.assertEqual([tm82["black"][0][0], tm82["white"][0][0]], ["Drayden", "Iris"])
+        tm30 = parse_page(tm([("{{gameabbrev4|HGSS}}", "Prize for defeating [[Morty]], {{gdis|Battle Frontier|IV}}")]))
+        self.assertEqual([p[:2] for p in tm30["heartgold"]], [["Morty", "prize"], ["Battle Frontier", "found"]])
+
     def test_no_markup_left(self):
         for name in FIXTURES:
             for places in parse_page(fixture(name)).values():

@@ -130,12 +130,58 @@ def split_places(cell):
         seg = seg.strip()
         if not seg: continue
         # "Held by wild A, wild B, and wild C (5% chance each)" is one way, not three places
-        if re.match(r"(?:'')?Held by", seg): out.append(seg); continue
+        # a held list is one way; a prize line is a list of people only with "or" or a slash ("A, B, or C", "A/B"),
+        # else its commas part places ("Prize for defeating Morty, Battle Frontier")
+        if LIST_HEAD.match(seg) and not seg.startswith('[[Route]]') and (
+                'defeating' not in seg or len(split_top(seg, ',')) == 1 or re.search(r'\sor\s', seg)):
+            out.append(seg); continue
         out += [p.strip() for p in split_top(seg, ',/') if p.strip()]
     return out
 
 
 SUP = re.compile(r'\{\{sup/(\d)\|([^}|]+)\}\}')
+# a list of names after one head ("Held by A, B and C", "Prize for defeating A or B", "Routes A and B"): one-game notes belong to one name
+LIST_HEAD = re.compile(r"((?:'')?(?:Held by|(?:Prize|Reward) for defeating)\s+|\[\[Route\]\]s\s+)(.*)$", re.S)
+
+
+def split_names(body):
+    """The names of a list: at commas, slashes, "and" and "or" outside brackets and tags."""
+    marked, depth, i = '', 0, 0
+    while i < len(body):
+        two = body[i:i + 2]
+        if two in ('{{', '[['): depth += 1; marked += two; i += 2; continue
+        if two in ('}}', ']]'): depth -= 1; marked += two; i += 2; continue
+        c = body[i]
+        if c == '<':
+            j = body.find('>', i)
+            if j > i: marked += body[i:j + 1]; i = j + 1; continue
+        if c == '(': depth += 1
+        elif c == ')': depth -= 1
+        w = re.match(r'\s+(?:and|or)\s+', body[i:]) if depth <= 0 else None
+        if w: marked += '\x00'; i += w.end(); continue
+        marked += '\x00' if c in ',/' and depth <= 0 else c
+        i += 1
+    return [n.strip() for n in marked.split('\x00') if n.strip()]
+
+
+def list_per_game(part, games, gen):
+    """Game → the list rebuilt with the names that game has, or None when the part is no list."""
+    m = LIST_HEAD.match(part.strip())
+    if not m: return None
+    head, body = m.group(1), m.group(2)
+    note = ''
+    n = re.search(r'\s*(\([^()]*\beach\b[^()]*\))\s*$', body)   # "(5% chance each)" is for every name
+    if n: note, body = ' ' + n.group(1), body[:n.start()]
+    names = split_names(body)
+    if len(names) < 2: return None
+    joiner = ' or ' if 'defeating' in head else ' and '
+    out = {}
+    for g in games:
+        mine = [x for x in names if (lambda o: o is None or g in o)(only_games(re.sub(r'\([^()]*\)', '', x), gen))]
+        if not mine: continue
+        h = '[[Route]] ' if head.startswith('[[Route]]') and len(mine) == 1 else head
+        out[g] = h + (mine[0] if len(mine) == 1 else ', '.join(mine[:-1]) + joiner + mine[-1]) + note
+    return out
 
 
 def only_games(part, gen):
@@ -270,6 +316,15 @@ def parse_page(wikitext):
         for col, cell in enumerate(place_cols):
             parts = split_places(cell)
             for part in parts:
+                per_game = list_per_game(part, games, gen)
+                if per_game is not None:
+                    for g, text in per_game.items():
+                        entry = classify(clean(text) or '', kind, col, buy, single=len(parts) == 1)
+                        if not entry[0]: continue
+                        if dlc: entry[2] = (entry[2] + '; ' if entry[2] else '') + dlc
+                        places = out.setdefault(g, [])
+                        if not any(p[0] == entry[0] and p[1] == entry[1] for p in places): places.append(entry)
+                    continue
                 only = only_games(part, gen)
                 text = clean(part)
                 if not text: continue

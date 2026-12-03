@@ -1085,7 +1085,7 @@ else {
 const t = I18n.t;
 
 /* Every supported game, oldest first, and (claude.ai copy only) one game's data built into the page. */
-const GAMES = [{"k":"red","n":"Red","gen":1,"genName":"Generation I","region":"Kanto","file":"red-118a58abfa.json","bg":"#d8312a","fg":"#ffffff","ol":"#5a0a06","count":151,"items":"items-red-a3e26011e5.json"},{"k":"blue","n":"Blue","gen":1,"genName":"Generation I","region":"Kanto","file":"blue-1e8a13c503.json","bg":"#2f5fc4","fg":"#ffffff","ol":"#0b1f52","count":151,"items":"items-blue-73df9b18b5.json"},{"k":"yellow","n":"Yellow","gen":1,"genName":"Generation I","region":"Kanto","file":"yellow-e817d9c119.json","bg":"#f8d030","fg":"#1d1a10","ol":"#ffffff","count":151,"items":"items-yellow-0081c2546c.json"},{"k":"gold","n":"Gold","gen":2,"genName":"Generation II","region":"Johto","file":"gold-08b5a58585.json","bg":"#c99a2e","fg":"#fff6d6","ol":"#4a3300","count":251,"items":"items-gold-089a31f9c7.json"},{"k":"silver","n":"Silver","gen":2,"genName":"Generation II","region":"Johto","file":"silver-ad60e75ed1.json","bg":"#c5cbd6","fg":"#1c2230","ol":"#ffffff","count":251,"items":"items-silver-febbce4dc9.json"},{"k":"crystal","n":"Crystal","gen":2,"genName":"Generation II","region":"Johto","file":"crystal-ca3b716951.json","bg":"#6fcbe0","fg":"#0d2a3a","ol":"#ffffff","count":251,"items":"items-crystal-c3ee1b9805.json"},{"k":"ruby","n":"Ruby","gen":3,"genName":"Generation III","region":"Hoenn","file":"ruby-1075698b2a.json","bg":"#b5122e","fg":"#ffffff","ol":"#3f0410","count":386,"items":"items-ruby-5bb9bbdf3b.json"},{"k":"sapphire","n":"Sapphire","gen":3,"genName":"Generation III","region":"Hoenn","file":"sapphire-0f244db01f.json","bg":"#1f4fb3","fg":"#ffffff","ol":"#081a45","count":386,"items":"items-sapphire-360e9b62d6.json"},{"k":"emerald","n":"Emerald","gen":3,"genName":"Generation III","region":"Hoenn","file":"emerald-341ea66bd7.json","bg":"#13a05a","fg":"#ffffff","ol":"#043a1e","count":386,"items":"items-emerald-132b5ded1a.json"},{"k":"firered","n":"FireRed","gen":3,"genName":"Generation III","region":"Kanto","file":"firered-02c71a444e.json","bg":"#f06a1f","fg":"#fff3c4","ol":"#6e1b00","count":386,"items":"items-firered-e529a87cb8.json"},{"k":"leafgreen","n":"LeafGreen","gen":3,"genName":"Generation III","region":"Kanto","file":"leafgreen-6a86e42709.json","bg":"#5bb83a","fg":"#ffffff","ol":"#1d4a0c","count":386,"items":"items-leafgreen-c201cb87af.json"},{"k":"diamond","n":"Diamond","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"diamond-6d700dfee4.json","bg":"#a9cdea","fg":"#10294a","ol":"#ffffff","count":493,"items":"items-diamond-282dad9550.json"},{"k":"pearl","n":"Pearl","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"pearl-0ac951fa95.json","bg":"#efc0d2","fg":"#4a1530","ol":"#ffffff","count":493,"items":"items-pearl-36858cee75.json"},{"k":"platinum","n":"Platinum","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"platinum-7ab5d2cf98.json","bg":"#8d93a3","fg":"#ffffff","ol":"#262a35","count":493,"items":"items-platinum-a62e304c2a.json"},{"k":"heartgold","n":"HeartGold","gen":4,"genName":"Generation IV","region":"Johto","file":"heartgold-e6123b3e6f.json","bg":"#d7a21e","fg":"#fff6d6","ol":"#4a3300","count":493,"items":"items-heartgold-7c49b692b6.json"},{"k":"soulsilver","n":"SoulSilver","gen":4,"genName":"Generation IV","region":"Johto","file":"soulsilver-3c354c1e62.json","bg":"#b9c3d0","fg":"#18202e","ol":"#ffffff","count":493,"items":"items-soulsilver-d4a8822a17.json"},{"k":"black","n":"Black","gen":5,"genName":"Generation V","region":"Unova","file":"black-706459e3d1.json","bg":"#16181d","fg":"#ffffff","ol":"#000000","count":649,"items":"items-black-02ea74cfae.json"},{"k":"white","n":"White","gen":5,"genName":"Generation V","region":"Unova","file":"white-0b65d3faaf.json","bg":"#f4f5f7","fg":"#111318","ol":"#ffffff","count":649,"items":"items-white-4c73057a73.json"},{"k":"black-2","n":"Black 2","gen":5,"genName":"Generation V","region":"Unova","file":"black-2-5a9809e1de.json","bg":"#1b1e26","fg":"#7fc4ff","ol":"#000000","count":649,"items":"items-black-2-6ca9d98078.json"},{"k":"white-2","n":"White 2","gen":5,"genName":"Generation V","region":"Unova","file":"white-2-294662c1cc.json","bg":"#f2f2f4","fg":"#e0452b","ol":"#ffffff","count":649,"items":"items-white-2-45ed6df8f3.json"},{"k":"x","n":"X","gen":6,"genName":"Generation VI","region":"Kalos","file":"x-e212a5b8d8.json","bg":"#1867b5","fg":"#ffffff","ol":"#062446","count":721,"items":"items-x-9c014dd0bf.json"},{"k":"y","n":"Y","gen":6,"genName":"Generation VI","region":"Kalos","file":"y-0350794e78.json","bg":"#c81e34","fg":"#ffffff","ol":"#470610","count":721,"items":"items-y-7ff0e12a8f.json"},{"k":"omega-ruby","n":"Omega Ruby","gen":6,"genName":"Generation VI","region":"Hoenn","file":"omega-ruby-95be42e36f.json","bg":"#a40f27","fg":"#ffd9a0","ol":"#3a020c","count":721,"items":"items-omega-ruby-448c4baad3.json"},{"k":"alpha-sapphire","n":"Alpha Sapphire","gen":6,"genName":"Generation VI","region":"Hoenn","file":"alpha-sapphire-1cfdacc884.json","bg":"#1844a6","fg":"#bfe4ff","ol":"#061642","count":721,"items":"items-alpha-sapphire-9403176aef.json"},{"k":"sun","n":"Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"sun-4f488e454e.json","bg":"#f39a1c","fg":"#ffffff","ol":"#6b3500","count":802,"items":"items-sun-7da42db1f9.json"},{"k":"moon","n":"Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"moon-f1723991c9.json","bg":"#5b48b5","fg":"#ffffff","ol":"#1d1450","count":802,"items":"items-moon-fc5605aaa6.json"},{"k":"ultra-sun","n":"Ultra Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-sun-5fc50bfc4d.json","bg":"#f2612a","fg":"#ffffff","ol":"#5e1800","count":807,"items":"items-ultra-sun-08c8dd07b2.json"},{"k":"ultra-moon","n":"Ultra Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-moon-192b9c2dab.json","bg":"#3346b6","fg":"#ffffff","ol":"#0c1550","count":807,"items":"items-ultra-moon-f0c94cfaec.json"},{"k":"lets-go-pikachu","n":"Let’s Go, Pikachu!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-pikachu-a1fef95415.json","bg":"#f7d334","fg":"#2a1d05","ol":"#ffffff","count":153,"items":"items-lets-go-pikachu-41c731cdc6.json"},{"k":"lets-go-eevee","n":"Let’s Go, Eevee!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-eevee-776233495e.json","bg":"#b57a3e","fg":"#fff4e0","ol":"#3d2208","count":153,"items":"items-lets-go-eevee-01989f509d.json"},{"k":"sword","n":"Sword","gen":8,"genName":"Generation VIII","region":"Galar","file":"sword-f42cb042d5.json","bg":"#2a79d6","fg":"#ffffff","ol":"#08254d","count":664,"items":"items-sword-5f7a7e8bb3.json"},{"k":"shield","n":"Shield","gen":8,"genName":"Generation VIII","region":"Galar","file":"shield-1f52dc2046.json","bg":"#c4174a","fg":"#ffffff","ol":"#460518","count":664,"items":"items-shield-6511f6a626.json"}];
+const GAMES = [{"k":"red","n":"Red","gen":1,"genName":"Generation I","region":"Kanto","file":"red-118a58abfa.json","bg":"#d8312a","fg":"#ffffff","ol":"#5a0a06","count":151,"items":"items-red-a3e26011e5.json"},{"k":"blue","n":"Blue","gen":1,"genName":"Generation I","region":"Kanto","file":"blue-1e8a13c503.json","bg":"#2f5fc4","fg":"#ffffff","ol":"#0b1f52","count":151,"items":"items-blue-73df9b18b5.json"},{"k":"yellow","n":"Yellow","gen":1,"genName":"Generation I","region":"Kanto","file":"yellow-e817d9c119.json","bg":"#f8d030","fg":"#1d1a10","ol":"#ffffff","count":151,"items":"items-yellow-0081c2546c.json"},{"k":"gold","n":"Gold","gen":2,"genName":"Generation II","region":"Johto","file":"gold-08b5a58585.json","bg":"#c99a2e","fg":"#fff6d6","ol":"#4a3300","count":251,"items":"items-gold-49339a192f.json"},{"k":"silver","n":"Silver","gen":2,"genName":"Generation II","region":"Johto","file":"silver-ad60e75ed1.json","bg":"#c5cbd6","fg":"#1c2230","ol":"#ffffff","count":251,"items":"items-silver-4b3aed1e6b.json"},{"k":"crystal","n":"Crystal","gen":2,"genName":"Generation II","region":"Johto","file":"crystal-ca3b716951.json","bg":"#6fcbe0","fg":"#0d2a3a","ol":"#ffffff","count":251,"items":"items-crystal-8a40fd2f83.json"},{"k":"ruby","n":"Ruby","gen":3,"genName":"Generation III","region":"Hoenn","file":"ruby-1075698b2a.json","bg":"#b5122e","fg":"#ffffff","ol":"#3f0410","count":386,"items":"items-ruby-74b532429b.json"},{"k":"sapphire","n":"Sapphire","gen":3,"genName":"Generation III","region":"Hoenn","file":"sapphire-0f244db01f.json","bg":"#1f4fb3","fg":"#ffffff","ol":"#081a45","count":386,"items":"items-sapphire-9393b60e51.json"},{"k":"emerald","n":"Emerald","gen":3,"genName":"Generation III","region":"Hoenn","file":"emerald-341ea66bd7.json","bg":"#13a05a","fg":"#ffffff","ol":"#043a1e","count":386,"items":"items-emerald-7eb6882919.json"},{"k":"firered","n":"FireRed","gen":3,"genName":"Generation III","region":"Kanto","file":"firered-02c71a444e.json","bg":"#f06a1f","fg":"#fff3c4","ol":"#6e1b00","count":386,"items":"items-firered-e529a87cb8.json"},{"k":"leafgreen","n":"LeafGreen","gen":3,"genName":"Generation III","region":"Kanto","file":"leafgreen-6a86e42709.json","bg":"#5bb83a","fg":"#ffffff","ol":"#1d4a0c","count":386,"items":"items-leafgreen-c201cb87af.json"},{"k":"diamond","n":"Diamond","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"diamond-ad5885b7d9.json","bg":"#a9cdea","fg":"#10294a","ol":"#ffffff","count":493,"items":"items-diamond-61f63b22ed.json"},{"k":"pearl","n":"Pearl","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"pearl-e32cabeed8.json","bg":"#efc0d2","fg":"#4a1530","ol":"#ffffff","count":493,"items":"items-pearl-d91e48bc4a.json"},{"k":"platinum","n":"Platinum","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"platinum-7ab5d2cf98.json","bg":"#8d93a3","fg":"#ffffff","ol":"#262a35","count":493,"items":"items-platinum-173a21a889.json"},{"k":"heartgold","n":"HeartGold","gen":4,"genName":"Generation IV","region":"Johto","file":"heartgold-e6123b3e6f.json","bg":"#d7a21e","fg":"#fff6d6","ol":"#4a3300","count":493,"items":"items-heartgold-70a84fab60.json"},{"k":"soulsilver","n":"SoulSilver","gen":4,"genName":"Generation IV","region":"Johto","file":"soulsilver-3c354c1e62.json","bg":"#b9c3d0","fg":"#18202e","ol":"#ffffff","count":493,"items":"items-soulsilver-2a083e4e8c.json"},{"k":"black","n":"Black","gen":5,"genName":"Generation V","region":"Unova","file":"black-ae36abdc79.json","bg":"#16181d","fg":"#ffffff","ol":"#000000","count":649,"items":"items-black-77ccc2670a.json"},{"k":"white","n":"White","gen":5,"genName":"Generation V","region":"Unova","file":"white-bf472d65f4.json","bg":"#f4f5f7","fg":"#111318","ol":"#ffffff","count":649,"items":"items-white-79d29dff3c.json"},{"k":"black-2","n":"Black 2","gen":5,"genName":"Generation V","region":"Unova","file":"black-2-5a9809e1de.json","bg":"#1b1e26","fg":"#7fc4ff","ol":"#000000","count":649,"items":"items-black-2-54b9997b05.json"},{"k":"white-2","n":"White 2","gen":5,"genName":"Generation V","region":"Unova","file":"white-2-b82952ef21.json","bg":"#f2f2f4","fg":"#e0452b","ol":"#ffffff","count":649,"items":"items-white-2-70dbf8ed84.json"},{"k":"x","n":"X","gen":6,"genName":"Generation VI","region":"Kalos","file":"x-e212a5b8d8.json","bg":"#1867b5","fg":"#ffffff","ol":"#062446","count":721,"items":"items-x-1e7a22481c.json"},{"k":"y","n":"Y","gen":6,"genName":"Generation VI","region":"Kalos","file":"y-0350794e78.json","bg":"#c81e34","fg":"#ffffff","ol":"#470610","count":721,"items":"items-y-2936921de4.json"},{"k":"omega-ruby","n":"Omega Ruby","gen":6,"genName":"Generation VI","region":"Hoenn","file":"omega-ruby-013c3ba8ee.json","bg":"#a40f27","fg":"#ffd9a0","ol":"#3a020c","count":721,"items":"items-omega-ruby-8c10ba36b8.json"},{"k":"alpha-sapphire","n":"Alpha Sapphire","gen":6,"genName":"Generation VI","region":"Hoenn","file":"alpha-sapphire-f7fcaa500b.json","bg":"#1844a6","fg":"#bfe4ff","ol":"#061642","count":721,"items":"items-alpha-sapphire-deeb1931a5.json"},{"k":"sun","n":"Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"sun-7ce2e4e620.json","bg":"#f39a1c","fg":"#ffffff","ol":"#6b3500","count":802,"items":"items-sun-363ab055d5.json"},{"k":"moon","n":"Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"moon-1e15b4ebd5.json","bg":"#5b48b5","fg":"#ffffff","ol":"#1d1450","count":802,"items":"items-moon-502881ccb9.json"},{"k":"ultra-sun","n":"Ultra Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-sun-035b456c33.json","bg":"#f2612a","fg":"#ffffff","ol":"#5e1800","count":807,"items":"items-ultra-sun-f94921d116.json"},{"k":"ultra-moon","n":"Ultra Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-moon-ef012efc2f.json","bg":"#3346b6","fg":"#ffffff","ol":"#0c1550","count":807,"items":"items-ultra-moon-d17b418ff8.json"},{"k":"lets-go-pikachu","n":"Let’s Go, Pikachu!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-pikachu-8d3a652099.json","bg":"#f7d334","fg":"#2a1d05","ol":"#ffffff","count":153,"items":"items-lets-go-pikachu-41c731cdc6.json"},{"k":"lets-go-eevee","n":"Let’s Go, Eevee!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-eevee-8f478f0ef4.json","bg":"#b57a3e","fg":"#fff4e0","ol":"#3d2208","count":153,"items":"items-lets-go-eevee-01989f509d.json"},{"k":"sword","n":"Sword","gen":8,"genName":"Generation VIII","region":"Galar","file":"sword-c407b1140d.json","bg":"#2a79d6","fg":"#ffffff","ol":"#08254d","count":664,"items":"items-sword-9d87c3af7d.json"},{"k":"shield","n":"Shield","gen":8,"genName":"Generation VIII","region":"Galar","file":"shield-efc6230107.json","bg":"#c4174a","fg":"#ffffff","ol":"#460518","count":664,"items":"items-shield-e77871839d.json"}];
 /* the cross-game table ("bring it from another game"): its file, or the table itself in the claude.ai copy */
 const WHERE_FILE = "data/where-a044a9958a.json", WHERE_INLINE = null;
 /* where to get the important items: the claude.ai copy has its one game's places here; the web app loads data/items-*.json */
@@ -1827,11 +1827,16 @@ const Say = (() => {
     "iw.buy": ["buy for {price}", "mua {price}"],
     "iw.buyAt": ["buy", "mua"],
     "iw.held": ["held by {who}", "{who} cầm sẵn"],
+    "iw.heldWild": ["held by {who}", "{who} hoang dã cầm sẵn"],
+    "iw.wildName": ["wild {x}", "{x}"],
+    "iw.and": [" and ", " và "],
+    "iw.or": [" or ", " hoặc "],
     "iw.more": ["+{n} more places", "+{n} chỗ khác"],
     "iw.later": ["There's no {x} in {game}: it came in Gen {g}.", "{game} chưa có {x}: item này có từ Gen {g}."],
     "iw.none": ["Bulbapedia lists no normal way to get {x} in {game}.", "Bulbapedia không ghi cách lấy {x} trong {game}."],
     "iw.noneWhy": ["It may not be in this game, or only came through events or other games.", "Có thể game này không có, hoặc chỉ có qua sự kiện hay game khác."],
     "iw.noTm": ["{game} has no {x}.", "{game} không có {x}."],
+    "iw.noHeld": ["{game} has no held items: Pokémon can't hold items there.", "{game} không có item cầm: Pokémon không cầm được item trong game này."],
     "iw.tr": ["TR places aren't covered yet.", "Chưa có vị trí TR."],
     "iw.missing": ["The item places aren't loaded yet. Open the app once online, then ask again.", "Chưa tải được vị trí item. Mở app khi có mạng một lần rồi hỏi lại."],
     "iw.several": ["In {game}: {list}", "Trong {game}: {list}"],
@@ -2956,13 +2961,23 @@ const ItemWhere = (() => {
     return e && e.length > 4 ? `${name} (${data.moves[e[4]][0]})` : name;
   }
   const money = p => '₽' + p.toLocaleString('en-US');
-  /* "Gym 5 · Driftveil City" for a boss of this game */
-  const bossAt = (data, who) => { const b = (data.bosses || []).find(x => x[1] === who); return b && b[2] ? b[2] : ''; };
+  /* "Gym 5 · Driftveil City" for a boss of this game; "Cilan, Chili or Cress" and "Tate and Liza" find theirs too */
+  const bossAt = (data, who) => {
+    const names = [who, who.replace(/ and /g, ' & '), ...who.split(/, | or | and /)];
+    const b = names.map(n => (data.bosses || []).find(x => x[1] === n)).find(Boolean);
+    return b && b[2] ? b[2] : '';
+  };
 
   /* one place in a few words: "Nimbasa City, a gift"; "prize for beating Clay (Gym 5 · Driftveil City)" */
+  /* a stored list ("A, B and C") said in the answer's language; the names stay English */
+  const listOf = (names, word) => names.length > 1 ? names.slice(0, -1).join(', ') + S(word) + names[names.length - 1] : names[0];
   function short(data, [place, how, , price]) {
-    if (how === 'prize') { const at = bossAt(data, place); return S('iw.prize', { who: place }) + (at ? ` (${at})` : ''); }
-    if (how === 'held') return S('iw.held', { who: place });
+    if (how === 'prize') { const at = bossAt(data, place); return S('iw.prize', { who: listOf(place.replace(/ and /g, ' & ').split(/, | or /), 'iw.or') }) + (at ? ` (${at})` : ''); }
+    if (how === 'held') {
+      const names = place.split(/, | and /);
+      if (names.every(n => n.startsWith('wild '))) return S('iw.heldWild', { who: listOf(names.map(n => S('iw.wildName', { x: n.slice(5) })), 'iw.and') });
+      return S('iw.held', { who: listOf(names, 'iw.and') });
+    }
     if (how === 'gift') return place + ', ' + S('iw.gift');
     if (how === 'buy') return place + ', ' + (price ? S('iw.buy', { price: money(price) }) : S('iw.buyAt'));
     return place;
@@ -2988,6 +3003,7 @@ const ItemWhere = (() => {
     const x = label(data, name), at = places(name);
     if (!at.length) {
       if (e && e[2] > data.gen) return card(S('iw.later', { x, game, g: e[2] }));
+      if (e && e[1] === 'held' && !(data.items || []).length) return card(S('iw.noHeld', { game }));   // Let's Go
       return card(S('iw.none', { x, game }), [S('iw.noneWhy')]);
     }
     const decision = S('iw.at', { x, game, places: at.slice(0, SHOWN).map(p => short(data, p)).join('; ') });
@@ -3354,6 +3370,14 @@ const Understand = (() => {
     return { names, words, tmMove };
   }
 
+  /* an item read with a typo must be one word for one word, each at most one letter off ("choise scarf", "leftover"):
+     ordinary words joined up are not an item ("hardest one" is not Hard Stone, "everyone" is not Everstone) */
+  function itemLike(tokens, h, name) {
+    if (!h.dist) return true;
+    const want = fold(name).split(' '), got = tokens.slice(h.from, h.to);
+    return got.length === want.length && got.every((t, j) => editDist(t, want[j]) <= Math.min(1, slack(want[j].length)));
+  }
+
   function names(data, text, { lastMon = null, team = [] } = {}) {
     let folded = fold(text);
     folded = folded.replace(/\bduong (\d+)\b/g, 'route $1');            // "đường 6" = Route 6
@@ -3369,7 +3393,7 @@ const Understand = (() => {
       ...find(tokens, data.types, 'type').filter(h => h.dist === 0),
       // items: their names, and other names for them ("đá lửa", "xe đạp", "rod"); a longer item name wins over a move,
       // type or Pokémon inside it ("Thunder Stone", "Fire Stone")
-      ...find(tokens, itemList, 'item'), ...find(tokens, aliasKeys, 'ialias'),
+      ...find(tokens, itemList, 'item').filter(h => itemLike(tokens, h, itemList[h.idx])), ...find(tokens, aliasKeys, 'ialias'),
     ]);
     const of = tag => hits.filter(h => h.tag === tag);
     const items = itemsNamed(data, tokens, folded, hits, itemList, aliasKeys);
@@ -3438,8 +3462,16 @@ const Understand = (() => {
       const tm = (data.itemNames || []).find(x => x.length > 4 && x[4] === n.move);
       if (tm) { n.items = [tm[0]]; score.itemwhere += 6; }
     }
-    if (n.items.length) { score.itemwhere += 3; score.catch -= 3; if (score.item > 0) score.item += 3; }
+    // an item with a where word, or alone, is where to get it; beside a Pokémon or another kind's words it is not
+    // ("should Excadrill learn TM26", "Onix Metal Coat")
+    const alone = n.mon == null && KINDS.every(k => k === 'itemwhere' || score[k] <= 0);
+    if (n.items.length && (score.itemwhere > 0 || alone)) { score.itemwhere += 3; score.catch -= 3; if (score.item > 0) score.item += 3; }
     else score.itemwhere = 0;
+    // a TM or HM named stands for its move too ("should Excadrill learn TM26")
+    if (n.move < 0) {
+      const tm = n.items.map(x => (data.itemNames || []).find(e => e[0] === x && e.length > 4)).find(Boolean);
+      if (tm) n.move = tm[4];
+    }
     const team = ctx.team || [];
     const fitWords = score.team_fit;                          // swap / replace / add / fit … in the words themselves
     const stranger = n.mons.find(id => !team.includes(id));

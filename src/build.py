@@ -413,8 +413,8 @@ def build_game(g):
         here = len(it['games'].get(key, []))
         if it['kind'] in ('tm', 'hm'):
             if name in tm_move: item_names.append([name, it['kind'], it['since'], here, tm_move[name]])
-        elif not (it['kind'] == 'held' and g.get('no_items')):
-            item_names.append([name, it['kind'], it['since'], here])
+        else:   # Let's Go has no held items: the name stays known (count 0), so the answer can say so
+            item_names.append([name, it['kind'], it['since'], 0 if it['kind'] == 'held' and g.get('no_items') else here])
 
     # every other move name in the series, so the photo reader can tell "a move from another game" from a misread
     in_game_moves = {m[0] for m in MOVES}

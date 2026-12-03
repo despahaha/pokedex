@@ -891,7 +891,8 @@ test('item places: per-game file and item names in the game data', () => {
   assert.ok(!fr.itemNames.some(x => x[0] === 'TM78'), 'FireRed has 50 TMs');
   const dusk = fr.itemNames.find(x => x[0] === 'Dusk Stone');
   assert.ok(dusk && dusk[2] === 4 && dusk[3] === 0, 'known, newer, no places in FireRed');
-  assert.ok(!lg.itemNames.some(x => x[0] === 'Leftovers'), "Let's Go has no held items");
+  const lgLeft = lg.itemNames.find(x => x[0] === 'Leftovers');
+  assert.ok(lgLeft && lgLeft[3] === 0, "Let's Go knows the name, with no places: it has no held items");
   const wi = loadItems('white');
   assert.deepStrictEqual(wi.items.TM78[0].slice(0, 2), ['Clay', 'prize']);
   assert.strictEqual(wi.items.Bicycle[0][0], 'Nimbasa City');
@@ -914,6 +915,12 @@ test('item answers: places with how they are got', () => inEnglish(() => {
   a = ItemWhere.answer(fr, loadItems('firered'), ['Moon Stone']);
   assert.ok(/^Moon Stone in FireRed: Mt\. Moon/.test(a.decision), a.decision);
   assert.ok(a.reasons.length <= 5 && (a.reasons.length < 5 || /\+\d+ more/.test(a.reasons[4])), a.reasons.join(' | '));
+  // a prize from one of several people: the gym of the one this game's boss list has; each game its own leader
+  assert.strictEqual(ItemWhere.answer(w, loadItems('white'), ['TM83']).decision, 'TM83 (Work Up) in White: prize for beating Cilan, Chili or Cress (Gym 1 · Striaton City · Trio Badge)');
+  assert.ok(ItemWhere.answer(w, loadItems('white'), ['TM82']).decision.includes('prize for beating Iris (Gym 8'));
+  assert.ok(ItemWhere.answer(load('emerald'), loadItems('emerald'), ['TM03']).decision.includes('prize for beating Juan (Gym 8'));
+  // a one-game note inside a held list: Ultra Sun keeps the Pokémon that has no note
+  assert.ok(/held by wild Grimer/.test(ItemWhere.answer(load('ultra-sun'), loadItems('ultra-sun'), ['Black Sludge']).decision));
 }));
 test('item answers: not here, newer, no TM, TR, not loaded', () => inEnglish(() => {
   const fr = load('firered'), sw = load('sword');
@@ -921,17 +928,43 @@ test('item answers: not here, newer, no TM, TR, not loaded', () => inEnglish(() 
   assert.strictEqual(ItemWhere.answer(fr, loadItems('firered'), ['TM78']).decision, 'FireRed has no TM78.');
   assert.strictEqual(ItemWhere.answer(sw, loadItems('sword'), ['TR01']).decision, "TR places aren't covered yet.");
   assert.ok(/aren't loaded/.test(ItemWhere.answer(fr, null, ['Leftovers']).decision));
+  const lg = load('lets-go-pikachu');
+  assert.strictEqual(ItemWhere.answer(lg, loadItems('lets-go-pikachu'), ['Leftovers']).decision, lg.name + " has no held items: Pokémon can't hold items there.");
   assert.ok(ItemWhere.answer(fr, loadItems('firered'), ['Old Rod', 'Good Rod', 'Super Rod']).decision.startsWith('In FireRed:'));
 }));
 test('item answers in Vietnamese', () => {
   const a = ItemWhere.answer(load('white'), loadItems('white'), ['TM78']);
   assert.strictEqual(a.decision, 'TM78 (Bulldoze) trong White: phần thưởng khi thắng Clay (Gym 5 · Driftveil City · Quake Badge)');
+  // the words of a stored list are said in Vietnamese: "wild", "and", "or" (names stay English)
+  const sea = ItemWhere.answer(load('sun'), loadItems('sun'), ['Deep Sea Scale']).decision;
+  assert.ok(sea.includes('Chinchou và Relicanth hoang dã cầm sẵn') && !/\bwild\b|\band\b/.test(sea), sea);
+  const tm83 = ItemWhere.answer(load('white'), loadItems('white'), ['TM83']).decision;
+  assert.ok(tm83.includes('thắng Cilan, Chili hoặc Cress (Gym 1'), tm83);
+  const tm04 = ItemWhere.answer(load('emerald'), loadItems('emerald'), ['TM04']).decision;
+  assert.ok(tm04.includes('thắng Tate & Liza (Gym 7'), tm04);
+  inEnglish(() => assert.ok(ItemWhere.answer(load('sun'), loadItems('sun'), ['Deep Sea Scale']).decision.includes('held by wild Chinchou and wild Relicanth')));
 });
 
 test('understand: item questions', () => {
   const w = load('white'), fr = load('firered'), P = (d, q) => Understand.parse(d, q, {});
   const is = (d, q, items) => { const p = P(d, q); assert.strictEqual(p.kind, 'itemwhere', q); assert.deepStrictEqual(p.items, items, q); };
   is(w, 'where is TM78', ['TM78']);
+  // an item named without a where word, beside a Pokémon or another kind's words, is not a where question
+  const eq = mv(w, 'Earthquake');
+  for (const q of ['should excadrill learn tm earthquake', 'should excadrill learn tm26', 'excadrill có nên học tm26 không']) {
+    const p = P(w, q);
+    assert.ok(p.kind !== 'itemwhere', q + ' → ' + p.kind);
+    assert.strictEqual(p.move, eq, q + ': the TM is its move');
+  }
+  for (const q of ['excadrill leftovers or life orb', 'does munna need a moon stone', 'onix metal coat', 'kings rock poliwhirl'])
+    assert.ok(P(w, q).kind !== 'itemwhere', q + ' → ' + P(w, q).kind);
+  assert.strictEqual(P(w, 'fire stone').kind, 'itemwhere', 'an item alone is still where to get it');
+  // everyday words are not item names: "hardest one" is not Hard Stone, "everyone" is not Everstone
+  for (const q of ['which boss is the hardest one', 'where is the hardest one', 'is everyone ready'])
+    assert.deepStrictEqual(P(w, q).items, [], q);
+  is(w, 'where do i get leftover', ['Leftovers']);
+  is(load('lets-go-pikachu'), 'leftovers ở đâu', ['Leftovers']);
+  is(w, 'where is the choise scarf', ['Choice Scarf']);
   is(w, 'where do I get TM Bulldoze', ['TM78']);
   is(w, 'tm của bulldoze ở đâu', ['TM78']);
   is(w, 'where to get the move bulldoze', ['TM78']);
