@@ -310,8 +310,11 @@ function evoBlock(m) {
 }
 
 let lastList = '';
+/* what the Pokémon page was drawn with: redrawn when the game, language, team or caught list changed */
+const detailKey = id => [id, DATA.key, I18n.lang, [...party].join(), [...caught].join()].join('|');
 function renderDetail(m) {
   $('view-detail').dataset.mon = m.i;
+  $('view-detail').dataset.key = detailKey(m.i);
   const total = m.s.reduce((a, b) => a + b, 0), size = sizeText(m);
   let order = dexOrder(), at = order.indexOf(m);
   if (at < 0) { order = M; at = order.indexOf(m); }
@@ -452,7 +455,7 @@ function renderTeam() {
 const ZOOMS = [['zoom.small', .9], ['zoom.normal', 1], ['zoom.large', 1.15], ['zoom.largest', 1.3]];
 let zoom = 1;
 try { zoom = +localStorage.getItem('zoom') || 1; } catch (e) {}
-const applyZoom = () => { document.body.style.zoom = zoom === 1 ? '' : zoom; };
+const applyZoom = () => { document.body.style.zoom = zoom === 1 ? '' : zoom; document.documentElement.style.setProperty('--zoom', zoom); };   // the desktop panes divide 100dvh/100vw by it
 const WIDGET_SCRIPT = /*WIDGET*/;
 /* team code: the game it belongs to, the team and the caught list. Codes from before games existed belong to White. */
 const makeCode = () => 'PDX1.' + btoa(JSON.stringify({ g: DATA.key, t: [...party], c: [...caught] }));
@@ -665,7 +668,7 @@ function route() {
   else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, ask: renderAsk, more: renderMore, dock: renderDock, games: renderGames })[view]();
   if (two && view !== 'detail') {
     $('view-' + view).dataset.drawn = paneKey();
-    if (lastMon != null && byId.has(lastMon)) { if (+$('view-detail').dataset.mon !== lastMon) renderDetail(byId.get(lastMon)); }
+    if (lastMon != null && byId.has(lastMon)) { if ($('view-detail').dataset.key !== detailKey(lastMon)) { const y = $('view-detail').scrollTop; renderDetail(byId.get(lastMon)); $('view-detail').scrollTop = y; } }
     else { $('view-detail').dataset.mon = ''; $('view-detail').innerHTML = `<section class="box"><p class="note">${t('detail.pick')}</p></section>`; }
   }
   // the open Pokémon is marked in the list beside it
@@ -776,7 +779,12 @@ $('view-detail').addEventListener('click', e => {
   const id = +($('view-detail').dataset.mon || location.hash.slice(2));   // on a desktop the page stays open beside other views
   const j = e.target.closest('[data-go]');
   if (j) return $(j.dataset.go).scrollIntoView({ behavior: smooth(), block: 'start' });
-  const again = () => { const y = window.scrollY; renderDetail(byId.get(id)); window.scrollTo(0, y); };
+  const again = () => {
+    const y = window.scrollY, py = $('view-detail').scrollTop;
+    renderDetail(byId.get(id)); window.scrollTo(0, y); $('view-detail').scrollTop = py;
+    // on a desktop the view beside it (Team, the list's ✔ marks) changes too
+    if (document.body.classList.contains('two')) { const l = leftOf(lastList), ly = $('view-' + l).scrollTop; drawPane(l); $('view-' + l).scrollTop = ly; }
+  };
   if (e.target.closest('#more-locs')) { state.allLocs = !state.allLocs; again(); }
   else if (e.target.closest('#more-tms')) { state.allTms = !state.allTms; again(); }
   else if (e.target.closest('#party-btn')) { party.has(id) ? party.delete(id) : party.add(id); saveParty(); again(); }

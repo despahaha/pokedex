@@ -608,6 +608,52 @@ test('lang review: the big Pokémon name keeps its own font in Vietnamese; the j
   assert.ok(Math.abs(jump.y - pane.y) < 12, `jump bar at the pane top (${jump.y} vs ${pane.y})`);
   await ctx.close();
 });
+test('desktop review: panes follow game, language, team and zoom; Ask scrolls; roomy at 960 px', async browser => {
+  const { ctx, page } = await open(browser, { viewport: { width: 1280, height: 800 }, storage: { game: 'white', 'party:white': '[611,561]', lang: 'en' } });
+  // the right pane follows a new game and a new language
+  await page.goto(URL + '#p25'); await page.waitForSelector('#view-detail .hero');
+  await page.click('#tab-dex');
+  await page.click('#game-btn'); await page.click('#view-games [data-game="firered"]');
+  await page.waitForFunction(() => DATA.key === 'firered' && !document.getElementById('view-list').hidden);
+  assert.ok((await page.textContent('#view-detail')).includes('FireRed'), 'detail redrawn for FireRed');
+  await page.evaluate(() => I18n.set('vi'));
+  assert.ok((await page.textContent('#view-detail')).includes('Chiều cao'), 'detail redrawn in Vietnamese');
+  await page.evaluate(() => I18n.set('en'));
+  // the team pane follows the ☆ Team button on the right
+  await page.click('#game-btn'); await page.click('#view-games [data-game="white"]');
+  await page.waitForFunction(() => DATA.key === 'white');
+  await page.click('#tab-team'); await page.waitForSelector('#view-team .row[data-id="561"]');
+  await page.click('#view-team .row[data-id="561"]');
+  await page.waitForSelector('#view-detail #party-btn');
+  await page.click('#view-detail #party-btn');
+  await page.waitForFunction(() => !document.querySelector('#view-team .row[data-id="561"]'));
+  // the game picker uses the whole width
+  await page.click('#game-btn');
+  assert.ok((await box(page, '#view-games')).x < 200, 'picker not pushed right');
+  await page.click('#game-btn');
+  // Ask: new answers come into view; search still shows results
+  await page.click('#tab-ask'); await page.waitForSelector('body.asking');
+  for (const q of ['is axew good', 'where to catch sandile', 'fraxure best moves', 'rate my team', 'is axew good']) await typed(page, q);
+  const last = await box(page, '#view-ask .ask-card:last-of-type');
+  assert.ok(last.y < 800, 'the newest answer is in view');
+  await page.fill('#q', 'char');
+  await page.waitForTimeout(150);
+  assert.ok(await page.isVisible('#results'), 'search works on Ask');
+  await page.fill('#q', '');
+  // the largest text size keeps the page itself from scrolling and the input on screen
+  await page.click('#open-more'); await page.click('#view-more [data-zoom="1.3"]');
+  await page.click('#tab-ask'); await page.waitForSelector('body.asking');
+  const c = await box(page, '#composer');
+  assert.ok(c.x + c.w <= 1280 * 1.01, 'input bar on screen at the largest size');
+  assert.ok(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 2), 'page does not scroll');
+  await page.click('#open-more'); await page.click('#view-more [data-zoom="1"]');
+  // 960 px: room for the Pokémon page
+  await page.setViewportSize({ width: 960, height: 800 });
+  await page.goto(URL + '#p611'); await page.waitForSelector('#view-detail .hero');
+  assert.ok((await box(page, '#view-detail')).w >= 380, 'detail pane wide enough at 960 px');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 test('desktop: search in the sidebar and Ask input under the chat', async browser => {
   const { ctx, page } = await open(browser, { viewport: { width: 1280, height: 800 }, storage: { game: 'white', 'party:white': '[611]', lang: 'en' } });
   await page.fill('#q', 'frax');

@@ -107,7 +107,8 @@ function renderAsk() {
   const first = byId.get([...party][0]) || M.find(m => m.n === 'Pikachu') || M[0];
   $('ask-text').placeholder = t('ask.phName', { name: first.n });
   $('ask-send').disabled = ask.busy;
-  requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // the newest answer in view: the page scrolls on a phone, the Ask pane itself on a desktop
+  requestAnimationFrame(() => { window.scrollTo(0, document.documentElement.scrollHeight); $('view-ask').scrollTop = $('view-ask').scrollHeight; });
 }
 const askShow = () => { if (currentView === 'ask') renderAsk(); };
 const askPush = e => { e.lang = e.lang || I18n.lang; askThread().push(e); askShow(); return e; };
