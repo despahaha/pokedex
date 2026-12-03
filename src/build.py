@@ -474,9 +474,9 @@ def where_game(d):
         if place not in locs: locs.append(place)
         if meth not in meths: meths.append(meth)
         rows[str(m['i'])] = [locs.index(place), meths.index(meth), best[2] or 0]
-    return {'gen': d['gen'], 'ids': [m['i'] for m in d['mons']], 'locs': locs, 'meths': meths, 'w': rows}
+    return {'name': d['name'], 'gen': d['gen'], 'ids': [m['i'] for m in d['mons']], 'locs': locs, 'meths': meths, 'w': rows}
 regional = sorted({int(r['species_id']) for r in rd('pokemon') if re.search(r'-(alola|galar)$', r['identifier'])})
-where = {'v': 1, 'regional': regional, 'games': {k: where_game(v[0]) for k, v in built.items()}}
+where = {'v': 1, 'regional': regional, 'names': {str(k): v for k, v in sorted(NAMES.items())}, 'games': {k: where_game(v[0]) for k, v in built.items()}}
 where_blob = dump(where)
 where_name = 'where-%s.json' % hashlib.sha1(where_blob.encode()).hexdigest()[:10]
 open(ROOT + 'data/' + where_name, 'w', encoding='utf-8').write(where_blob)
@@ -493,7 +493,7 @@ page = page.replace('/*SPRITES*/', open(SRC + 'sprites.js', encoding='utf-8').re
 # the assistant (Ask tab): advice and photo matching are plain functions shared with tests/assistant.test.js
 page = page.replace('/*I18N*/', open(SRC + 'i18n.js', encoding='utf-8').read())
 page = page.replace('/*ASSISTANT*/', '\n'.join(open(SRC + 'assistant/' + f, encoding='utf-8').read()
-                                              for f in ('vi.js', 'en.js', 'say.js', 'advise.js', 'read.js', 'words.js', 'understand.js', 'photo.js', 'model.js', 'ask.js')))
+                                              for f in ('vi.js', 'en.js', 'say.js', 'advise.js', 'transfer.js', 'read.js', 'words.js', 'understand.js', 'photo.js', 'model.js', 'ask.js')))
 page = page.replace('/*WIDGET*/', json.dumps(widget_js, ensure_ascii=False).replace('</', '<\\/'))
 
 # claude.ai copy: one game built in, and no outside images (they are blocked there), so the drawn mascots show.

@@ -787,6 +787,57 @@ test('review: the photo reader\'s files are kept for offline use', async () => {
   }
 });
 
+let Transfer;
+try { Transfer = require('../src/assistant/transfer.js'); } catch (e) { Transfer = new Proxy({}, { get: () => { throw new Error('src/assistant/transfer.js missing'); } }); }
+test('transfer: Pikachu into White comes from HeartGold by Poké Transfer', () => inEnglish(() => {
+  const r = Transfer.answer(loadWhere(), load('white'), 25, {});
+  assert.strictEqual(r.kind, 'transfer');
+  assert.match(r.decision, /^Pikachu: catch Pikachu in HeartGold \(Viridian Forest, Lv 4\) → Poké Transfer to White$/);
+  assert.match(r.reasons[0], /Route 15/);
+  assert.match(r.reasons.join(' '), /Also in: .*SoulSilver/);
+}));
+test('transfer: a Black exclusive into White is a trade; links are one-way where they should be', () => inEnglish(() => {
+  const r = Transfer.answer(loadWhere(), load('white'), 575, {});   // Gothorita
+  assert.match(r.decision, /in Black .*→ Trade to White/);
+  assert.strictEqual(Transfer.link('white', 'heartgold'), null);
+  assert.strictEqual(Transfer.link('red', 'firered'), null);
+  assert.strictEqual(Transfer.link('firered', 'emerald'), 'trade3');
+  assert.strictEqual(Transfer.link('lets-go-pikachu', 'sword'), 'home');
+}));
+test('transfer: from FireRed to White is Pal Park then Poké Transfer, with the cartridge condition', () => inEnglish(() => {
+  const r = Transfer.answer(loadWhere(), load('white'), 25, { from: 'firered' });
+  assert.match(r.decision, /in FireRed .*→ Pal Park to a Gen 4 game → Poké Transfer to White/);
+  assert.match(r.reasons[0], /real Gen 3 cartridge/);
+}));
+test('transfer: impossible cases say why', () => inEnglish(() => {
+  const W = loadWhere();
+  assert.match(Transfer.answer(W, load('firered'), 448, {}).decision, /Lucario can't be in FireRed: it came out in Gen 4/);
+  assert.match(Transfer.answer(W, load('red'), 152, {}).decision, /Chikorita can't be in Red/);
+  assert.match(Transfer.answer(W, load('white'), 385, {}).decision, /No normal way to bring Jirachi into White/);
+  assert.match(Transfer.answer(W, load('white'), 151, {}).decision, /No normal way to bring Mew into White/);
+  const g = Transfer.answer(W, load('firered'), 152, { from: 'gold' });
+  assert.match(g.decision, /Gold can't send Pokémon to FireRed/);
+  assert.match(g.reasons.join(' '), /Gen 1 and 2 games can't send/);
+  assert.match(g.reasons.join(' '), /Emerald/);   // the route that does work
+}));
+test('transfer: a middle game must have the species', () => {
+  const W = loadWhere();
+  assert.ok(Transfer.routes(W, 'sword', [448], {}).every(r => r.hops.every(h => h.to.every(k => W.games[k].ids.includes(448)))));
+  assert.strictEqual(Transfer.routes(W, 'lets-go-pikachu', [448], {}).length, 0);
+});
+test('transfer: catchable here gives the catch answer; earlier form says evolve; regional note; Vietnamese', () => {
+  const W = loadWhere();
+  inEnglish(() => {
+    assert.strictEqual(Transfer.answer(W, load('white'), 506, {}).kind, 'catch');   // Lillipup is wild in White
+    const raichu = Transfer.answer(W, load('white'), 26, {});   // only earlier forms come from elsewhere
+    assert.match(raichu.decision, /^Raichu: catch Pikachu in HeartGold/);
+    assert.match(raichu.reasons.join(' '), /Then evolve it into Raichu/);
+    assert.match(Transfer.answer(W, load('sword'), 52, { from: 'sun' }).reasons.join(' '), /keeps the form/);
+  });
+  Say.lang = 'vi';
+  assert.match(Transfer.answer(W, load('white'), 25, {}).decision, /^Pikachu: bắt Pikachu ở HeartGold .*Poké Transfer sang White$/);
+});
+
 let failed = 0;
 (async () => {
   for (const [name, fn] of tests) {
