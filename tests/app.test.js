@@ -498,6 +498,30 @@ test('photo from FireRed while White is selected: offer the switch, then answer 
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
+test('paste: an image pasted into the Ask box is read like a photo; text is left alone', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-ask');
+  await page.evaluate(l => { window.__pdxOcr = async () => l; }, A_LINES);
+  // a page left in the background after another test gets no frames, so shrinking the photo would wait for ever
+  await page.bringToFront();
+  const n = await page.locator('#view-ask .ask-card').count();
+  await page.evaluate(b64 => {
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), dt = new DataTransfer();
+    dt.items.add(new File([bytes], 'p.png', { type: 'image/png' }));
+    document.getElementById('ask-text').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, TINY_PNG.toString('base64'));
+  await page.waitForFunction(k => document.querySelectorAll('#view-ask .ask-card').length > k, n);
+  assert.strictEqual(await lastCard(page).locator('.ask-decision').textContent(), 'Học Dragon Dance · bỏ Scary Face');
+  const m = await page.locator('#view-ask .ask-card').count();
+  const blocked = await page.evaluate(() => {
+    const dt = new DataTransfer(); dt.setData('text/plain', 'hello');
+    return !document.getElementById('ask-text').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  assert.strictEqual(blocked, false, 'text paste is not taken over');
+  assert.strictEqual(await page.locator('#view-ask .ask-card').count(), m);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 test('Ask: a typed question without a Pokémon asks which one', async browser => {
   const { ctx, page } = await open(browser, { storage: { game: 'white', 'party:white': '[610]' } });
   await page.click('#tab-ask');
@@ -882,6 +906,7 @@ test('review: "help" offers the kinds of question', async browser => {
   const browser = await chromium.launch();
   let failed = 0;
   for (const [name, fn] of tests) {
+    if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) continue;   // ONLY=<regex> runs the tests whose name matches
     try {
       await Promise.race([fn(browser), new Promise((_, no) => setTimeout(() => no(new Error('timed out after 30s')), 30000))]);
       console.log('PASS  ' + name);

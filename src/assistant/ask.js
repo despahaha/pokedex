@@ -267,6 +267,16 @@ $('ask-send').onclick = askSend;
 $('ask-text').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); askSend(); } });
 $('ask-text').addEventListener('focus', ride);
 $('ask-text').addEventListener('blur', () => setTimeout(ride, 60));
+/* a photo pasted into the Ask box (or anywhere while Ask is open) is read like one from + (text is left alone) */
+document.addEventListener('paste', e => {
+  if (currentView !== 'ask' || !e.clipboardData) return;
+  const cd = e.clipboardData;
+  const item = Array.from(cd.items || []).find(it => it.kind === 'file' && /^image\//.test(it.type));
+  const file = (item && item.getAsFile()) || Array.from(cd.files || []).find(f => /^image\//.test(f.type));
+  if (!file) return;
+  e.preventDefault();
+  askPhoto(file);
+});
 $('ask-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) askPhoto(f); });
 $('view-ask').addEventListener('click', async e => {
   const card = e.target.closest('[data-k]'), entry = card ? askThread()[+card.dataset.k] : null;
