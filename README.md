@@ -7,6 +7,10 @@ Sổ tay cho người chơi Pokémon (tiếng Anh hoặc tiếng Việt), hỗ t
 
 Cài lên iPhone: mở link bằng Safari → Chia sẻ → "Thêm vào Màn hình chính".
 
+## Trên máy tính
+
+Khi cửa sổ trình duyệt rộng (từ 960 px, ví dụ Safari toàn màn hình trên MacBook), các tab nằm bên trái và trang Pokémon mở ngay bên phải danh sách. Kéo cửa sổ hẹp lại (để đặt cạnh emulator) thì app trở về giao diện điện thoại.
+
 ## Ngôn ngữ
 
 Ứng dụng có tiếng Anh và tiếng Việt: Options → Language (Ngôn ngữ). Lần đầu mở theo ngôn ngữ của điện thoại. Tên Pokémon, chiêu, địa điểm và item luôn giữ tiếng Anh như trong game.

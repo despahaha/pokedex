@@ -374,9 +374,39 @@ body.asking .composer { display: flex; }
 /* Vietnamese: Press Start 2P has no Vietnamese letters (ơ, ệ, ộ…), so the pixel texts the app translates use VT323,
    whose Vietnamese set is bundled, at sizes that match the English look */
 html[lang="vi"] .tabs button { font-family: "VT323", monospace; font-size: 16px; white-space: nowrap; }
-html[lang="vi"] .box > h2, html[lang="vi"] .group { font-family: "VT323", monospace; font-size: 19px; line-height: 1.1; }
+html[lang="vi"] .box:not(.hero) > h2, html[lang="vi"] .group { font-family: "VT323", monospace; font-size: 19px; line-height: 1.1; }
 html[lang="vi"] .dhead h2 { font-family: "VT323", monospace; font-size: 22px; }
 html[lang="vi"] .mult, html[lang="vi"] .mv .lv { font-family: "VT323", monospace; font-size: 15px; }
+
+/* Desktop, from 960 px (the owner's choice, 2026-12-04): the search box and the tabs in a sidebar on the left, then two
+   panes that scroll on their own: the view you are in, and the Pokémon page opened from it. Narrower stays the phone layout. */
+@media (min-width: 960px) {
+  :root { --side: 252px; --topbar: calc(var(--safe-t) + var(--bar-h)); }
+  .top .wrap { max-width: none; padding-inline: 20px; }
+  .bottom { top: var(--topbar); right: auto; width: var(--side); padding: 0; background: var(--bg); border-right: 1px solid var(--panel-2); will-change: auto; transform: none !important; }
+  .bottom > .wrap { max-width: none; height: 100%; padding: 16px 14px 18px; gap: 12px; }
+  .bottom .searchbar { order: 1; flex: none; }
+  .bottom .results { order: 2; max-height: 58vh; flex: none; }
+  .bottom .tabs { order: 3; flex-direction: column; border-radius: 18px; padding: 6px; }
+  .bottom.typing .tabs { display: flex; }
+  .bottom .tabs button { flex: none; justify-content: flex-start; padding: 0 16px; height: 46px; font-size: 9px; }
+  body.asking .searchbar { display: flex; }
+  body.asking .composer { position: fixed; bottom: 18px; left: calc(var(--side) + 20px + max(0px, (100vw - var(--side) - 40px - 760px) / 2)); width: min(760px, calc(100vw - var(--side) - 40px)); z-index: 21; }
+  body > .wrap { max-width: none; margin-left: var(--side); padding: 0 20px; display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); column-gap: 20px; }
+  body > .wrap > main { height: calc(100dvh - var(--topbar)); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 28px; grid-row: 1; }
+  body:not(.two) > .wrap > main { grid-column: 1 / -1; width: 100%; max-width: 760px; justify-self: center; }
+  body.two > .wrap > main { grid-column: 1; }
+  body.two > .wrap > #view-detail { grid-column: 2; }
+  body.two #view-detail > .dnav { display: none; }
+  body.asking #view-ask { padding-bottom: 96px; }
+  .row.sel { outline: 3px solid var(--blue); outline-offset: -3px; }
+  /* inside a pane that scrolls on its own, sticky things and jump targets measure from the pane's top */
+  .jump { top: -14px; }   /* the pane has 14 px padding at the top */
+  .box { scroll-margin-top: 60px; }
+  #q { font-size: 15px; }
+  .bottom .tabs button { font-size: 10px; }
+  html[lang="vi"] .bottom .tabs button { font-size: 18px; }
+}
 
 </style>
 <!-- the Ask tab's photo reader: its glue (assistant/ocr-glue.js) imports these two by name -->
@@ -472,6 +502,7 @@ const I18n = (() => {
     'search.ph': 'Search name, number, type, “lv 17”', 'search.label': 'Search Pokémon by name, number, type, ability or evolution level', 'search.clear': 'Clear search',
     'ask.ph': 'Ask about a move, item or team…', 'ask.photo': 'Add a photo of the game screen', 'ask.label': 'Ask a question', 'ask.send': 'Send',
     'opt.lang': 'Language',
+    'detail.pick': 'Pick a Pokémon to see its page here.',
     "kind.team_rate": "Rate my team",
     "kind.team_fit": "Team fit",
     "kind.worth": "Worth training",
@@ -714,6 +745,7 @@ const I18n = (() => {
     'search.ph': 'Tìm tên, số, hệ, “lv 17”', 'search.label': 'Tìm Pokémon theo tên, số, hệ, đặc tính hoặc level tiến hoá', 'search.clear': 'Xoá ô tìm',
     'ask.ph': 'Hỏi về chiêu, item hay đội hình…', 'ask.photo': 'Thêm ảnh màn hình game', 'ask.label': 'Đặt câu hỏi', 'ask.send': 'Gửi',
     'opt.lang': 'Ngôn ngữ',
+    'detail.pick': 'Chọn một Pokémon để xem trang của nó ở đây.',
     "kind.team_rate": "Chấm đội",
     "kind.team_fit": "Hợp đội",
     "kind.worth": "Có đáng nuôi",
@@ -1304,6 +1336,7 @@ function evoBlock(m) {
 
 let lastList = '';
 function renderDetail(m) {
+  $('view-detail').dataset.mon = m.i;
   const total = m.s.reduce((a, b) => a + b, 0), size = sizeText(m);
   let order = dexOrder(), at = order.indexOf(m);
   if (at < 0) { order = M; at = order.indexOf(m); }
@@ -3513,6 +3546,17 @@ if (INLINE) $('tab-ask').hidden = true;
 
 
 const VIEWS = ['list', 'detail', 'types', 'places', 'place', 'bosses', 'team', 'ask', 'more', 'dock', 'games'];
+/* desktop (from 960 px): the Pokémon page sits beside the view it was opened from */
+const wideMq = matchMedia('(min-width: 960px)');
+const PANES = ['list', 'team', 'bosses', 'place', 'places'];
+let lastMon = null;
+const leftOf = h => h === '' ? 'list' : /^l\d+$/.test(h) ? 'place' : PANES.includes(h) ? h : 'list';
+const paneKey = () => [lastList, DATA && DATA.key, I18n.lang, party.size, caught.size, state.dex, state.type, state.onlyNew].join('|');
+function drawPane(v) {
+  if (v === 'place') renderPlace(+lastList.slice(1));
+  else ({ list: renderList, team: renderTeam, bosses: renderBosses, places: renderPlaces })[v]();
+  $('view-' + v).dataset.drawn = paneKey();
+}
 const scrolls = {};
 let currentHash = '', currentView = 'list';
 function route() {
@@ -3521,7 +3565,10 @@ function route() {
   const view = !DATA ? 'games' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
   scrolls[currentHash] = window.scrollY;
   if (view !== 'detail' && view !== 'games') lastList = view === 'list' ? '' : h;
-  VIEWS.forEach(v => { $('view-' + v).hidden = v !== view; });
+  const two = wideMq.matches && !!DATA && (view === 'detail' || PANES.includes(view));
+  const left = view === 'detail' ? leftOf(lastList) : view;
+  VIEWS.forEach(v => { $('view-' + v).hidden = v !== view && !(two && (v === left || v === 'detail')); });
+  document.body.classList.toggle('two', two);
   const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : lastList || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
   ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   document.body.classList.toggle('asking', view === 'ask');
@@ -3531,9 +3578,20 @@ function route() {
   $('game-btn').setAttribute('aria-pressed', view === 'games');
   keepAwake(view === 'dock');
   const cameBack = currentView === 'detail' || (currentView === 'place' && view === 'places');
-  if (view === 'detail') { state.allLocs = state.allTms = false; renderDetail(byId.get(+pm[1])); }
+  if (view === 'detail') {
+    state.allLocs = state.allTms = false; lastMon = +pm[1]; renderDetail(byId.get(lastMon)); $('view-detail').scrollTop = 0;
+    if (two && $('view-' + left).dataset.drawn !== paneKey()) drawPane(left);
+  }
   else if (view === 'place') renderPlace(+lm[1]);
   else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, ask: renderAsk, more: renderMore, dock: renderDock, games: renderGames })[view]();
+  if (two && view !== 'detail') {
+    $('view-' + view).dataset.drawn = paneKey();
+    if (lastMon != null && byId.has(lastMon)) { if (+$('view-detail').dataset.mon !== lastMon) renderDetail(byId.get(lastMon)); }
+    else { $('view-detail').dataset.mon = ''; $('view-detail').innerHTML = `<section class="box"><p class="note">${t('detail.pick')}</p></section>`; }
+  }
+  // the open Pokémon is marked in the list beside it
+  document.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel'));
+  if (two && lastMon != null) document.querySelectorAll(`#view-${left} .row[data-id="${lastMon}"]`).forEach(r => r.classList.add('sel'));
   if (resultsEl && !resultsEl.hidden) { qEl.value = ''; renderResults(); }
   const y = cameBack && view !== 'detail' ? scrolls[h] || 0 : 0;
   window.scrollTo(0, y);
@@ -3636,7 +3694,7 @@ $('view-place').addEventListener('click', e => { if (e.target.closest('#back-pla
 const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 $('view-detail').addEventListener('click', e => {
   if (e.target.closest('#back')) return go(lastList);
-  const id = +location.hash.slice(2);
+  const id = +($('view-detail').dataset.mon || location.hash.slice(2));   // on a desktop the page stays open beside other views
   const j = e.target.closest('[data-go]');
   if (j) return $(j.dataset.go).scrollIntoView({ behavior: smooth(), block: 'start' });
   const again = () => { const y = window.scrollY; renderDetail(byId.get(id)); window.scrollTo(0, y); };
@@ -3688,6 +3746,7 @@ $('def-pick').onclick = e => {
   renderTypes();
 };
 window.addEventListener('hashchange', route);
+wideMq.addEventListener('change', () => { if (DATA) route(); });
 /* a new language: redraw what is on screen (old Ask cards keep the language they were written in) */
 window.addEventListener('langchange', () => { if (DATA) { syncFilters(); setGameLabels(); } route(); });
 (async () => {

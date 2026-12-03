@@ -608,6 +608,25 @@ test('lang review: the big Pokémon name keeps its own font in Vietnamese; the j
   assert.ok(Math.abs(jump.y - pane.y) < 12, `jump bar at the pane top (${jump.y} vs ${pane.y})`);
   await ctx.close();
 });
+test('desktop: search in the sidebar and Ask input under the chat', async browser => {
+  const { ctx, page } = await open(browser, { viewport: { width: 1280, height: 800 }, storage: { game: 'white', 'party:white': '[611]', lang: 'en' } });
+  await page.fill('#q', 'frax');
+  await page.waitForSelector('#results:not([hidden]) [data-id]');
+  const q = await box(page, '#q'), res = await box(page, '#results');
+  assert.ok(res.x < 260 && res.y > q.y, 'results open below the box, inside the sidebar');
+  await page.click('#results [data-id="611"]');
+  await page.waitForFunction(() => /Fraxure/.test(document.querySelector('#view-detail .hero h2')?.textContent || ''));
+  await page.click('#tab-ask');
+  await page.waitForSelector('body.asking');
+  const c = await box(page, '#composer');
+  assert.ok(c.shown && c.x > 260 && c.y + c.h <= 800, 'input bar under the chat column');
+  await typed(page, 'is axew good');
+  assert.ok(await page.isVisible('#view-ask .ask-card'));
+  const card = await box(page, '#view-ask .ask-card');
+  assert.ok(card.x > 260, 'chat beside the sidebar');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 test('desktop: list left, Pokémon right, sidebar tabs', async browser => {
   const { ctx, page } = await open(browser, { viewport: { width: 1280, height: 800 }, storage: { game: 'white', 'party:white': '[611,561]', lang: 'en' } });
   const dex = await box(page, '#tab-dex'), types = await box(page, '#tab-types');
