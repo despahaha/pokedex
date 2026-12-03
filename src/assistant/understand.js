@@ -123,7 +123,7 @@ const Understand = (() => {
     // games named: a source after "from/từ", a destination after "to/sang"; the selected game is never either
     const games = gamesNamed(tokens), other = k => k && k !== data.key ? k : null;
     return {
-      from: other(games.from), dest: other(games.dest),
+      from: other(games.from), dest: other(games.dest), toGame: !!games.dest,
       mons, mon: mons.length ? mons[0] : null, boss,
       move: of('move').length ? of('move')[0].idx : -1,
       type, typeLike, place: of('place').length ? of('place')[0].idx : -1, notInGame,
@@ -156,7 +156,7 @@ const Understand = (() => {
     if (n.place >= 0) score.catch += 3;
     // a game named as where it comes from, or where it goes: about bringing it over
     if (n.from) score.transfer += 4;
-    if (n.dest) score.transfer += 3;
+    if (n.toGame) score.transfer += 3;   // "sang White", even when White is the selected game
     // a set of moves asked for without naming one; "Fraxure moves" alone means the same
     if (score.moveset && n.move < 0) score.moveset += 4;
     if (n.mon != null && n.move < 0 && fold(text).split(' ').length <= 3 && /\b(moves?|chieu)\b/.test(padded)) score.moveset += 6;

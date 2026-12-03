@@ -102,6 +102,15 @@ const Transfer = (() => {
     return out;
   }
 
+  /* the species and its earlier forms in a game's data */
+  function line(data, id) {
+    const chain = [];
+    for (let m = data.mons.find(m => m.i === id), k = 0; m && k < 4; m = m.f && data.mons.find(p => p.i === m.f), k++) chain.push(m);
+    return chain;
+  }
+  /* can it (or an earlier form) be had in this game at all: any encounter, gift or in-game trade */
+  const here = (data, id) => line(data, id).some(m => (m.e || []).length);
+
   /* The card for "bring X into the selected game": `mon` is a national number or a name. */
   function answer(T, data, mon, { from } = {}) {
     const id = typeof mon === 'number' ? mon : +Object.keys(T.names).find(k => T.names[k].toLowerCase() === String(mon).toLowerCase());
@@ -111,9 +120,7 @@ const Transfer = (() => {
       return { kind: 'transfer', decision: g > tg.gen ? S('tr.later', { x, game, g }) : S('tr.notList', { x, game }), reasons: [] };
     }
     // itself or an earlier form is found here (wild, gift or in-game trade): the catch answer says where
-    const chain = [];
-    for (let m = data.mons.find(m => m.i === id), k = 0; m && k < 4; m = m.f && data.mons.find(p => p.i === m.f), k++) chain.push(m);
-    const here = chain.some(m => (m.e || []).length);
+    const chain = line(data, id), here = chain.some(m => (m.e || []).length);
     // unless the player named the game to bring it from, that is all there is to say
     if (here && !(from && from !== target && T.games[from])) return Ad.catchMon(data, { mon: id });
     const ids = chain.map(m => m.i);
@@ -138,6 +145,6 @@ const Transfer = (() => {
     return { kind: 'transfer', decision: routeText(T, x, best), reasons };
   }
 
-  return { link, routes, answer, groupOf };
+  return { link, routes, answer, here, groupOf };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Transfer;

@@ -579,7 +579,7 @@ const I18n = (() => {
     "f.evolve": "When does it evolve?",
     "f.hold": "What should it hold?",
     "f.ready": "Is my team ready?",
-    "ask.can": "I can answer questions about moves, items, your team, where to catch, evolutions, matchups and bosses.",
+    "ask.can": "I can answer questions about moves, items, your team, where to catch, bringing a Pokémon from another game, evolutions, matchups and bosses.",
     "ask.canMore": " For anything else, download the assistant in Options → Assistant.",
     "ask.fix": "Fix",
     "ask.newTag": " · new",
@@ -617,6 +617,8 @@ const I18n = (() => {
     "ask.aiFail": "The assistant couldn't answer just now. The app's own answers still work.",
     "ask.loadFail": "{game} couldn't be loaded. Connect to the internet once, then try again.",
     "ask.switched": "Switched to {game}.",
+    "ask.otherDest": "To ask about {game}, switch to it first.",
+    "ask.whereMissing": "Connect to the internet once so the app can get its table of other games.",
     "ask.addPhoto": "Add a photo of {name}'s moves with + and I'll tell you what to keep.",
     "ask.fixThen": "Fix the Pokémon or moves, then ask again:",
     "list.uncaught": "Uncaught",
@@ -823,7 +825,7 @@ const I18n = (() => {
     "f.evolve": "Khi nào tiến hoá?",
     "f.hold": "Nên cầm item gì?",
     "f.ready": "Đội đã sẵn sàng chưa?",
-    "ask.can": "Mình trả lời được câu hỏi về chiêu, item, đội hình, nơi bắt, tiến hoá, khắc hệ và boss.",
+    "ask.can": "Mình trả lời được câu hỏi về chiêu, item, đội hình, nơi bắt, chuyển Pokémon từ game khác, tiến hoá, khắc hệ và boss.",
     "ask.canMore": " Câu khác thì tải trợ lý ở Tùy chọn → Trợ lý.",
     "ask.fix": "Sửa",
     "ask.newTag": " · mới",
@@ -861,6 +863,8 @@ const I18n = (() => {
     "ask.aiFail": "Trợ lý chưa trả lời được lúc này. Các câu trả lời của app vẫn dùng được.",
     "ask.loadFail": "Chưa tải được {game}. Hãy kết nối mạng một lần rồi thử lại.",
     "ask.switched": "Đã đổi sang {game}.",
+    "ask.otherDest": "Muốn hỏi về {game}, hãy đổi sang game đó trước.",
+    "ask.whereMissing": "Hãy kết nối mạng một lần để app tải bảng các game khác.",
     "ask.addPhoto": "Gửi ảnh chiêu của {name} bằng nút + để mình nói nên giữ chiêu nào.",
     "ask.fixThen": "Sửa Pokémon hoặc chiêu rồi hỏi lại:",
     "list.uncaught": "Chưa bắt",
@@ -2864,6 +2868,15 @@ const Transfer = (() => {
     return out;
   }
 
+  /* the species and its earlier forms in a game's data */
+  function line(data, id) {
+    const chain = [];
+    for (let m = data.mons.find(m => m.i === id), k = 0; m && k < 4; m = m.f && data.mons.find(p => p.i === m.f), k++) chain.push(m);
+    return chain;
+  }
+  /* can it (or an earlier form) be had in this game at all: any encounter, gift or in-game trade */
+  const here = (data, id) => line(data, id).some(m => (m.e || []).length);
+
   /* The card for "bring X into the selected game": `mon` is a national number or a name. */
   function answer(T, data, mon, { from } = {}) {
     const id = typeof mon === 'number' ? mon : +Object.keys(T.names).find(k => T.names[k].toLowerCase() === String(mon).toLowerCase());
@@ -2873,9 +2886,7 @@ const Transfer = (() => {
       return { kind: 'transfer', decision: g > tg.gen ? S('tr.later', { x, game, g }) : S('tr.notList', { x, game }), reasons: [] };
     }
     // itself or an earlier form is found here (wild, gift or in-game trade): the catch answer says where
-    const chain = [];
-    for (let m = data.mons.find(m => m.i === id), k = 0; m && k < 4; m = m.f && data.mons.find(p => p.i === m.f), k++) chain.push(m);
-    const here = chain.some(m => (m.e || []).length);
+    const chain = line(data, id), here = chain.some(m => (m.e || []).length);
     // unless the player named the game to bring it from, that is all there is to say
     if (here && !(from && from !== target && T.games[from])) return Ad.catchMon(data, { mon: id });
     const ids = chain.map(m => m.i);
@@ -2900,7 +2911,7 @@ const Transfer = (() => {
     return { kind: 'transfer', decision: routeText(T, x, best), reasons };
   }
 
-  return { link, routes, answer, groupOf };
+  return { link, routes, answer, here, groupOf };
 })();
 if (typeof module === 'object' && module.exports) module.exports = Transfer;
 
@@ -3247,7 +3258,7 @@ const Understand = (() => {
     // games named: a source after "from/từ", a destination after "to/sang"; the selected game is never either
     const games = gamesNamed(tokens), other = k => k && k !== data.key ? k : null;
     return {
-      from: other(games.from), dest: other(games.dest),
+      from: other(games.from), dest: other(games.dest), toGame: !!games.dest,
       mons, mon: mons.length ? mons[0] : null, boss,
       move: of('move').length ? of('move')[0].idx : -1,
       type, typeLike, place: of('place').length ? of('place')[0].idx : -1, notInGame,
@@ -3280,7 +3291,7 @@ const Understand = (() => {
     if (n.place >= 0) score.catch += 3;
     // a game named as where it comes from, or where it goes: about bringing it over
     if (n.from) score.transfer += 4;
-    if (n.dest) score.transfer += 3;
+    if (n.toGame) score.transfer += 3;   // "sang White", even when White is the selected game
     // a set of moves asked for without naming one; "Fraxure moves" alone means the same
     if (score.moveset && n.move < 0) score.moveset += 4;
     if (n.mon != null && n.move < 0 && fold(text).split(' ').length <= 3 && /\b(moves?|chieu)\b/.test(padded)) score.moveset += 6;
@@ -3505,7 +3516,7 @@ const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss(), levels: ask.
 const lastOf = () => ask.lasts[DATA.key] || null;
 
 /* the kinds of question the app answers itself (understand.js picks one), with their labels on the card */
-const KINDS_ASKED = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info'];
+const KINDS_ASKED = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer'];
 const KIND_LABEL = new Proxy({}, { get: (_, k) => typeof k === 'string' && KINDS_ASKED.includes(k) ? t('kind.' + k) : undefined, has: (_, k) => KINDS_ASKED.includes(k),
   ownKeys: () => KINDS_ASKED, getOwnPropertyDescriptor: (_, k) => KINDS_ASKED.includes(k) ? { enumerable: true, configurable: true } : undefined });
 const NEEDS_MON = new Set(['worth', 'move', 'moveset', 'item', 'evolve', 'info']);
@@ -3513,7 +3524,16 @@ const NEEDS_MON = new Set(['worth', 'move', 'moveset', 'item', 'evolve', 'info']
 const FOLLOW = { catch: [['worth', 'f.worth'], ['team_fit', 'f.fit']], worth: [['team_fit', 'f.fit'], ['catch', 'f.where']],
   team_rate: [['team_fit', 'f.add']], team_fit: [['catch', 'f.where'], ['worth', 'f.worth']],
   evolve: [['worth', 'f.worth']], boss: [['team_rate', 'f.rate']], item: [['evolve', 'f.evolve']],
-  moveset: [['item', 'f.hold'], ['evolve', 'f.evolve']] };
+  moveset: [['item', 'f.hold'], ['evolve', 'f.evolve']], transfer: [['worth', 'f.worth'], ['evolve', 'f.evolve']] };
+/* the cross-game table for "bring it from another game": built in (claude.ai copy) or fetched once, kept offline */
+let WHERE = null, WHERE_LOAD = null;
+function loadWhere() {
+  if (WHERE) return Promise.resolve(WHERE);
+  if (typeof WHERE_INLINE !== 'undefined' && WHERE_INLINE) return Promise.resolve(WHERE = WHERE_INLINE);
+  if (typeof WHERE_FILE === 'undefined' || !WHERE_FILE) return Promise.resolve(null);
+  return WHERE_LOAD = WHERE_LOAD || fetch(WHERE_FILE).then(r => r.ok ? r.json() : null).then(j => (WHERE = j))
+    .catch(() => null).finally(() => { if (!WHERE) WHERE_LOAD = null; });
+}
 
 function answerHtml(e, k) {
   const a = e.answer;
@@ -3591,7 +3611,7 @@ function drawEntry(e, k) {
     [...party].map(id => `<button class="chip" data-which="${id}">${esc(monName(id))}</button>`).join('') ||
     `<span class="note">${t('ask.whichHint')}</span>`}</div></section>`;
   if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text || t('ask.didYouMean'))}</p>${kindButtons(e.choices)}</section>`;
-  if (e.kind === 'info') return `<section class="box ask-card"><p>${esc(e.text)}</p>${e.games ? `<button class="btn flat" data-games>${t('ask.changeGame')}</button>` : ''}</section>`;
+  if (e.kind === 'info') return `<section class="box ask-card" data-k="${k}"><p>${esc(e.text)}</p>${e.switchTo ? `<div class="ask-chips">${e.switchTo.map(g => `<button class="chip" data-switch="${g}">${esc(t('ask.switchTo', { game: gameOf(g).n }))}</button>`).join('')}</div>` : ''}${e.games ? `<button class="btn flat" data-games>${t('ask.changeGame')}</button>` : ''}</section>`;
   return answerHtml(e, k);
 }
 function renderAsk() {
@@ -3685,10 +3705,19 @@ function answerLines(lines) {
   catch (err) { pickFrom(t('ask.error')); }
 }
 
+/* "Bring X into this game" as a thread entry: another destination named → offer to switch; no table yet → say so;
+   else the answer (`mon` may be a name the selected game doesn't have) */
+function transferEntry(p, mon) {
+  if (p.dest) return { kind: 'info', text: t('ask.otherDest', { game: gameOf(p.dest).n }), switchTo: [p.dest], ask: p.text };
+  if (!WHERE) return { kind: 'info', text: t('ask.whereMissing') };
+  return { kind: 'answer', akind: 'transfer', parse: p, mon: null, answer: Transfer.answer(WHERE, DATA, mon, { from: p.from }) };
+}
+
 /* The answer for one kind of question and what was found in it (a parse from Understand.parse), as a thread entry. */
 function askAnswer(kind, p) {
   const team = [...party], mon = p.mon;
   const known = mon != null && byId.has(mon);
+  if (mon == null && p.notInGame && p.notInGame.length && kind === 'transfer') return transferEntry(p, p.notInGame[0]);
   if (mon == null && p.notInGame && p.notInGame.length && (NEEDS_MON.has(kind) || kind === 'catch' || kind === 'team_fit'))
     return { kind: 'info', text: t('ask.notIn', { name: p.notInGame[0], game: DATA.name }) };
   if (NEEDS_MON.has(kind) && !known && !(kind === 'move' && p.move < 0 && lastOf())) return { kind: 'which', for: kind, parse: p };
@@ -3723,10 +3752,15 @@ function askAnswer(kind, p) {
     case 'catch':
       if (p.place >= 0 && (!known || /\b(rare|hiem|ti le)\b/.test(Understand.fold(p.text || '')))) return out(Advise.rareAt(DATA, { place: p.place }));
       if (!known) return { kind: 'which', for: kind, parse: p };
+      // neither it nor an earlier form is in this game: the way to bring it from another game says more than "maybe an event"
+      if (WHERE && !Transfer.here(DATA, mon)) return out(Transfer.answer(WHERE, DATA, mon, {}));
       return out(Advise.catchMon(DATA, { mon }));
     case 'evolve': return out(Advise.evolve(DATA, { mon }));
     case 'matchup': return out(Advise.matchup(DATA, { mon: known ? mon : null, type: p.type, other: p.mons.find(x => x !== mon) ?? null }));
     case 'info': return out(Advise.info(DATA, { mon, move: p.move }));
+    case 'transfer':
+      if (p.dest || !WHERE) return transferEntry(p, null);
+      return known ? out(Transfer.answer(WHERE, DATA, mon, { from: p.from })) : { kind: 'which', for: kind, parse: p };
   }
   return { kind: 'info', text: t('ask.can') };
 }
@@ -3734,6 +3768,7 @@ function askAnswer(kind, p) {
 async function askText(text) {
   if (!text.trim() || ask.busy) return;
   askPush({ kind: 'you', text });
+  await loadWhere();
   const p = { ...Understand.parse(DATA, text, { lastMon: lastOf() ? lastOf().mon : null, team: [...party] }), text };
   if (p.kind !== 'other' && p.sure) return askPush(askAnswer(p.kind, p));
   // "rate it" after a photo of its moves: the moves are the likely subject
@@ -3795,7 +3830,7 @@ $('view-ask').addEventListener('click', async e => {
     catch (err) { return askPush({ kind: 'info', text: t('ask.loadFail', { game: gameOf(key).n }) }); }
     finally { ask.busy = false; }
     askPush({ kind: 'info', text: t('ask.switched', { game: gameOf(key).n }) });
-    answerLines(entry.lines);
+    if (entry.lines) answerLines(entry.lines); else if (entry.ask) askText(entry.ask);
     return;
   }
   if (b.dataset.which) {

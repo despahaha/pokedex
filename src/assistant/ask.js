@@ -11,7 +11,7 @@ const askBoss = () => Advise.nextBoss(DATA, { chosen: storedBoss(), levels: ask.
 const lastOf = () => ask.lasts[DATA.key] || null;
 
 /* the kinds of question the app answers itself (understand.js picks one), with their labels on the card */
-const KINDS_ASKED = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info'];
+const KINDS_ASKED = ['team_rate', 'team_fit', 'worth', 'boss', 'level', 'move', 'moveset', 'item', 'catch', 'evolve', 'matchup', 'info', 'transfer'];
 const KIND_LABEL = new Proxy({}, { get: (_, k) => typeof k === 'string' && KINDS_ASKED.includes(k) ? t('kind.' + k) : undefined, has: (_, k) => KINDS_ASKED.includes(k),
   ownKeys: () => KINDS_ASKED, getOwnPropertyDescriptor: (_, k) => KINDS_ASKED.includes(k) ? { enumerable: true, configurable: true } : undefined });
 const NEEDS_MON = new Set(['worth', 'move', 'moveset', 'item', 'evolve', 'info']);
@@ -19,7 +19,16 @@ const NEEDS_MON = new Set(['worth', 'move', 'moveset', 'item', 'evolve', 'info']
 const FOLLOW = { catch: [['worth', 'f.worth'], ['team_fit', 'f.fit']], worth: [['team_fit', 'f.fit'], ['catch', 'f.where']],
   team_rate: [['team_fit', 'f.add']], team_fit: [['catch', 'f.where'], ['worth', 'f.worth']],
   evolve: [['worth', 'f.worth']], boss: [['team_rate', 'f.rate']], item: [['evolve', 'f.evolve']],
-  moveset: [['item', 'f.hold'], ['evolve', 'f.evolve']] };
+  moveset: [['item', 'f.hold'], ['evolve', 'f.evolve']], transfer: [['worth', 'f.worth'], ['evolve', 'f.evolve']] };
+/* the cross-game table for "bring it from another game": built in (claude.ai copy) or fetched once, kept offline */
+let WHERE = null, WHERE_LOAD = null;
+function loadWhere() {
+  if (WHERE) return Promise.resolve(WHERE);
+  if (typeof WHERE_INLINE !== 'undefined' && WHERE_INLINE) return Promise.resolve(WHERE = WHERE_INLINE);
+  if (typeof WHERE_FILE === 'undefined' || !WHERE_FILE) return Promise.resolve(null);
+  return WHERE_LOAD = WHERE_LOAD || fetch(WHERE_FILE).then(r => r.ok ? r.json() : null).then(j => (WHERE = j))
+    .catch(() => null).finally(() => { if (!WHERE) WHERE_LOAD = null; });
+}
 
 function answerHtml(e, k) {
   const a = e.answer;
@@ -97,7 +106,7 @@ function drawEntry(e, k) {
     [...party].map(id => `<button class="chip" data-which="${id}">${esc(monName(id))}</button>`).join('') ||
     `<span class="note">${t('ask.whichHint')}</span>`}</div></section>`;
   if (e.kind === 'didyoumean') return `<section class="box ask-card" data-k="${k}"><p class="note">${esc(e.text || t('ask.didYouMean'))}</p>${kindButtons(e.choices)}</section>`;
-  if (e.kind === 'info') return `<section class="box ask-card"><p>${esc(e.text)}</p>${e.games ? `<button class="btn flat" data-games>${t('ask.changeGame')}</button>` : ''}</section>`;
+  if (e.kind === 'info') return `<section class="box ask-card" data-k="${k}"><p>${esc(e.text)}</p>${e.switchTo ? `<div class="ask-chips">${e.switchTo.map(g => `<button class="chip" data-switch="${g}">${esc(t('ask.switchTo', { game: gameOf(g).n }))}</button>`).join('')}</div>` : ''}${e.games ? `<button class="btn flat" data-games>${t('ask.changeGame')}</button>` : ''}</section>`;
   return answerHtml(e, k);
 }
 function renderAsk() {
@@ -191,10 +200,19 @@ function answerLines(lines) {
   catch (err) { pickFrom(t('ask.error')); }
 }
 
+/* "Bring X into this game" as a thread entry: another destination named → offer to switch; no table yet → say so;
+   else the answer (`mon` may be a name the selected game doesn't have) */
+function transferEntry(p, mon) {
+  if (p.dest) return { kind: 'info', text: t('ask.otherDest', { game: gameOf(p.dest).n }), switchTo: [p.dest], ask: p.text };
+  if (!WHERE) return { kind: 'info', text: t('ask.whereMissing') };
+  return { kind: 'answer', akind: 'transfer', parse: p, mon: null, answer: Transfer.answer(WHERE, DATA, mon, { from: p.from }) };
+}
+
 /* The answer for one kind of question and what was found in it (a parse from Understand.parse), as a thread entry. */
 function askAnswer(kind, p) {
   const team = [...party], mon = p.mon;
   const known = mon != null && byId.has(mon);
+  if (mon == null && p.notInGame && p.notInGame.length && kind === 'transfer') return transferEntry(p, p.notInGame[0]);
   if (mon == null && p.notInGame && p.notInGame.length && (NEEDS_MON.has(kind) || kind === 'catch' || kind === 'team_fit'))
     return { kind: 'info', text: t('ask.notIn', { name: p.notInGame[0], game: DATA.name }) };
   if (NEEDS_MON.has(kind) && !known && !(kind === 'move' && p.move < 0 && lastOf())) return { kind: 'which', for: kind, parse: p };
@@ -229,10 +247,15 @@ function askAnswer(kind, p) {
     case 'catch':
       if (p.place >= 0 && (!known || /\b(rare|hiem|ti le)\b/.test(Understand.fold(p.text || '')))) return out(Advise.rareAt(DATA, { place: p.place }));
       if (!known) return { kind: 'which', for: kind, parse: p };
+      // neither it nor an earlier form is in this game: the way to bring it from another game says more than "maybe an event"
+      if (WHERE && !Transfer.here(DATA, mon)) return out(Transfer.answer(WHERE, DATA, mon, {}));
       return out(Advise.catchMon(DATA, { mon }));
     case 'evolve': return out(Advise.evolve(DATA, { mon }));
     case 'matchup': return out(Advise.matchup(DATA, { mon: known ? mon : null, type: p.type, other: p.mons.find(x => x !== mon) ?? null }));
     case 'info': return out(Advise.info(DATA, { mon, move: p.move }));
+    case 'transfer':
+      if (p.dest || !WHERE) return transferEntry(p, null);
+      return known ? out(Transfer.answer(WHERE, DATA, mon, { from: p.from })) : { kind: 'which', for: kind, parse: p };
   }
   return { kind: 'info', text: t('ask.can') };
 }
@@ -240,6 +263,7 @@ function askAnswer(kind, p) {
 async function askText(text) {
   if (!text.trim() || ask.busy) return;
   askPush({ kind: 'you', text });
+  await loadWhere();
   const p = { ...Understand.parse(DATA, text, { lastMon: lastOf() ? lastOf().mon : null, team: [...party] }), text };
   if (p.kind !== 'other' && p.sure) return askPush(askAnswer(p.kind, p));
   // "rate it" after a photo of its moves: the moves are the likely subject
@@ -301,7 +325,7 @@ $('view-ask').addEventListener('click', async e => {
     catch (err) { return askPush({ kind: 'info', text: t('ask.loadFail', { game: gameOf(key).n }) }); }
     finally { ask.busy = false; }
     askPush({ kind: 'info', text: t('ask.switched', { game: gameOf(key).n }) });
-    answerLines(entry.lines);
+    if (entry.lines) answerLines(entry.lines); else if (entry.ask) askText(entry.ask);
     return;
   }
   if (b.dataset.which) {

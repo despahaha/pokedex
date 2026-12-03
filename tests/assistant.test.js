@@ -847,6 +847,7 @@ test('understand: transfer questions and game names', () => {
   assert.strictEqual(Understand.parse(W, 'can I bring Pikachu from another game').kind, 'transfer');
   assert.strictEqual(Understand.parse(W, 'đem Pikachu từ game khác sang được không').kind, 'transfer');
   assert.strictEqual(Understand.parse(F, 'bring Pikachu into White').dest, 'white');
+  assert.deepStrictEqual([Understand.parse(W, 'đem Pikachu sang White được không').kind, Understand.parse(W, 'đem Pikachu sang White').dest], ['transfer', null]);
   assert.strictEqual(Understand.parse(W, 'Pikachu from Fire Red').from, 'firered');
   for (const s of ['where is the Moon Stone', 'should Snivy hold a Black Belt', 'how do I beat Red', 'is X-Scissor good on Scyther', 'Eevee tiến hoá ban đêm'])
     assert.strictEqual(Understand.parse(W, s).from, null, s);
