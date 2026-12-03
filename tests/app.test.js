@@ -629,7 +629,9 @@ test('desktop review: panes follow game, language, team and zoom; Ask scrolls; r
   await page.waitForFunction(() => !document.querySelector('#view-team .row[data-id="561"]'));
   // the game picker uses the whole width
   await page.click('#game-btn');
-  assert.ok((await box(page, '#view-games')).x < 200, 'picker not pushed right');
+  await page.waitForSelector('body.picking #view-games:not([hidden]) .gpick');   // the picker opens on the next hash change
+  const pk = await box(page, '#view-games');
+  assert.ok(Math.abs(pk.x - (1280 - pk.x - pk.w)) < 4, 'picker centred on the whole width, no empty strip for the hidden sidebar: ' + JSON.stringify(pk));
   await page.click('#game-btn');
   // Ask: new answers come into view; search still shows results
   await page.click('#tab-ask'); await page.waitForSelector('body.asking');
