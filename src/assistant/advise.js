@@ -378,67 +378,69 @@ const Advise = (() => {
     score += own && own[0] <= 40 ? 1 : 0;
     const reasons = [];
     const last = steps.length ? steps[steps.length - 1][1] : null;
-    const stats = `${V.attack(better)} và ${V.speed(form.s[spe])}`;
-    reasons.push(steps.length ? `${m.n} tiến hoá thành ${form.n} (${/^Lv /.test(last[0]) ? last[0] : V.method(last[1])}), ${stats}.` : `${m.n} ${stats}.`);
+    const stats = S('worth.stats', { atk: V.attack(better), spd: V.speed(form.s[spe]) });
+    reasons.push(steps.length ? S('worth.evolves', { name: m.n, form: form.n, how: /^Lv /.test(last[0]) ? last[0] : V.method(last[1]), stats }) : S('worth.plain', { name: m.n, stats }));
     // a boss it both hits hard and fears is explained once, as a risk: Dragon against Dragon, or Bug against Psychic
     // while Psychic hits its Poison side
     const both = i => helpsAt.some(([j]) => j === i) && fearsAt.some(([j]) => j === i);
     const mirror = i => both(i) && mirrorOf(data, form, readyFor(data, [form], i).foes).length;
     const good = helpsAt.filter(([i]) => !both(i)).map(([i]) => data.bosses[i][1]);
-    if (good.length) reasons.push(V.say('good', list([...good.slice(0, 4), ...(good.length > 4 ? [`${good.length - 4} boss khác`] : [])])));
+    if (good.length) reasons.push(V.say('good', list([...good.slice(0, 4), ...(good.length > 4 ? [S('worth.more', { n: good.length - 4 })] : [])])));
     const mirrored = fearsAt.filter(([i]) => mirror(i)).map(([i]) => i);
-    const care = mirrored.length ? [`${list(mirrored.map(i => data.bosses[i][1]))}: ${mirrorText(mirrorOf(data, form, readyFor(data, [form], mirrored[0]).foes)[0])}`] : [];
+    const care = mirrored.length ? [S('worth.mirrorBosses', { bosses: list(mirrored.map(i => data.bosses[i][1])), text: mirrorText(mirrorOf(data, form, readyFor(data, [form], mirrored[0]).foes)[0]) })] : [];
     for (const [i, t] of fearsAt.filter(([i]) => both(i) && !mirror(i))) {
       const by = form.t.find(a => data.chart[a][t] >= 200);
-      care.push(`${data.bosses[i][1]}: ${vt(T[by])} đánh gấp đôi ${vt(T[t])}, nhưng ${vt(T[t])} cũng đánh gấp đôi ${form.n}, nên cố ra đòn trước`);
+      care.push(S('worth.both', { boss: data.bosses[i][1], by: vt(T[by]), t: vt(T[t]), form: form.n }));
     }
     const plain = fearsAt.filter(([i]) => !both(i)).slice(0, 3);
-    if (plain.length) care.push(`${list(plain.map(([i, t]) => `${data.bosses[i][1]} (${vt(T[t])})`))} đánh ${form.n} gấp đôi`);
+    if (plain.length) care.push(S('worth.plainFear', { list: list(plain.map(([i, t]) => `${data.bosses[i][1]} (${vt(T[t])})`)), form: form.n }));
     if (care.length) reasons.push(V.say('care', care.join('; ')));
     const src = metAs || m, row = metAs && wild(data, metAs).sort((x, y) => x[2] - y[2])[0];
-    reasons.push(V.say('where', (row ? `${src.n} ở ${data.locs[row[0]]} (${lvText(row[2], row[3])})` : `${src.n} ${whereFrom(data, src)}`)
-      + (now ? ', gần level bạn bây giờ' : met != null && !soon ? ', muộn hơn chỗ bạn đang chơi' : '')));
+    reasons.push(V.say('where', (row ? S('worth.at', { name: src.n, place: data.locs[row[0]], lv: lvText(row[2], row[3]) }) : `${src.n} ${whereFrom(data, src)}`)
+      + (now ? S('worth.near') : met != null && !soon ? S('worth.later') : '')));
     // a strong move of its own type still to come after it is met (never one it already knows when caught)
     const tip = [...form.lm, ...(m.lm || [])].filter(x => strongOwn(x) && x[0] > (met || 1)).sort((x, y) => x[0] - y[0])[0];
-    if (tip) reasons.push(V.say('tip', `sẽ học ${data.moves[tip[1]][0]}, chiêu ${vt(T[data.moves[tip[1]][1]])} mạnh, ở Lv ${tip[0]}`));
+    if (tip) reasons.push(V.say('tip', S('worth.tip', { move: data.moves[tip[1]][0], type: vt(T[data.moves[tip[1]][1]]), lv: tip[0] })));
     return { score, reasons, form, helps };
   }
   function worth(data, { mon, other = null, boss = 0 }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'worth', decision: 'Không tìm thấy Pokémon này', reasons: [], verdict: 'skip' };
+    if (!m) return { kind: 'worth', decision: S('fit.notFound'), reasons: [], verdict: 'skip' };
     const a = worthScore(data, m, Math.max(0, boss));
     if (other != null && byId(data, other)) {
       const o = byId(data, other), b = worthScore(data, o, Math.max(0, boss));
       const [win, lose, wa, wb] = a.score >= b.score ? [m, o, a, b] : [o, m, b, a];
-      return { kind: 'worth', decision: `Chọn ${win.n} hơn ${lose.n}`, verdict: a.score >= b.score ? 'good' : 'ok',
-        reasons: [wa.reasons[0], wb.reasons[0], `${win.n} có lợi thế trước ${wa.helps.length} boss tới, ${lose.n} trước ${wb.helps.length}.`,
+      return { kind: 'worth', decision: S('worth.pick', { a: win.n, b: lose.n }), verdict: a.score >= b.score ? 'good' : 'ok',
+        reasons: [wa.reasons[0], wb.reasons[0], S('worth.edge', { a: win.n, n: wa.helps.length, b: lose.n, m: wb.helps.length }),
           ...wa.reasons.filter(r => r.startsWith('📍'))] };
     }
     const verdict = a.score >= 5 ? 'good' : a.score >= 3 ? 'ok' : 'skip';
     return { kind: 'worth', verdict, reasons: a.reasons.slice(0, 5),
-      decision: verdict === 'good' ? 'Có, đáng nuôi' : verdict === 'ok' ? 'Tạm được' : 'Không nên nuôi' };
+      decision: S('worth.' + verdict) };
   }
 
   /* How this Pokémon learns a move: its own level-up list, an earlier form's (it may already know it), or a TM/HM. */
   function howLearns(data, m, idx) {
     const own = m.lm.find(([, i]) => i === idx);
-    if (own) return own[0] > 1 ? `học ở Lv ${own[0]}` : 'biết sẵn từ đầu';
+    if (own) return own[0] > 1 ? { lv: own[0] } : { start: true };
     const bits = BigInt('0x' + (m.tm || '0'));
     const tm = data.tms.findIndex(([, i], k) => i === idx && (bits >> BigInt(k) & 1n));
-    if (tm >= 0) return `học bằng ${data.tms[tm][0]}`;
+    if (tm >= 0) return { tm: data.tms[tm][0] };
     for (let p = m.f && byId(data, m.f), k = 0; p && k < 3; p = p.f && byId(data, p.f), k++) {
       const l = p.lm.find(([, i]) => i === idx);
-      if (l) return `học được khi còn là ${p.n}, ở Lv ${l[0]}`;
+      if (l) return { pre: p.n, lv: l[0] };
     }
     return null;
   }
+  /* "learns it at Lv 32" / "học ở Lv 32" */
+  const howText = h => h.pre ? S('learn.pre', h) : h.lv ? S('learn.lv', h) : h.tm ? S('learn.tm', h) : S('learn.start');
   /* Should X learn move M (typed, no photo): M against X's best attack of its own level-up moves. */
   function moveFor(data, { mon, move, boss = -1 }) {
     const m = byId(data, mon), mv = data.moves[move];
-    if (!m || !mv) return { kind: 'move', decision: 'Không tìm thấy Pokémon hoặc chiêu này', reasons: [], good: false };
+    if (!m || !mv) return { kind: 'move', decision: S('move.notFound'), reasons: [], good: false };
     const how = howLearns(data, m, move);
-    if (!how) return { kind: 'move', good: false, decision: `${m.n} không học được ${mv[0]} trong ${data.name}`,
-      reasons: [`${mv[0]} không có trong chiêu học theo level hay TM của ${m.n} trong ${data.name}.`] };
+    if (!how) return { kind: 'move', good: false, decision: S('move.cant', { x: m.n, m: mv[0], game: data.name }),
+      reasons: [S('move.cantWhy', { m: mv[0], x: m.n, game: data.name })] };
     const ace = boss >= 0 ? bossAce(data, boss) : null;
     const ctx = { ace, boss, strongest: 0 };
     // compare with what it can have by now: level-up attacks up to the boss ahead (or up to this move's level)
@@ -448,9 +450,9 @@ const Advise = (() => {
     ctx.strongest = Math.max(40, ...attacks.map(i => scoreMove(data, m, i, ctx)));
     const score = scoreMove(data, m, move, ctx);
     const good = score >= ctx.strongest * 0.7;
-    const reasons = [why(data, m, move, ctx) + '.', `${m.n} ${how}.`];
-    reasons.push(V.say('tip', 'gửi ảnh chiêu của nó bằng nút + để xem nên thay chiêu nào'));
-    return { kind: 'move', good, reasons, decision: good ? `${mv[0]} là chiêu tốt cho ${m.n}` : `${mv[0]} không đáng giữ chỗ trên ${m.n}` };
+    const reasons = [why(data, m, move, ctx) + '.', S('move.how', { x: m.n, how: howText(how) })];
+    reasons.push(V.say('tip', S('move.tip')));
+    return { kind: 'move', good, reasons, decision: S(good ? 'move.good' : 'move.bad', { m: mv[0], x: m.n }) };
   }
 
   /* moves that cost a turn or the user itself: never in a suggested set */
@@ -462,11 +464,11 @@ const Advise = (() => {
      can have: level-up moves (its own or an earlier form's) up to `level`, and TMs. */
   function moveset(data, { mon, level = 100, boss = -1 }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'moveset', decision: 'Không tìm thấy Pokémon này', reasons: [], moves: [] };
+    if (!m) return { kind: 'moveset', decision: S('fit.notFound'), reasons: [], moves: [] };
     const T = data.types, how = new Map();
     // an earlier form only learns what it reaches before it evolves (Tepig never gets to Lv 43 as Tepig)
     for (let p = m, cap = level, k = 0; p && k < 3; k++) {
-      for (const [lv, i] of p.lm) if (lv <= cap && !how.has(i)) how.set(i, p === m ? `Lv ${Math.max(1, lv)}` : `khi còn là ${p.n}, Lv ${Math.max(1, lv)}`);
+      for (const [lv, i] of p.lm) if (lv <= cap && !how.has(i)) how.set(i, p === m ? `Lv ${Math.max(1, lv)}` : S('set.pre', { pre: p.n, lv: Math.max(1, lv) }));
       const evo = /^Lv (\d+)/.exec(((p.m || [[]])[0] || [])[0] || '');
       if (evo) cap = Math.min(cap, +evo[1]);
       p = p.f && byId(data, p.f);
@@ -481,27 +483,26 @@ const Advise = (() => {
     attacks.sort((a, b) => score(b) - score(a));
     const picks = [], why = new Map(), typeOf = i => data.moves[i][1];
     const take = (i, w) => { if (i != null && !picks.includes(i) && picks.length < 4) { picks.push(i); why.set(i, w); } };
-    for (const t of m.t) take(attacks.find(i => typeOf(i) === t), `chiêu ${vt(T[t])} mạnh nhất, cùng hệ nên mạnh thêm 1,5 lần`);
+    for (const t of m.t) take(attacks.find(i => typeOf(i) === t), S('set.own', { type: vt(T[t]) }));
     // coverage: the attack of a new type that hits the most coming bosses' main types hard
     const mains = nextBosses(data, Math.max(0, boss)).map(i => [data.bosses[i][1], readyFor(data, [m], i).main]);
     const hitBy = i => mains.filter(([, t]) => data.chart[typeOf(i)][t] >= 200).map(([n]) => n);
     const cover = attacks.filter(i => !picks.some(j => typeOf(j) === typeOf(i)) && hitBy(i).length).sort((a, b) => hitBy(b).length - hitBy(a).length || score(b) - score(a))[0];
-    if (cover != null) take(cover, `đánh gấp đôi ${list(hitBy(cover))}`);
+    if (cover != null) take(cover, S('set.cover', { bosses: list(hitBy(cover)) }));
     // a boost of its better attacking stat or Speed, the one raising more of them first
     const { atk, spa, spe } = statSlots(data), mine = style(data, m) === 'physical' ? atk : spa;
     const raises = i => ((data.moves[i][6] || {}).s || []).filter(([s, c]) => c > 0 && (s === mine || s === spe)).map(([s]) => s);
     const boost = usable.filter(i => data.moves[i][2] === 1 && (data.moves[i][6] || {}).u && raises(i).length).sort((a, b) => raises(b).length - raises(a).length)[0];
-    if (boost != null) take(boost, `tăng ${list(raises(boost).map(s => V.stat(data.stats[s])))} trước, rồi các đòn sau mạnh hơn`);
-    for (const i of attacks) take(!picks.some(j => typeOf(j) === typeOf(i)) ? i : null, `chiêu ${vt(T[typeOf(i)])} để đánh thêm hệ khác`);
-    for (const i of attacks) take(i, `chiêu ${vt(T[typeOf(i)])} mạnh`);
+    if (boost != null) take(boost, S('set.boost', { stats: list(raises(boost).map(s => V.stat(data.stats[s]))) }));
+    for (const i of attacks) take(!picks.some(j => typeOf(j) === typeOf(i)) ? i : null, S('set.other', { type: aType(T[typeOf(i)]) }));
+    for (const i of attacks) take(i, S('set.strong', { type: vt(T[typeOf(i)]) }));
     const reasons = picks.map(i => `${data.moves[i][0]}: ${why.get(i)} (${how.get(i)})`);
     // a stronger attack of its own type still to come
     const best = Math.max(0, ...picks.filter(i => m.t.includes(typeOf(i))).map(i => scoreMove(data, m, i, ctx)));
     const later = m.lm.filter(([lv, i]) => lv > level && data.moves[i][2] > 1 && m.t.includes(typeOf(i)) && !RISKY.has(data.moves[i][0]) && scoreMove(data, m, i, ctx) > best)[0];
-    reasons.push(V.say('tip', `tính cho khoảng Lv ${level}` + (later ? `; sẽ học ${data.moves[later[1]][0]}, mạnh hơn, ở Lv ${later[0]}` : '')));
-    if (!picks.length) return { kind: 'moveset', decision: `${m.n} không có chiêu tấn công nào để gợi ý`, moves: [],
-      reasons: [`${m.n} chiến đấu theo cách riêng; hãy giữ các chiêu nó tự học.`] };
-    return { kind: 'moveset', decision: `Bộ chiêu cho ${m.n}: ${picks.map(i => data.moves[i][0]).join(', ')}`, reasons, moves: picks };
+    reasons.push(V.say('tip', S('set.tipLv', { lv: level }) + (later ? S('set.later', { m: data.moves[later[1]][0], lv: later[0] }) : '')));
+    if (!picks.length) return { kind: 'moveset', decision: S('set.none', { x: m.n }), moves: [], reasons: [S('set.noneWhy', { x: m.n })] };
+    return { kind: 'moveset', decision: S('set.decision', { x: m.n, list: picks.map(i => data.moves[i][0]).join(', ') }), reasons, moves: picks };
   }
 
   const rateText = (a, b) => b ? ` · ${a === b ? b : a + '–' + b}%` : '';
@@ -509,27 +510,27 @@ const Advise = (() => {
   /* Where to catch X: the earliest place first (lowest level), then up to three more, with method, levels and rate. */
   function catchMon(data, { mon }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'catch', decision: 'Không tìm thấy Pokémon này', reasons: [] };
+    if (!m) return { kind: 'catch', decision: S('fit.notFound'), reasons: [] };
     if (m.e && m.e.length) {
       // wild places first (lowest level first), in-game trades after them
       const trades = m.e.filter(e => !wild(data, m).includes(e));
       const rows = [...wild(data, m).sort((x, y) => x[2] - y[2] || x[0] - y[0]), ...trades];
       const first = rows[0];
-      if (!wild(data, m).length) return { kind: 'catch', decision: `${m.n}: đổi với người trong game ở ${data.locs[first[0]]}`,
-        reasons: [`${m.n} không có ngoài tự nhiên trong ${data.name}; hãy đổi với người trong game ở ${data.locs[first[0]]}.`] };
+      if (!wild(data, m).length) return { kind: 'catch', decision: S('catch.tradeAt', { x: m.n, place: data.locs[first[0]] }),
+        reasons: [S('catch.tradeWhy', { x: m.n, game: data.name, place: data.locs[first[0]] })] };
       return { kind: 'catch', decision: `${m.n}: ${data.locs[first[0]]} (${lvText(first[2], first[3])})`,
-        reasons: rows.slice(0, 4).map(r => trades.includes(r) ? `${data.locs[r[0]]}: đổi với người trong game.` : rowText(data, r)) };
+        reasons: rows.slice(0, 4).map(r => trades.includes(r) ? S('catch.tradeRow', { place: data.locs[r[0]] }) : rowText(data, r)) };
     }
     const pre = m.f && byId(data, m.f);
     // only in the other version: say so, unless an earlier form can be caught here
-    if (m.bo && !(pre && firstMet(data, pre).lv != null)) return { kind: 'catch', decision: `${m.n} chỉ có trong ${m.bo}`, reasons: [`Hãy trao đổi từ bản ${m.bo}.`] };
+    if (m.bo && !(pre && firstMet(data, pre).lv != null)) return { kind: 'catch', decision: S('catch.only', { x: m.n, bo: m.bo }), reasons: [S('catch.onlyWhy', { bo: m.bo })] };
     if (pre) {
       const how = (m.m || [['', '']])[0];
-      return { kind: 'catch', decision: `${m.n}: tiến hoá ${pre.n} ${evoText(how)}`,
-        reasons: [`${m.n} không có ngoài tự nhiên trong ${data.name}.`, `${pre.n} ${whereFrom(data, pre)}.`] };
+      return { kind: 'catch', decision: S('catch.evolve', { x: m.n, pre: pre.n, how: evoText(how) }),
+        reasons: [S('catch.notWild', { x: m.n, game: data.name }), S('catch.preFrom', { pre: pre.n, from: whereFrom(data, pre) })] };
     }
-    if (m.bo) return { kind: 'catch', decision: `${m.n} chỉ có trong ${m.bo}`, reasons: [`Hãy trao đổi từ bản ${m.bo}.`] };
-    return { kind: 'catch', decision: `${m.n} không có ngoài tự nhiên trong ${data.name}`, reasons: ['Có thể nhận từ sự kiện, quà tặng hoặc trao đổi.'] };
+    if (m.bo) return { kind: 'catch', decision: S('catch.only', { x: m.n, bo: m.bo }), reasons: [S('catch.onlyWhy', { bo: m.bo })] };
+    return { kind: 'catch', decision: S('catch.none', { x: m.n, game: data.name }), reasons: [S('catch.noneWhy')] };
   }
   /* What's rare at a place: rates of 10% or less, and one-off encounters, rarest first. */
   function rareAt(data, { place }) {
@@ -538,20 +539,20 @@ const Advise = (() => {
     const rare = rows.filter(([, e]) => e[5] <= 10).sort((x, y) => x[1][5] - y[1][5]);
     const seen = new Set(), names = [];
     for (const [m] of rare) if (!seen.has(m.i)) { seen.add(m.i); names.push(m.n); }
-    if (!names.length) return { kind: 'catch', decision: `${name} không có con hiếm`, reasons: [`Mọi Pokémon ở ${name} đều xuất hiện hơn 10%.`] };
-    return { kind: 'catch', decision: `Con hiếm ở ${name}: ${names.slice(0, 5).join(', ')}`,
-      reasons: rare.slice(0, 6).map(([m, e]) => `${m.n}: ${V.meth(data.meths[e[1]])}, ${lvText(e[2], e[3])}${e[5] ? rateText(e[4], e[5]) : ' · chỉ một lần'}${e[6] ? ' · ' + V.note(e[6]) : ''}.`) };
+    if (!names.length) return { kind: 'catch', decision: S('rare.none', { place: name }), reasons: [S('rare.noneWhy', { place: name })] };
+    return { kind: 'catch', decision: S('rare.decision', { place: name, names: names.slice(0, 5).join(', ') }),
+      reasons: rare.slice(0, 6).map(([m, e]) => `${m.n}: ${V.meth(data.meths[e[1]])}, ${lvText(e[2], e[3])}${e[5] ? rateText(e[4], e[5]) : S('rare.once')}${e[6] ? ' · ' + V.note(e[6]) : ''}.`) };
   }
 
   /* When and how X evolves, and whether to wait: moves it learns sooner than its evolution does, or (stone, trade,
      friendship) good moves it would never learn by level after evolving. */
   function evolve(data, { mon }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'evolve', decision: 'Không tìm thấy Pokémon này', reasons: [] };
+    if (!m) return { kind: 'evolve', decision: S('fit.notFound'), reasons: [] };
     const kids = data.mons.filter(x => x.f === m.i);
     if (!kids.length) {
       const pre = m.f && byId(data, m.f);
-      return { kind: 'evolve', decision: `${m.n} không tiến hoá`, reasons: [pre ? `${m.n} là dạng cuối: ${pre.n} tiến hoá thành ${m.n} (${V.method((m.m || [['', '?']])[0][1])}).` : `${m.n} không có dạng tiến hoá.`] };
+      return { kind: 'evolve', decision: S('evo.no', { x: m.n }), reasons: [pre ? S('evo.final', { x: m.n, pre: pre.n, how: V.method((m.m || [['', '?']])[0][1]) }) : S('evo.noForms', { x: m.n })] };
     }
     const y = kids[0], how = (y.m || [['', '']])[0], byLevel = /^Lv (\d+)/.exec(how[0]);
     const good = i => { const v = data.moves[i]; return v[2] > 1 ? v[3] >= 60 : !!(v[6] && v[6].u && v[6].s); };
@@ -561,19 +562,19 @@ const Advise = (() => {
       const n = +byLevel[1];
       // only waits worth making: a few levels past the evolution level
       const wait = m.lm.filter(([lv, i]) => lv >= n && lv <= n + 8 && good(i) && (at(y, i) == null || at(y, i) > lv))
-        .slice(0, 2).map(([lv, i]) => V.say('tip', `chờ tới Lv ${lv} để học ${data.moves[i][0]} sớm hơn${at(y, i) ? ` (${y.n} học ở Lv ${at(y, i)})` : ` (${y.n} không học chiêu này bằng level)`}`));
+        .slice(0, 2).map(([lv, i]) => V.say('tip', S('evo.wait', { lv, m: data.moves[i][0], note: at(y, i) ? S('evo.waitAt', { y: y.n, lv: at(y, i) }) : S('evo.waitNever', { y: y.n }) })));
       reasons.push(...wait);
-      if (!wait.length) reasons.push(`Tiến hoá ở Lv ${n} không bị mất chiêu nào.`);
+      if (!wait.length) reasons.push(S('evo.noLoss', { n }));
     } else {
       // moves it can reach soon in this form (within 15 levels of becoming it, or of being met)
       const since = (/^Lv (\d+)/.exec((m.m || [['']])[0][0]) || [])[1] || firstMet(data, m).lv || 1;
       const lost = m.lm.filter(([lv, i]) => lv > 1 && lv <= +since + 15 && good(i) && at(y, i) == null).slice(-2)
         .map(([lv, i]) => `${data.moves[i][0]} (Lv ${lv})`);
-      reasons.push(lost.length ? V.say('tip', `sau khi tiến hoá, ${y.n} không học thêm chiêu bằng level: hãy học ${list(lost)} trước`) : `${y.n} vẫn học chiêu bằng level, nên tiến hoá lúc nào cũng được.`);
+      reasons.push(lost.length ? V.say('tip', S('evo.lost', { y: y.n, list: list(lost) })) : S('evo.anytime', { y: y.n }));
     }
-    reasons.push(`Chỉ số tổng: ${total(m)} → ${total(y)}.`);
-    if (kids.length > 1) reasons.push(`${m.n} cũng có thể thành ${list(kids.slice(1).map(k => `${k.n} (${V.method((k.m || [['', '?']])[0][1])})`))}.`);
-    return { kind: 'evolve', reasons, decision: byLevel ? `${m.n} tiến hoá ở Lv ${byLevel[1]} thành ${y.n}` : `${m.n} tiến hoá thành ${y.n}: ${V.method(how[1])}` };
+    reasons.push(S('evo.total', { a: total(m), b: total(y) }));
+    if (kids.length > 1) reasons.push(S('evo.also', { x: m.n, list: list(kids.slice(1).map(k => `${k.n} (${V.method((k.m || [['', '?']])[0][1])})`)) }));
+    return { kind: 'evolve', reasons, decision: byLevel ? S('evo.atLv', { x: m.n, n: byLevel[1], y: y.n }) : S('evo.into', { x: m.n, y: y.n, how: V.method(how[1]) }) };
   }
 
   /* Type matchups: what X is weak to; what hits type T hard; X against Y. */
@@ -585,47 +586,47 @@ const Advise = (() => {
     if (m && o) {
       const mo = mult(data, m.t, o.t), om = mult(data, o.t, m.t);
       const edge = mo > om ? m.n : om > mo ? o.n : null;
-      return { kind: 'matchup', decision: `${m.n} đấu ${o.n}: ${edge ? edge + ' có lợi thế' : 'ngang nhau về hệ'}`,
-        reasons: [`Hệ của ${m.n} đánh ${o.n} ×${mo}.`, `Hệ của ${o.n} đánh ${m.n} ×${om}.`] };
+      return { kind: 'matchup', decision: S('mu.vs', { x: m.n, y: o.n, edge: edge ? S('mu.edge', { who: edge }) : S('mu.even') }),
+        reasons: [S('mu.hits', { x: m.n, y: o.n, n: mo }), S('mu.hits', { x: o.n, y: m.n, n: om })] };
     }
     if (m) {
       // Levitate (when it is the only ability) makes Ground moves miss
       const lev = (m.a || []).length && m.a.every(([i]) => data.abil[i] === 'Levitate') && T.includes('Ground');
       const rows = defend(m.t).map(([a, v]) => [a, lev && T[a] === 'Ground' ? 0 : v]), weak = named(rows, v => v >= 2);
       const resist = named(rows, v => v > 0 && v < 1), immune = named(rows, v => v === 0);
-      return { kind: 'matchup', decision: weak.length ? `${m.n} yếu với hệ ${list(weak)}` : `${m.n} không yếu với hệ nào`,
-        reasons: [resist.length ? `Chịu tốt hệ ${list(resist)}.` : 'Không chịu tốt hệ nào.',
-          ...(immune.length ? [`Miễn nhiễm hệ ${list(immune)}${lev ? ' (Levitate: chiêu hệ Đất đánh trượt)' : ''}.`] : []),
-          hitList(m.t) ? `Hệ của ${m.n} đánh gấp đôi hệ ${hitList(m.t)}.` : `Hệ của ${m.n} không đánh gấp đôi hệ nào.`] };
+      return { kind: 'matchup', decision: weak.length ? S('mu.weak', { x: m.n, list: list(weak) }) : S('mu.noWeak', { x: m.n }),
+        reasons: [resist.length ? S('mu.resists', { list: list(resist) }) : S('mu.resistsNone'),
+          ...(immune.length ? [S('mu.immune', { list: list(immune), lev: lev ? S('mu.lev') : '' })] : []),
+          hitList(m.t) ? S('mu.ownHits', { x: m.n, list: hitList(m.t) }) : S('mu.ownHitsNone', { x: m.n })] };
     }
     if (type >= 0) {
       const by = named(defend([type]), v => v >= 2), resist = named(defend([type]), v => v > 0 && v < 1);
-      return { kind: 'matchup', decision: `Đánh hệ ${V.type(T[type])} bằng hệ ${list(by)}`,
-        reasons: [hitList([type]) ? `Chiêu hệ ${V.type(T[type])} đánh gấp đôi hệ ${hitList([type])}.` : `Chiêu hệ ${V.type(T[type])} không đánh gấp đôi hệ nào.`,
-          resist.length ? `Hệ ${V.type(T[type])} chịu tốt hệ ${list(resist)}.` : `Hệ ${V.type(T[type])} không chịu tốt hệ nào.`] };
+      const ty = V.type(T[type]);
+      return { kind: 'matchup', decision: S('mu.hitType', { type: ty, list: list(by) }),
+        reasons: [hitList([type]) ? S('mu.typeHits', { type: ty, list: hitList([type]) }) : S('mu.typeHitsNone', { type: ty }),
+          resist.length ? S('mu.typeResists', { type: ty, list: list(resist) }) : S('mu.typeResistsNone', { type: ty })] };
     }
-    return { kind: 'matchup', decision: 'Pokémon hay hệ nào?', reasons: ['Ghi tên một Pokémon hoặc một hệ, ví dụ "Seismitoad yếu hệ gì".'] };
+    return { kind: 'matchup', decision: S('mu.which'), reasons: [S('mu.whichHow')] };
   }
   /* Facts: types, stats, abilities, evolution; with a move, how (or whether) it learns it. */
   function info(data, { mon, move = -1 }) {
     const m = byId(data, mon);
-    if (!m) return { kind: 'info', decision: 'Không tìm thấy Pokémon này', reasons: [] };
+    if (!m) return { kind: 'info', decision: S('fit.notFound'), reasons: [] };
     if (move >= 0) {
       const how = howLearns(data, m, move), name = data.moves[move][0];
-      const lv = /^học ở Lv (\d+)$/.exec(how || ''), tm = /^học bằng (\S+)$/.exec(how || '');
-      return { kind: 'info', reasons: [how ? `${m.n} ${how}.` : `${name} không có trong chiêu học theo level hay TM của ${m.n} trong ${data.name}.`],
-        decision: !how ? `${m.n} không học được ${name} trong ${data.name}` : lv ? `${m.n} học ${name} ở Lv ${lv[1]}` : tm ? `${m.n} học ${name} bằng ${tm[1]}`
-          : how === 'biết sẵn từ đầu' ? `${m.n} biết sẵn ${name} từ đầu` : `${m.n} ${how.replace('học được', 'học được ' + name)}` };
+      return { kind: 'info', reasons: [how ? S('move.how', { x: m.n, how: howText(how) }) : S('move.cantWhy', { m: name, x: m.n, game: data.name })],
+        decision: !how ? S('move.cant', { x: m.n, m: name, game: data.name }) : how.pre ? S('info.pre', { x: m.n, m: name, pre: how.pre, lv: how.lv })
+          : how.lv ? S('info.learnsLv', { x: m.n, m: name, lv: how.lv }) : how.tm ? S('info.learnsTm', { x: m.n, m: name, tm: how.tm }) : S('info.start', { x: m.n, m: name }) };
     }
     const T = data.types, { form } = finalForm(data, m);
-    const abil = (m.a || []).map(([i, h]) => data.abil[i] + (h ? ' (ẩn)' : ''));
+    const abil = (m.a || []).map(([i, h]) => data.abil[i] + (h ? ` (${S('info.hidden')})` : ''));
     const from = Math.max(1, +(/^Lv (\d+)/.exec((m.m || [['']])[0][0]) || [0, 1])[1]);
     const later = m.lm.filter(([lv]) => lv >= from && lv > 1).slice(0, 8).map(([lv, i]) => `Lv ${lv} ${data.moves[i][0]}`);
-    return { kind: 'info', decision: `${m.n}: ${V.types(m.t.map(t => T[t]))} · chỉ số tổng ${total(m)}`, reasons: [
+    return { kind: 'info', decision: S('info.decision', { x: m.n, types: V.types(m.t.map(t => T[t])), n: total(m) }), reasons: [
       data.stats.map((n, i) => `${V.stat(n)} ${m.s[i]}`).join(' · ') + '.',
-      ...(abil.length ? [`Đặc tính: ${abil.join(', ')}.`] : []),
-      form !== m ? `Dạng cuối: ${form.n}.` : (m.f ? `${m.n} là dạng cuối (tiến hoá từ ${byId(data, m.f).n}).` : `${m.n} không tiến hoá.`),
-      ...(later.length ? [`Chiêu theo level: ${later.join(', ')}.`] : [])] };
+      ...(abil.length ? [S('info.abil', { list: abil.join(', ') })] : []),
+      form !== m ? S('info.final', { f: form.n }) : (m.f ? S('info.isFinal', { x: m.n, pre: byId(data, m.f).n }) : S('info.noEvo', { x: m.n })),
+      ...(later.length ? [S('info.moves', { list: later.join(', ') })] : [])] };
   }
 
   /* Is the team ready for the boss, and if not, who to swap for whom (mon ids). */

@@ -673,6 +673,36 @@ test('en: photo, item, team, boss, level and team-fit answers in English', () =>
   assert.ok(/^Swap \w+ for \w+$/.test(Advise.team(W, { team: [id('Tranquill'), id('Dewott'), id('Pidove')], caught: [], boss: elesa }).decision));
   for (const x of [a, k, it, r, Advise.beatBoss(W, { boss: iris, team })]) assert.ok(!/[ạảấầẩẫậắằẳẵặđẹẻẽếềểễệịỉọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(x.decision + x.reasons.join(' ')), x.decision + ' | ' + x.reasons.join(' | '));
 }));
+test('en: worth, move, moveset, catch, rare, evolve, matchups and facts in English', () => inEnglish(() => {
+  const W = load('white'), id = n => W.mons.find(m => m.n === n).i;
+  const a = Advise.worth(W, { mon: id('Axew'), boss: 8 });
+  assert.strictEqual(a.decision, 'Yes, worth training');
+  assert.strictEqual(a.reasons[0], 'Axew evolves into Haxorus (Lv 48), hits very hard and is fairly fast.');
+  assert.ok(a.reasons.some(r => r.startsWith('⚠️ Watch out: Iris and N: Dragon vs Dragon')), JSON.stringify(a.reasons));
+  assert.ok(a.reasons.some(r => r.startsWith('📍 Catch at:') && /Lv 30/.test(r)));
+  assert.ok(!a.reasons.some(r => /Dragon Claw/.test(r)));
+  const set = Advise.moveset(W, { mon: id('Fraxure'), level: 43, boss: 8 });
+  assert.ok(set.decision.startsWith('Best moves for Fraxure: ') && /Dragon Claw/.test(set.decision) && /Dragon Dance/.test(set.decision), set.decision);
+  assert.strictEqual(Advise.moveFor(W, { mon: id('Fraxure'), move: mv(W, 'Dragon Dance') }).decision, 'Dragon Dance is a good move for Fraxure');
+  assert.strictEqual(Advise.moveFor(W, { mon: id('Fraxure'), move: mv(W, 'Surf') }).decision, "Fraxure can't learn Surf in White");
+  const c = Advise.catchMon(W, { mon: id('Sandile') });
+  assert.strictEqual(c.decision, 'Sandile: Route 4 (Lv 15–18)');
+  assert.ok(c.reasons.some(r => /Tall grass/.test(r)), JSON.stringify(c.reasons));
+  assert.strictEqual(Advise.catchMon(W, { mon: id('Krookodile') }).decision, 'Krookodile: evolve Krokorok at Lv 40');
+  assert.ok(Advise.rareAt(W, { place: W.locs.indexOf('Route 6') }).decision.startsWith('Rare at Route 6: '));
+  assert.strictEqual(Advise.evolve(W, { mon: id('Drilbur') }).decision, 'Drilbur evolves at Lv 31 into Excadrill');
+  assert.strictEqual(Advise.evolve(W, { mon: id('Lampent') }).decision, 'Lampent evolves into Chandelure: Use Dusk Stone');
+  assert.strictEqual(Advise.matchup(W, { mon: id('Seismitoad') }).decision, 'Seismitoad is weak to Grass (×4)');
+  assert.ok(Advise.matchup(W, { type: W.types.indexOf('Dragon') }).decision.startsWith('Hit Dragon with '));
+  assert.strictEqual(Advise.info(W, { mon: id('Fraxure'), move: mv(W, 'Outrage') }).decision, 'Fraxure learns Outrage at Lv 60');
+  assert.strictEqual(Advise.worth(W, { mon: id('Swanna'), other: id('Swoobat'), boss: 7 }).decision.slice(0, 5), 'Pick ');
+  const VI = /[ạảấầẩẫậắằẳẵặđẹẻẽếềểễệịỉọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+  for (const D of [W, load('red')]) for (const m of D.mons) {
+    const outs = [Advise.worth(D, { mon: m.i, boss: 0 }), Advise.catchMon(D, { mon: m.i }), Advise.evolve(D, { mon: m.i }), Advise.matchup(D, { mon: m.i }),
+      Advise.info(D, { mon: m.i }), Advise.moveset(D, { mon: m.i, level: 30, boss: 0 }), Advise.items(D, { mon: m })];
+    for (const o of outs) { const txt = o.decision + ' ' + o.reasons.join(' '); assert.ok(!VI.test(txt) && !/undefined|NaN/.test(txt), D.key + ' ' + m.n + ': ' + txt); }
+  }
+}));
 test('review: a boss whose name is an English word (Will) only when meant', () => {
   const C = load('crystal');
   assert.strictEqual(C.bosses[Understand.parse(C, 'will my team beat clair', {}).boss][1], 'Clair');
