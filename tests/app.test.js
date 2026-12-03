@@ -595,6 +595,55 @@ test('lang final: the boss picker in a Vietnamese card has no English place word
   assert.ok(!opts.some(o => /Rematch|Elite Four|Pokémon League/.test(o)), opts.filter(o => /Rematch|Elite Four|Pokémon League/.test(o)).slice(0, 3).join(' | '));
   await ctx.close();
 });
+/* where an element sits on screen */
+const box = (page, sel) => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, shown: r.width > 0 && getComputedStyle(e).display !== 'none' }; });
+test('lang review: the big Pokémon name keeps its own font in Vietnamese; the jump bar sits at the pane top on a desktop', async browser => {
+  const { ctx, page } = await open(browser, { lang: 'vi', viewport: { width: 1280, height: 800 }, storage: { game: 'white', lang: 'vi' } });
+  await page.goto(URL + '#p611');
+  await page.waitForSelector('#view-detail .hero h2');
+  assert.ok(!/VT323|Press Start/.test(await page.$eval('#view-detail .hero h2', e => getComputedStyle(e).fontFamily)), 'hero name in the UI font');
+  await page.$eval('#view-detail', e => { e.scrollTop = 900; });
+  await page.waitForTimeout(100);
+  const pane = await box(page, '#view-detail'), jump = await box(page, '#view-detail .jump');
+  assert.ok(Math.abs(jump.y - pane.y) < 12, `jump bar at the pane top (${jump.y} vs ${pane.y})`);
+  await ctx.close();
+});
+test('desktop: list left, Pokémon right, sidebar tabs', async browser => {
+  const { ctx, page } = await open(browser, { viewport: { width: 1280, height: 800 }, storage: { game: 'white', 'party:white': '[611,561]', lang: 'en' } });
+  const dex = await box(page, '#tab-dex'), types = await box(page, '#tab-types');
+  assert.ok(dex.x < 260 && types.y > dex.y + 20 && Math.abs(types.x - dex.x) < 4, 'tabs stacked in the sidebar');
+  await page.$eval('#list .row[data-id="611"]', e => e.scrollIntoView({ block: 'center' }));
+  const before = await page.$eval('#view-list', e => e.scrollTop);
+  assert.ok(before > 400, 'the list pane scrolls on its own');
+  await page.click('#list .row[data-id="611"]');
+  await page.waitForSelector('#view-detail:not([hidden]) .hero');
+  const list = await box(page, '#view-list'), detail = await box(page, '#view-detail');
+  assert.ok(list.shown && detail.shown && detail.x >= list.x + list.w - 1, 'detail beside the list');
+  assert.ok(Math.abs(await page.$eval('#view-list', e => e.scrollTop) - before) < 5, 'list keeps its place');
+  assert.strictEqual(await page.locator('#list .row.sel').getAttribute('data-id'), '611');
+  assert.strictEqual(await page.isVisible('#back'), false);
+  await page.click('#tab-team');
+  await page.waitForSelector('#view-team:not([hidden]) .row');
+  await page.click('#view-team .row[data-id="561"]');
+  await page.waitForFunction(() => /Sigilyph/.test(document.querySelector('#view-detail .hero h2')?.textContent || ''));
+  assert.ok(await page.isVisible('#view-team'), 'team stays on the left');
+  await page.click('#tab-bosses');
+  await page.waitForSelector('#view-bosses:not([hidden]) .mon');
+  await page.locator('#view-bosses .mon').first().click();
+  await page.waitForFunction(() => !document.getElementById('view-detail').hidden && !document.getElementById('view-bosses').hidden);
+  await page.click('#tab-types');
+  await page.waitForSelector('#view-types:not([hidden])');
+  assert.strictEqual(await page.isVisible('#view-detail'), false, 'types has one pane');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 1280));
+  await page.goto(URL + '#p6');
+  await page.waitForSelector('#view-detail:not([hidden]) .hero');
+  assert.ok(await page.isVisible('#view-list') && await page.isVisible('#view-detail'), 'a direct link shows both panes');
+  await page.setViewportSize({ width: 800, height: 800 });
+  await page.waitForTimeout(200);
+  assert.ok(await page.isVisible('#view-detail') && !(await page.isVisible('#view-list')), 'phone layout below 960 px');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
 test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {
   const { ctx, page } = await open(browser);

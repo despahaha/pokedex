@@ -311,6 +311,7 @@ function evoBlock(m) {
 
 let lastList = '';
 function renderDetail(m) {
+  $('view-detail').dataset.mon = m.i;
   const total = m.s.reduce((a, b) => a + b, 0), size = sizeText(m);
   let order = dexOrder(), at = order.indexOf(m);
   if (at < 0) { order = M; at = order.indexOf(m); }
@@ -624,6 +625,17 @@ function migrate() {
 /*ASSISTANT*/
 
 const VIEWS = ['list', 'detail', 'types', 'places', 'place', 'bosses', 'team', 'ask', 'more', 'dock', 'games'];
+/* desktop (from 960 px): the Pokémon page sits beside the view it was opened from */
+const wideMq = matchMedia('(min-width: 960px)');
+const PANES = ['list', 'team', 'bosses', 'place', 'places'];
+let lastMon = null;
+const leftOf = h => h === '' ? 'list' : /^l\d+$/.test(h) ? 'place' : PANES.includes(h) ? h : 'list';
+const paneKey = () => [lastList, DATA && DATA.key, I18n.lang, party.size, caught.size, state.dex, state.type, state.onlyNew].join('|');
+function drawPane(v) {
+  if (v === 'place') renderPlace(+lastList.slice(1));
+  else ({ list: renderList, team: renderTeam, bosses: renderBosses, places: renderPlaces })[v]();
+  $('view-' + v).dataset.drawn = paneKey();
+}
 const scrolls = {};
 let currentHash = '', currentView = 'list';
 function route() {
@@ -632,7 +644,10 @@ function route() {
   const view = !DATA ? 'games' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
   scrolls[currentHash] = window.scrollY;
   if (view !== 'detail' && view !== 'games') lastList = view === 'list' ? '' : h;
-  VIEWS.forEach(v => { $('view-' + v).hidden = v !== view; });
+  const two = wideMq.matches && !!DATA && (view === 'detail' || PANES.includes(view));
+  const left = view === 'detail' ? leftOf(lastList) : view;
+  VIEWS.forEach(v => { $('view-' + v).hidden = v !== view && !(two && (v === left || v === 'detail')); });
+  document.body.classList.toggle('two', two);
   const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : lastList || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
   ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   document.body.classList.toggle('asking', view === 'ask');
@@ -642,9 +657,20 @@ function route() {
   $('game-btn').setAttribute('aria-pressed', view === 'games');
   keepAwake(view === 'dock');
   const cameBack = currentView === 'detail' || (currentView === 'place' && view === 'places');
-  if (view === 'detail') { state.allLocs = state.allTms = false; renderDetail(byId.get(+pm[1])); }
+  if (view === 'detail') {
+    state.allLocs = state.allTms = false; lastMon = +pm[1]; renderDetail(byId.get(lastMon)); $('view-detail').scrollTop = 0;
+    if (two && $('view-' + left).dataset.drawn !== paneKey()) drawPane(left);
+  }
   else if (view === 'place') renderPlace(+lm[1]);
   else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, ask: renderAsk, more: renderMore, dock: renderDock, games: renderGames })[view]();
+  if (two && view !== 'detail') {
+    $('view-' + view).dataset.drawn = paneKey();
+    if (lastMon != null && byId.has(lastMon)) { if (+$('view-detail').dataset.mon !== lastMon) renderDetail(byId.get(lastMon)); }
+    else { $('view-detail').dataset.mon = ''; $('view-detail').innerHTML = `<section class="box"><p class="note">${t('detail.pick')}</p></section>`; }
+  }
+  // the open Pokémon is marked in the list beside it
+  document.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel'));
+  if (two && lastMon != null) document.querySelectorAll(`#view-${left} .row[data-id="${lastMon}"]`).forEach(r => r.classList.add('sel'));
   if (resultsEl && !resultsEl.hidden) { qEl.value = ''; renderResults(); }
   const y = cameBack && view !== 'detail' ? scrolls[h] || 0 : 0;
   window.scrollTo(0, y);
@@ -747,7 +773,7 @@ $('view-place').addEventListener('click', e => { if (e.target.closest('#back-pla
 const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 $('view-detail').addEventListener('click', e => {
   if (e.target.closest('#back')) return go(lastList);
-  const id = +location.hash.slice(2);
+  const id = +($('view-detail').dataset.mon || location.hash.slice(2));   // on a desktop the page stays open beside other views
   const j = e.target.closest('[data-go]');
   if (j) return $(j.dataset.go).scrollIntoView({ behavior: smooth(), block: 'start' });
   const again = () => { const y = window.scrollY; renderDetail(byId.get(id)); window.scrollTo(0, y); };
@@ -799,6 +825,7 @@ $('def-pick').onclick = e => {
   renderTypes();
 };
 window.addEventListener('hashchange', route);
+wideMq.addEventListener('change', () => { if (DATA) route(); });
 /* a new language: redraw what is on screen (old Ask cards keep the language they were written in) */
 window.addEventListener('langchange', () => { if (DATA) { syncFilters(); setGameLabels(); } route(); });
 (async () => {
