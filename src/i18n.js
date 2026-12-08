@@ -3,8 +3,8 @@
    screen. Runs first in the page (build.py puts it at the I18N mark) and in Node tests. */
 const I18n = (() => {
   const EN = {
-    'top.options': 'Options', 'top.change': 'Change game', 'top.playing': 'Playing {game}. Change game',
-    'tabs.label': 'Sections', 'tab.dex': 'Dex', 'tab.types': 'Types', 'tab.places': 'Places', 'tab.bosses': 'Bosses', 'tab.team': 'Team', 'tab.ask': 'Ask',
+    'top.options': 'Options', 'top.shiny': 'Shiny hunt', 'top.change': 'Change game', 'top.playing': 'Playing {game}. Change game',
+    'tabs.label': 'Sections', 'tab.dex': 'Dex', 'tab.types': 'Look up', 'tab.places': 'Where', 'tab.bosses': 'Bosses', 'tab.team': 'Team', 'tab.ask': 'Ask',
     'search.ph': 'Search name, number, type, “lv 17”', 'search.label': 'Search Pokémon by name, number, type, ability or evolution level', 'search.clear': 'Clear search',
     'ask.ph': 'Ask about a move, item or team…', 'ask.photo': 'Add a photo of the game screen', 'ask.label': 'Ask a question', 'ask.send': 'Send',
     'opt.lang': 'Language',
@@ -252,8 +252,8 @@ const I18n = (() => {
     "ai.gone": "The assistant is no longer on this phone. Download it again in Options → Assistant.",
   };
   const VI = {
-    'top.options': 'Tùy chọn', 'top.change': 'Đổi game', 'top.playing': 'Đang chơi {game}. Đổi game',
-    'tabs.label': 'Các mục', 'tab.dex': 'Dex', 'tab.types': 'Hệ', 'tab.places': 'Nơi bắt', 'tab.bosses': 'Boss', 'tab.team': 'Đội', 'tab.ask': 'Hỏi',
+    'top.options': 'Tùy chọn', 'top.shiny': 'Săn shiny', 'top.change': 'Đổi game', 'top.playing': 'Đang chơi {game}. Đổi game',
+    'tabs.label': 'Các mục', 'tab.dex': 'Dex', 'tab.types': 'Tra cứu', 'tab.places': 'Nơi bắt', 'tab.bosses': 'Boss', 'tab.team': 'Đội', 'tab.ask': 'Hỏi',
     'search.ph': 'Tìm tên, số, hệ, “lv 17”', 'search.label': 'Tìm Pokémon theo tên, số, hệ, đặc tính hoặc level tiến hoá', 'search.clear': 'Xoá ô tìm',
     'ask.ph': 'Hỏi về chiêu, item hay đội hình…', 'ask.photo': 'Thêm ảnh màn hình game', 'ask.label': 'Đặt câu hỏi', 'ask.send': 'Gửi',
     'opt.lang': 'Ngôn ngữ',

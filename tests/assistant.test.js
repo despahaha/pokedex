@@ -116,7 +116,7 @@ test('lang: first language from the phone, then the stored choice; both word lis
   I18n.init({ lang: 'vi' }, 'en');
   assert.strictEqual(I18n.t('tab.places'), 'Nơi bắt');
   I18n.init({ lang: 'en' }, 'en');
-  assert.strictEqual(I18n.t('tab.places'), 'Places');
+  assert.strictEqual(I18n.t('tab.places'), 'Where');
 });
 let Vi;
 try { Vi = require('../src/assistant/vi.js'); } catch (e) { Vi = new Proxy({}, { get: () => { throw new Error('src/assistant/vi.js missing'); } }); }

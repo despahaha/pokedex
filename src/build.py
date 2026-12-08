@@ -523,6 +523,7 @@ widget_js = open(ROOT + 'widget/pokedex-widget.js', encoding='utf-8').read()
 
 page = open(SRC + 'page.html', encoding='utf-8').read()
 page = page.replace('/*STYLE*/', open(SRC + 'style.css', encoding='utf-8').read())
+page = page.replace('/*ICONS*/', open(SRC + 'icons.js', encoding='utf-8').read())
 page = page.replace('/*SPRITES*/', open(SRC + 'sprites.js', encoding='utf-8').read())
 # the assistant (Ask tab): advice and photo matching are plain functions shared with tests/assistant.test.js
 page = page.replace('/*I18N*/', open(SRC + 'i18n.js', encoding='utf-8').read())

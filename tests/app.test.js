@@ -141,14 +141,37 @@ test('clear button empties the search and closes the results', async browser => 
   await ctx.close();
 });
 
-test('the selected tab wears the look\'s accent (Dark: blue)', async browser => {
+test('the selected tab wears the look\'s active cell (Dark: a lighter grey cell, ink label)', async browser => {
   const { ctx, page } = await open(browser);
   const bg = id => page.locator(id).evaluate(e => getComputedStyle(e).backgroundColor);
-  assert.strictEqual(await bg('#tab-dex'), 'rgb(10, 132, 255)');
+  assert.strictEqual(await page.getAttribute('#tab-dex', 'aria-selected'), 'true');
+  assert.strictEqual(await bg('#tab-dex'), 'rgb(44, 44, 46)');
   await page.click('#tab-types');
   await page.waitForSelector('#tab-types[aria-selected="true"]');
-  assert.strictEqual(await bg('#tab-types'), 'rgb(10, 132, 255)');
-  assert.notStrictEqual(await bg('#tab-dex'), 'rgb(10, 132, 255)');
+  assert.strictEqual(await bg('#tab-types'), 'rgb(44, 44, 46)');
+  assert.strictEqual(await page.getAttribute('#tab-dex', 'aria-selected'), 'false');
+  assert.notStrictEqual(await bg('#tab-dex'), 'rgb(44, 44, 46)');
+  await ctx.close();
+});
+
+test('tabs: six item icons with one-line labels, at least 50px tall, in both languages', async browser => {
+  for (const lang of ['en', 'vi']) {
+    const { ctx, page } = await open(browser, { lang });
+    const tabs = await page.$$eval('.tabs [role=tab]', bs => bs.map(b => ({ id: b.id, svg: !!b.querySelector('svg.px'), h: b.getBoundingClientRect().height, text: b.innerText.trim(), lines: b.querySelector('.lb').getClientRects().length })));
+    assert.deepStrictEqual(tabs.map(t => t.id), ['tab-dex', 'tab-places', 'tab-bosses', 'tab-team', 'tab-types', 'tab-ask']);
+    tabs.forEach(t => { assert.ok(t.svg, t.id); assert.ok(t.h >= 50, t.id + ' ' + t.h); assert.strictEqual(t.lines, 1, t.id); });
+    if (lang === 'vi') assert.ok(tabs.find(t => t.id === 'tab-types').text.startsWith('Tra cứu'));
+    await ctx.close();
+  }
+});
+test('top bar: shiny and Options buttons with spoken names, away from the tabs', async browser => {
+  const { ctx, page } = await open(browser);
+  assert.strictEqual(await page.getAttribute('#open-shiny', 'aria-label'), 'Shiny hunt');
+  assert.strictEqual(await page.getAttribute('#open-more', 'aria-label'), 'Options');
+  const top = await page.$eval('#open-shiny', b => b.getBoundingClientRect().bottom);
+  assert.ok(top < 120);
+  await page.click('#open-shiny');
+  assert.strictEqual(await page.evaluate(() => location.hash), '#shiny');
   await ctx.close();
 });
 
@@ -383,6 +406,10 @@ test('every tab and the options page render at the largest text size without sid
     await page.click('#tab-' + tab);
     assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, tab + ' tab overflows');
   }
+  const vi = await open(browser, { lang: 'vi' });
+  await vi.page.click('#open-more'); await vi.page.click('[data-zoom="1.3"]');
+  assert.deepStrictEqual(await vi.page.$$eval('.tabs .lb', ls => ls.map(l => l.getClientRects().length)), [1, 1, 1, 1, 1, 1], 'VI labels stay on one line at the largest size');
+  await vi.ctx.close();
   await page.evaluate(() => { location.hash = 'p133'; });
   await page.waitForSelector('#view-detail .hero');
   assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'detail page overflows');
@@ -491,17 +518,17 @@ test('lang: Options switches to Tiếng Việt at once and for good; a Vietnames
   await page.locator('#view-more [data-lang="vi"]').click();
   await page.waitForFunction(() => document.documentElement.lang === 'vi');
   assert.strictEqual(await page.locator('#view-more h2').nth(1).textContent(), '▶Ngôn ngữ');   // Background is the first section now
-  assert.deepStrictEqual(await page.locator('.tabs [role="tab"]').evaluateAll(b => b.map(x => x.firstChild.textContent.trim())), ['Dex', 'Hệ', 'Nơi bắt', 'Boss', 'Đội', 'Hỏi']);
+  assert.deepStrictEqual(await page.locator('.tabs [role="tab"]').evaluateAll(b => b.map(x => x.querySelector('.lb').textContent.trim())), ['Dex', 'Nơi bắt', 'Boss', 'Đội', 'Tra cứu', 'Hỏi']);
   assert.strictEqual(await page.getAttribute('#view-more [data-lang="vi"]', 'aria-pressed'), 'true');
   await page.reload(); await page.waitForSelector('#view-more h2');
-  assert.strictEqual(await page.locator('#tab-types').textContent(), 'Hệ');
+  assert.strictEqual(await page.locator('#tab-types').textContent(), 'Tra cứu');
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
   const two = await open(browser, { lang: null, locale: 'vi-VN' });
   assert.strictEqual(await two.page.locator('#tab-places').textContent(), 'Nơi bắt');
   await two.ctx.close();
   const three = await open(browser, { lang: null, locale: 'en-US' });
-  assert.strictEqual(await three.page.locator('#tab-places').textContent(), 'Places');
+  assert.strictEqual(await three.page.locator('#tab-places').textContent(), 'Where');
   await three.ctx.close();
 });
 /* the visible text of the page with every name from the game's data and the allowed game words taken out */

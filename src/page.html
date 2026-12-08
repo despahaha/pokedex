@@ -16,7 +16,8 @@ try { var l = localStorage.getItem('look'); document.documentElement.dataset.loo
   <div class="wrap">
     <div class="lens"></div>
     <button class="gamebtn" id="game-btn" aria-label="Change game" data-i18n-attr="aria-label:top.change"><span id="game-label"><span class="glabel plain"><b>POKéDEX</b></span></span><span class="gcaret" aria-hidden="true">▾</span></button>
-    <button class="topbtn gearbtn" id="open-more" aria-pressed="false" aria-label="Options" data-i18n-attr="aria-label:top.options"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26.22 14.05 L29.10 14.35 L29.10 17.65 L26.22 17.95 L25.41 20.43 L27.57 22.36 L25.62 25.04 L23.12 23.58 L21.01 25.11 L21.62 27.94 L18.47 28.97 L17.30 26.32 L14.70 26.32 L13.53 28.97 L10.38 27.94 L10.99 25.11 L8.88 23.58 L6.38 25.04 L4.43 22.36 L6.59 20.43 L5.78 17.95 L2.90 17.65 L2.90 14.35 L5.78 14.05 L6.59 11.57 L4.43 9.64 L6.38 6.96 L8.88 8.42 L10.99 6.89 L10.38 4.06 L13.53 3.03 L14.70 5.68 L17.30 5.68 L18.47 3.03 L21.62 4.06 L21.01 6.89 L23.12 8.42 L25.62 6.96 L27.57 9.64 L25.41 11.57Z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.4" fill="none" stroke="currentColor" stroke-width="2.3"/></svg></button>
+    <button class="topbtn iconbtn" id="open-shiny" aria-label="Shiny hunt" data-i18n-attr="aria-label:top.shiny"><i data-icon="shiny"></i><span id="shiny-n" hidden></span></button>
+    <button class="topbtn iconbtn gearbtn" id="open-more" aria-pressed="false" aria-label="Options" data-i18n-attr="aria-label:top.options"><i data-icon="gear"></i></button>
   </div>
 </header>
 
@@ -78,12 +79,12 @@ try { var l = localStorage.getItem('look'); document.documentElement.dataset.loo
       <button id="ask-send" aria-label="Send" data-i18n-attr="aria-label:ask.send">↑</button>
     </div>
     <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:tabs.label" role="tablist">
-      <button id="tab-dex" role="tab" aria-selected="true" data-i18n="tab.dex">Dex</button>
-      <button id="tab-types" role="tab" aria-selected="false" data-i18n="tab.types">Types</button>
-      <button id="tab-places" role="tab" aria-selected="false" data-i18n="tab.places">Places</button>
-      <button id="tab-bosses" role="tab" aria-selected="false" data-i18n="tab.bosses">Bosses</button>
-      <button id="tab-team" role="tab" aria-selected="false"><span data-i18n="tab.team">Team</span><span class="n" id="team-n">0</span></button>
-      <button id="tab-ask" role="tab" aria-selected="false" data-i18n="tab.ask">Ask</button>
+      <button id="tab-dex" role="tab" aria-selected="true"><i data-icon="dex"></i><span class="lb" data-i18n="tab.dex">Dex</span></button>
+      <button id="tab-places" role="tab" aria-selected="false"><i data-icon="map"></i><span class="lb" data-i18n="tab.places">Where</span></button>
+      <button id="tab-bosses" role="tab" aria-selected="false"><i data-icon="badge"></i><span class="lb" data-i18n="tab.bosses">Bosses</span></button>
+      <button id="tab-team" role="tab" aria-selected="false"><i data-icon="ball"></i><span class="lb" data-i18n="tab.team">Team</span><span class="n" id="team-n">0</span></button>
+      <button id="tab-types" role="tab" aria-selected="false"><i data-icon="bag"></i><span class="lb" data-i18n="tab.types">Look up</span></button>
+      <button id="tab-ask" role="tab" aria-selected="false"><i data-icon="ask"></i><span class="lb" data-i18n="tab.ask">Ask</span></button>
     </nav>
   </div>
 </div>
@@ -139,6 +140,8 @@ const saveCaught = () => store('caught:' + DATA.key, caught);
 const qEl = $('q'), resultsEl = $('results'), bottomEl = $('bottom');
 const state = { dex: 'unova', q: '', type: -1, onlyNew: false, atk: 0, def: [], allLocs: false, allTms: false, shiny: false };
 
+/*ICONS*/
+document.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = icon(el.dataset.icon); });
 /*SPRITES*/
 /* Pictures come from the PokeAPI sprite collection and are never copied into this app: first the sprites of the
    game's own era, then the shared pixel set, then a drawn mascot. An empty DATA.sprite (the claude.ai copy, where
@@ -776,6 +779,7 @@ $('type-toggle').onclick = () => {
 $('typebar').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.type = +b.dataset.t; showTypes(false); syncFilters(); window.scrollTo(0, 0); };
 $('tab-dex').onclick = () => go('');
 ['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
+$('open-shiny').onclick = () => go('shiny');
 $('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
 $('game-btn').onclick = () => go(currentView === 'games' && DATA ? lastList : 'games');
 $('view-games').addEventListener('click', e => { const b = e.target.closest('[data-game]'); if (b) chooseGame(b.dataset.game); });

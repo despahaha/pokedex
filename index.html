@@ -105,12 +105,19 @@ body.dock .top, body.dock .bottom { display: none; }
 #q::-webkit-search-cancel-button { display: none; }
 #q::placeholder { color: var(--mute); }
 #q-clear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface2); font-size: 15px; flex: none; }
-.tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 999px; box-shadow: var(--card-shadow); padding: 5px; }
-.tabs button { flex: 1 1 0; min-width: 0; height: 40px; border: 0; background: none; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--mute); display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
-.tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 18px; box-shadow: var(--card-shadow); padding: 5px; }
+.tabs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 54px; border: 0; background: none; border-radius: 14px; padding: 4px 0 3px; color: var(--mute); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.tabs .lb { font-size: 10px; font-weight: 700; line-height: 1.2; white-space: nowrap; max-width: 100%; }
+.tabs button[aria-selected="true"] { background: var(--surface2); color: var(--ink); }
+html[data-look="navy"] .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+html[data-look="light"] .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); outline: 2px solid var(--ink); outline-offset: -2px; }
+svg.px { width: 26px; height: 26px; flex: none; shape-rendering: crispEdges; image-rendering: pixelated; display: block; }
+.tabs button > svg.px { width: 26px; height: 26px; }
+/* team count rides on the icon's corner so the label keeps its own line */
+.tabs .n { position: absolute; top: 2px; right: calc(50% - 24px); }
 .tabs .n { font-size: 10px; font-weight: 800; background: var(--lv-bg); color: var(--lv-ink); border-radius: 999px; padding: 2px 5px; }
 
-main { padding-block: 14px calc(150px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
+main { padding-block: 14px calc(170px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
 .box { background: var(--surface); border-radius: 18px; box-shadow: var(--card-shadow); padding: 14px; scroll-margin-top: calc(var(--safe-t) + var(--bar-h) + 60px); }
 .box > h2 { font-weight: 800; font-size: 13px; letter-spacing: .04em; line-height: 1.4; margin: 2px 0 12px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
 .box > h2::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; }
@@ -379,7 +386,9 @@ body.asking .composer { display: flex; }
   .bottom .results { order: 2; max-height: 58vh; flex: none; }
   .bottom .tabs { order: 3; flex-direction: column; border-radius: 18px; padding: 6px; }
   .bottom.typing .tabs { display: flex; }
-  .bottom .tabs button { flex: none; justify-content: flex-start; padding: 0 16px; height: 46px; font-size: 12px; }
+  .bottom .tabs button { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 14px; min-height: 50px; height: 50px; }
+  .bottom .tabs .lb { font-size: 13px; }
+  .tabs .n { position: static; margin-left: auto; }
   body.asking .searchbar { display: flex; }
   body.asking .results:not([hidden]) { display: flex; }
   body.asking .composer { position: fixed; bottom: 18px; left: calc(var(--side) + 20px + max(0px, (var(--vw) - var(--side) - 40px - 760px) / 2)); width: min(760px, calc(var(--vw) - var(--side) - 40px)); z-index: 21; }
@@ -397,7 +406,6 @@ body.asking .composer { display: flex; }
   .jump { top: -14px; }   /* the pane has 14 px padding at the top */
   .box { scroll-margin-top: 60px; }
   #q { font-size: 15px; }
-  .bottom .tabs button { font-size: 12px; }
 }
 
 /* Options: Background picker, three small previews (page, two cards, accent) */
@@ -414,7 +422,10 @@ body.asking .composer { display: flex; }
 
 /* Options gear */
 .gearbtn { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--top-ink); background: rgb(255 255 255 / .16); }
-.gearbtn svg { width: 26px; height: 26px; }
+.iconbtn { margin-left: 0; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--top-ink); background: rgb(255 255 255 / .16); position: relative; }
+#open-shiny { margin-left: auto; }
+.iconbtn svg.px { width: 26px; height: 26px; }
+#shiny-n { position: absolute; top: -2px; right: -2px; min-width: 16px; padding: 1px 4px; border-radius: 999px; font-size: 10px; font-weight: 800; line-height: 14px; background: var(--lv-bg); color: var(--lv-ink); text-align: center; }
 .gearbtn[aria-pressed="true"] { background: var(--top-ink); color: var(--top-bg); }
 
 /* Look-specific shape. The card edge comes from the tokens; Dark groups the list rows in one rounded block, iOS style. */
@@ -437,7 +448,8 @@ html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
   <div class="wrap">
     <div class="lens"></div>
     <button class="gamebtn" id="game-btn" aria-label="Change game" data-i18n-attr="aria-label:top.change"><span id="game-label"><span class="glabel plain"><b>POKéDEX</b></span></span><span class="gcaret" aria-hidden="true">▾</span></button>
-    <button class="topbtn gearbtn" id="open-more" aria-pressed="false" aria-label="Options" data-i18n-attr="aria-label:top.options"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26.22 14.05 L29.10 14.35 L29.10 17.65 L26.22 17.95 L25.41 20.43 L27.57 22.36 L25.62 25.04 L23.12 23.58 L21.01 25.11 L21.62 27.94 L18.47 28.97 L17.30 26.32 L14.70 26.32 L13.53 28.97 L10.38 27.94 L10.99 25.11 L8.88 23.58 L6.38 25.04 L4.43 22.36 L6.59 20.43 L5.78 17.95 L2.90 17.65 L2.90 14.35 L5.78 14.05 L6.59 11.57 L4.43 9.64 L6.38 6.96 L8.88 8.42 L10.99 6.89 L10.38 4.06 L13.53 3.03 L14.70 5.68 L17.30 5.68 L18.47 3.03 L21.62 4.06 L21.01 6.89 L23.12 8.42 L25.62 6.96 L27.57 9.64 L25.41 11.57Z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.4" fill="none" stroke="currentColor" stroke-width="2.3"/></svg></button>
+    <button class="topbtn iconbtn" id="open-shiny" aria-label="Shiny hunt" data-i18n-attr="aria-label:top.shiny"><i data-icon="shiny"></i><span id="shiny-n" hidden></span></button>
+    <button class="topbtn iconbtn gearbtn" id="open-more" aria-pressed="false" aria-label="Options" data-i18n-attr="aria-label:top.options"><i data-icon="gear"></i></button>
   </div>
 </header>
 
@@ -499,12 +511,12 @@ html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
       <button id="ask-send" aria-label="Send" data-i18n-attr="aria-label:ask.send">↑</button>
     </div>
     <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:tabs.label" role="tablist">
-      <button id="tab-dex" role="tab" aria-selected="true" data-i18n="tab.dex">Dex</button>
-      <button id="tab-types" role="tab" aria-selected="false" data-i18n="tab.types">Types</button>
-      <button id="tab-places" role="tab" aria-selected="false" data-i18n="tab.places">Places</button>
-      <button id="tab-bosses" role="tab" aria-selected="false" data-i18n="tab.bosses">Bosses</button>
-      <button id="tab-team" role="tab" aria-selected="false"><span data-i18n="tab.team">Team</span><span class="n" id="team-n">0</span></button>
-      <button id="tab-ask" role="tab" aria-selected="false" data-i18n="tab.ask">Ask</button>
+      <button id="tab-dex" role="tab" aria-selected="true"><i data-icon="dex"></i><span class="lb" data-i18n="tab.dex">Dex</span></button>
+      <button id="tab-places" role="tab" aria-selected="false"><i data-icon="map"></i><span class="lb" data-i18n="tab.places">Where</span></button>
+      <button id="tab-bosses" role="tab" aria-selected="false"><i data-icon="badge"></i><span class="lb" data-i18n="tab.bosses">Bosses</span></button>
+      <button id="tab-team" role="tab" aria-selected="false"><i data-icon="ball"></i><span class="lb" data-i18n="tab.team">Team</span><span class="n" id="team-n">0</span></button>
+      <button id="tab-types" role="tab" aria-selected="false"><i data-icon="bag"></i><span class="lb" data-i18n="tab.types">Look up</span></button>
+      <button id="tab-ask" role="tab" aria-selected="false"><i data-icon="ask"></i><span class="lb" data-i18n="tab.ask">Ask</span></button>
     </nav>
   </div>
 </div>
@@ -515,8 +527,8 @@ html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
    screen. Runs first in the page (build.py puts it at the I18N mark) and in Node tests. */
 const I18n = (() => {
   const EN = {
-    'top.options': 'Options', 'top.change': 'Change game', 'top.playing': 'Playing {game}. Change game',
-    'tabs.label': 'Sections', 'tab.dex': 'Dex', 'tab.types': 'Types', 'tab.places': 'Places', 'tab.bosses': 'Bosses', 'tab.team': 'Team', 'tab.ask': 'Ask',
+    'top.options': 'Options', 'top.shiny': 'Shiny hunt', 'top.change': 'Change game', 'top.playing': 'Playing {game}. Change game',
+    'tabs.label': 'Sections', 'tab.dex': 'Dex', 'tab.types': 'Look up', 'tab.places': 'Where', 'tab.bosses': 'Bosses', 'tab.team': 'Team', 'tab.ask': 'Ask',
     'search.ph': 'Search name, number, type, “lv 17”', 'search.label': 'Search Pokémon by name, number, type, ability or evolution level', 'search.clear': 'Clear search',
     'ask.ph': 'Ask about a move, item or team…', 'ask.photo': 'Add a photo of the game screen', 'ask.label': 'Ask a question', 'ask.send': 'Send',
     'opt.lang': 'Language',
@@ -764,8 +776,8 @@ const I18n = (() => {
     "ai.gone": "The assistant is no longer on this phone. Download it again in Options → Assistant.",
   };
   const VI = {
-    'top.options': 'Tùy chọn', 'top.change': 'Đổi game', 'top.playing': 'Đang chơi {game}. Đổi game',
-    'tabs.label': 'Các mục', 'tab.dex': 'Dex', 'tab.types': 'Hệ', 'tab.places': 'Nơi bắt', 'tab.bosses': 'Boss', 'tab.team': 'Đội', 'tab.ask': 'Hỏi',
+    'top.options': 'Tùy chọn', 'top.shiny': 'Săn shiny', 'top.change': 'Đổi game', 'top.playing': 'Đang chơi {game}. Đổi game',
+    'tabs.label': 'Các mục', 'tab.dex': 'Dex', 'tab.types': 'Tra cứu', 'tab.places': 'Nơi bắt', 'tab.bosses': 'Boss', 'tab.team': 'Đội', 'tab.ask': 'Hỏi',
     'search.ph': 'Tìm tên, số, hệ, “lv 17”', 'search.label': 'Tìm Pokémon theo tên, số, hệ, đặc tính hoặc level tiến hoá', 'search.clear': 'Xoá ô tìm',
     'ask.ph': 'Hỏi về chiêu, item hay đội hình…', 'ask.photo': 'Thêm ảnh màn hình game', 'ask.label': 'Đặt câu hỏi', 'ask.send': 'Gửi',
     'opt.lang': 'Ngôn ngữ',
@@ -1098,6 +1110,167 @@ const saveCaught = () => store('caught:' + DATA.key, caught);
 const qEl = $('q'), resultsEl = $('results'), bottomEl = $('bottom');
 const state = { dex: 'unova', q: '', type: -1, onlyNew: false, atk: 0, def: [], allLocs: false, allTms: false, shiny: false };
 
+/* Pixel icons of our own (16x16, one letter per pixel, '.' is empty). icon(name) draws one as inline SVG rectangles. */
+const ICON_PAL = { k:'#16161d', w:'#ffffff', g:'#c3c3cc', G:'#7c7c8a', r:'#e8402a', R:'#a5241a', y:'#ffd23f', Y:'#d39a12', b:'#46a3ff', B:'#1f63c2', c:'#8fe3ff', n:'#5cbf4a', m:'#efe0b0', M:'#c7ad6e', o:'#ef8a3c', O:'#b05a1c' };
+const ICONS = {
+  dex: [
+    '................',
+    '.kkkkkkkkkkkkkk.',
+    '.krrrrrrrrrrrrk.',
+    '.krkkkrrrrrrrrk.',
+    '.kkwbbkryrnrbrk.',
+    '.kkbbBkrrrrrrrk.',
+    '.krkkkrrrrrrrrk.',
+    '.kRRRRRRRRRRRRk.',
+    '.kkkkkkkkkkkkkk.',
+    '.krrrrrrrrrrrrk.',
+    '.krkkkkkkkkkkrk.',
+    '.krkcccccccckrk.',
+    '.krkcwcccccckrk.',
+    '.krkkkkkkkkkkrk.',
+    '.kRRRRRRRRRRRRk.',
+    '.kkkkkkkkkkkkkk.'
+  ],
+  map: [
+    '..........kkk...',
+    '.........krrrk..',
+    '.........krwrk..',
+    '.kkkkkkkkkrrrkk.',
+    '.kmnnMmmbbkrkmk.',
+    '.kmnnMmbbbMkbmk.',
+    '.kmmnMmbbmMmmmk.',
+    '.kmmmMmmmmMnnmk.',
+    '.kbmmMmmmmMnnmk.',
+    '.kbbmMmnnmMmmmk.',
+    '.kbbmMnnnmMmbbk.',
+    '.kmmmMmnmmMmbbk.',
+    '.kmmmMmmmmMmmmk.',
+    '.kMMMMMMMMMMMMk.',
+    '.kkkkkkkkkkkkkk.',
+    '................'
+  ],
+  badge: [
+    '................',
+    '.......kk.......',
+    '......kyyk......',
+    '.....kywyyk.....',
+    '....kyyyyyYk....',
+    '...kyyykkyyYk...',
+    '..kyyykbbkyyYk..',
+    '.kyyykbwbBkyyYk.',
+    '.kyyykbbBBkyyYk.',
+    '..kyyykBBkyyYk..',
+    '...kyyykkyyYk...',
+    '....kyyyyYYk....',
+    '.....kyyYYk.....',
+    '......kYYk......',
+    '.......kk.......',
+    '................'
+  ],
+  ball: [
+    '................',
+    '.....kkkkkk.....',
+    '...kkrrrrrrkk...',
+    '..krrwwrrrrrrk..',
+    '.krrwwrrrrrrrRk.',
+    '.krwrrrrrrrrrRk.',
+    'krrrrrkkkkrrrrRk',
+    'kkkkkkkwwkkkkkkk',
+    'kkkkkkkwgkkkkkkk',
+    'kwwwwwkkkkwwwwgk',
+    '.kwwwwwwwwwwwgk.',
+    '.kwwwwwwwwwwwgk.',
+    '..kwwwwwwwwwgk..',
+    '...kkggggggkk...',
+    '.....kkkkkk.....',
+    '................'
+  ],
+  bag: [
+    '................',
+    '......kkkk......',
+    '.....k....k.....',
+    '.....k....k.....',
+    '..kkkkkkkkkkkk..',
+    '..kooooooooOOk..',
+    '..kooooyyoooOk..',
+    '..kkkkkyykkkkk..',
+    '..koooooooooOk..',
+    '..koooooooooOk..',
+    '..koOOOOOOOoOk..',
+    '..koOoooooOoOk..',
+    '..koOOOOOOOoOk..',
+    '..kOOOOOOOOOOk..',
+    '..kkkkkkkkkkkk..',
+    '................'
+  ],
+  ask: [
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.kwwwwwwwwwwwwk.',
+    '.kwwwwbbbbwwwwk.',
+    '.kwwwbbwwbbwwwk.',
+    '.kwwwwwwwbbwwwk.',
+    '.kwwwwwwbbwwwwk.',
+    '.kwwwwwbbwwwwwk.',
+    '.kwwwwwwwwwwwwk.',
+    '.kwwwwwbbwwwwwk.',
+    '.kgwwwwwwwwwwgk.',
+    '..kkkkwwkkkkkk..',
+    '.....kwk........',
+    '....kk..........',
+    '................',
+    '................'
+  ],
+  shiny: [
+    '......k.........',
+    '.....kyk........',
+    '.....kyk........',
+    '....kyyyk.......',
+    '...kyywyyk......',
+    'kyyyywwwyyyyk...',
+    '...kyywyyk......',
+    '....kyyyk.......',
+    '.....kyk........',
+    '.....kyk...k....',
+    '......k...kyk...',
+    '.........kywyk..',
+    '..........kyk...',
+    '...........k....',
+    '................',
+    '................'
+  ],
+  gear: [
+    '................',
+    '......kkkk......',
+    '..kk..kggk..kk..',
+    '..kgkkggggkkgk..',
+    '...kggggggggk...',
+    '..kggggkkggggk..',
+    'kkkgggk..kgggkkk',
+    'kgggggk..kgggggk',
+    'kgggggk..kgggggk',
+    'kkkgggk..kgggkkk',
+    '..kggggkkggggk..',
+    '...kggggggggk...',
+    '..kgkkggggkkgk..',
+    '..kk..kggk..kk..',
+    '......kkkk......',
+    '................'
+  ]
+};
+const icon = name => {
+  let out = '';
+  ICONS[name].forEach((row, y) => {
+    for (let x = 0, e; x < 16; x = e) {
+      const ch = row[x];
+      for (e = x + 1; e < 16 && row[e] === ch; e++);
+      if (ch !== '.') out += `<rect x="${x}" y="${y}" width="${e - x}" height="1" fill="${ICON_PAL[ch]}"/>`;
+    }
+  });
+  return `<svg class="px" viewBox="0 0 16 16" aria-hidden="true">${out}</svg>`;
+};
+
+document.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = icon(el.dataset.icon); });
 /* Hand-drawn 16x16 mascots, one per body shape. # outline, A body, B accent, W light, K eye. */
 const SHAPES = {
 1:`................|.....######.....|...##AAAAAA##...|..#AAAAAAAAAA#..|.#AAAAAAAAAAAA#.|.#AAAAAAAAAAAA#.|#AAAKAAAAAAKAAA#|#AAAKAAAAAAKAAA#|#AAAAAAAAAAAAAA#|#AAAAAA##AAAAAA#|.#AAAAAAAAAAAA#.|.#BBAAAAAAAABB#.|..#BBBBBBBBBB#..|...##BBBBBB##...|.....######.....|................`,
@@ -4198,6 +4371,7 @@ $('type-toggle').onclick = () => {
 $('typebar').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.type = +b.dataset.t; showTypes(false); syncFilters(); window.scrollTo(0, 0); };
 $('tab-dex').onclick = () => go('');
 ['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
+$('open-shiny').onclick = () => go('shiny');
 $('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
 $('game-btn').onclick = () => go(currentView === 'games' && DATA ? lastList : 'games');
 $('view-games').addEventListener('click', e => { const b = e.target.closest('[data-game]'); if (b) chooseGame(b.dataset.game); });
