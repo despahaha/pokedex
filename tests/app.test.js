@@ -97,47 +97,35 @@ test('a sprite seen online is still shown when offline', async browser => {
   await ctx.close();
 });
 
-test('search bar sits at the bottom of the screen, just above the tabs', async browser => {
+test('search: the box sits at the top of Dex and filters the list as you type', async browser => {
   const { ctx, page } = await open(browser);
-  const q = await page.locator('#q').boundingBox(), tabs = await page.locator('.tabs').boundingBox();
-  assert.ok(q.y > 844 * 0.7, 'search bar should be in the bottom part of the screen, y=' + q.y);
-  assert.ok(q.y + q.height <= tabs.y, 'search bar should be above the tab row');
-  await ctx.close();
-});
-
-test('typing in the search bar lists matches above it, and tapping one opens that Pokémon', async browser => {
-  const { ctx, page } = await open(browser);
-  assert.ok(await page.locator('#results').isHidden(), 'no results while the box is empty');
+  const box = await page.$eval('#q', e => e.getBoundingClientRect().top);
+  assert.ok(box < 200, 'search near the top, got ' + box);
+  assert.ok(await page.$eval('#q', e => !!e.closest('#view-list')));
   await page.fill('#q', 'snivy');
-  assert.deepStrictEqual(await page.locator('#results [data-id]').evaluateAll(els => els.map(e => e.dataset.id)), ['495']);
-  const sheet = await page.locator('#results').boundingBox(), q = await page.locator('#q').boundingBox();
-  assert.ok(sheet.y + sheet.height <= q.y, 'results open above the search bar');
-  await page.click('#results [data-id="495"]');
-  await page.waitForFunction(() => location.hash === '#p495');
-  assert.ok(await page.locator('#results').isHidden(), 'results close after picking');
-  assert.strictEqual(await page.inputValue('#q'), '');
-  assert.ok(await page.locator('.tabs').isVisible(), 'tabs come back after picking');
+  assert.deepStrictEqual(await page.$$eval('#list .row', rs => rs.map(r => r.dataset.id)), ['495']);
+  await page.click('#list .row[data-id="495"]');
+  await page.waitForSelector('#view-detail:not([hidden]) .hero');
   await ctx.close();
 });
-
-test('search finds Pokémon outside the Unova list, by type and by evolution level', async browser => {
-  const { ctx, page } = await open(browser);
-  const ids = async q => { await page.fill('#q', q); return page.locator('#results [data-id]').evaluateAll(els => els.map(e => +e.dataset.id)); };
-  assert.ok((await ids('pikachu')).includes(25), 'Pikachu is not in the Unova list but should be found');
-  assert.ok((await ids('lv 17')).includes(495) && !(await ids('lv 17')).includes(496), 'Snivy evolves at 17, Servine does not');
-  assert.ok((await ids('dragon')).includes(610), 'Axew is a Dragon type');
-  await ctx.close();
-});
-
-test('clear button empties the search and closes the results', async browser => {
+test('search: finds Pokémon outside the Unova list, by type and by evolution level; clear restores the list', async browser => {
   const { ctx, page } = await open(browser);
   assert.ok(await page.locator('#q-clear').isHidden(), 'no clear button while the box is empty');
-  await page.fill('#q', 'snivy');
+  await page.fill('#q', 'pikachu');
+  assert.ok(await page.locator('#list .row[data-id="25"]').count());
+  await page.fill('#q', 'lv 17');
+  assert.ok(await page.locator('#list .row[data-id="495"]').count());
   await page.click('#q-clear');
+  assert.strictEqual(await page.locator('#list .row').count(), 156);
   assert.strictEqual(await page.inputValue('#q'), '');
-  assert.ok(await page.locator('#results').isHidden());
-  assert.ok(await page.locator('#q-clear').isHidden());
-  assert.strictEqual(await page.locator('#list .row').count(), 156, 'the Dex list itself is untouched by searching');
+  await ctx.close();
+});
+test('search: switching game clears the search box', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.fill('#q', 'snivy');
+  await pick(page, 'firered');
+  assert.strictEqual(await page.inputValue('#q'), '');
+  assert.ok(await page.locator('#list .row').count() > 100);
   await ctx.close();
 });
 
@@ -648,15 +636,11 @@ test('desktop review: panes follow game, language, team and zoom; Ask scrolls; r
   const pk = await box(page, '#view-games');
   assert.ok(Math.abs(pk.x - (1280 - pk.x - pk.w)) < 4, 'picker centred on the whole width, no empty strip for the hidden sidebar: ' + JSON.stringify(pk));
   await page.click('#game-btn');
-  // Ask: new answers come into view; search still shows results
+  // Ask: new answers come into view
   await page.click('#tab-ask'); await page.waitForSelector('body.asking');
   for (const q of ['is axew good', 'where to catch sandile', 'fraxure best moves', 'rate my team', 'is axew good']) await typed(page, q);
   const last = await box(page, '#view-ask .ask-card:last-of-type');
   assert.ok(last.y < 800, 'the newest answer is in view');
-  await page.fill('#q', 'char');
-  await page.waitForTimeout(150);
-  assert.ok(await page.isVisible('#results'), 'search works on Ask');
-  await page.fill('#q', '');
   // the largest text size keeps the page itself from scrolling and the input on screen
   await page.click('#open-more'); await page.click('#view-more [data-zoom="1.3"]');
   await page.click('#tab-ask'); await page.waitForSelector('body.asking');
@@ -671,13 +655,13 @@ test('desktop review: panes follow game, language, team and zoom; Ask scrolls; r
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
-test('desktop: search in the sidebar and Ask input under the chat', async browser => {
+test('desktop: search at the top of the Dex pane and Ask input under the chat', async browser => {
   const { ctx, page } = await open(browser, { viewport: { width: 1280, height: 800 }, storage: { game: 'white', 'party:white': '[611]', lang: 'en' } });
   await page.fill('#q', 'frax');
-  await page.waitForSelector('#results:not([hidden]) [data-id]');
-  const q = await box(page, '#q'), res = await box(page, '#results');
-  assert.ok(res.x < 260 && res.y > q.y, 'results open below the box, inside the sidebar');
-  await page.click('#results [data-id="611"]');
+  await page.waitForSelector('#list .row[data-id="611"]');
+  const q = await box(page, '#q');
+  assert.ok(q.x > 260 && q.y < 200, 'search box at the top of the Dex pane, not in the sidebar: ' + JSON.stringify(q));
+  await page.click('#list .row[data-id="611"]');
   await page.waitForFunction(() => /Fraxure/.test(document.querySelector('#view-detail .hero h2')?.textContent || ''));
   await page.click('#tab-ask');
   await page.waitForSelector('body.asking');

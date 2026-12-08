@@ -24,6 +24,11 @@ try { var l = localStorage.getItem('look'); document.documentElement.dataset.loo
 <div class="wrap">
   <main id="view-list">
     <div class="tools">
+      <div class="searchbar">
+        <span class="mag" aria-hidden="true"></span>
+        <input id="q" type="search" placeholder="Search name, number, type, “lv 17”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search Pokémon by name, number, type, ability or evolution level" data-i18n-attr="placeholder:search.ph;aria-label:search.label">
+        <button id="q-clear" aria-label="Clear search" data-i18n-attr="aria-label:search.clear" hidden>✕</button>
+      </div>
       <div class="seg">
         <button class="chip" id="dex-unova" aria-pressed="true">Unova</button>
         <button class="chip" id="dex-nat" aria-pressed="false">All</button>
@@ -67,12 +72,6 @@ try { var l = localStorage.getItem('look'); document.documentElement.dataset.loo
 
 <div class="bottom" id="bottom">
   <div class="wrap">
-    <div class="results" id="results" hidden></div>
-    <div class="searchbar">
-      <span class="mag" aria-hidden="true"></span>
-      <input id="q" type="search" placeholder="Search name, number, type, “lv 17”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search Pokémon by name, number, type, ability or evolution level" data-i18n-attr="placeholder:search.ph;aria-label:search.label">
-      <button id="q-clear" aria-label="Clear search" data-i18n-attr="aria-label:search.clear" hidden>✕</button>
-    </div>
     <div class="composer" id="composer">
       <label class="plus" id="ask-plus" aria-label="Add a photo of the game screen" data-i18n-attr="aria-label:ask.photo">+<input type="file" accept="image/*" id="ask-file"></label>
       <input id="ask-text" type="text" placeholder="Ask about a move, item or team…" autocomplete="off" enterkeyhint="send" aria-label="Ask a question" data-i18n-attr="placeholder:ask.ph;aria-label:ask.label">
@@ -137,7 +136,7 @@ let party = new Set(), caught = new Set();
 const saveParty = () => { store('party:' + DATA.key, party); $('team-n').textContent = party.size; };
 const saveCaught = () => store('caught:' + DATA.key, caught);
 
-const qEl = $('q'), resultsEl = $('results'), bottomEl = $('bottom');
+const qEl = $('q'), bottomEl = $('bottom');
 const state = { dex: 'unova', q: '', type: -1, onlyNew: false, atk: 0, def: [], allLocs: false, allTms: false, shiny: false };
 
 /*ICONS*/
@@ -200,7 +199,14 @@ function matches(m, q) {
 }
 function renderList() {
   const all = dexOrder();
-  const rows = all.filter(m => (state.type < 0 || m.t.includes(state.type)) && (!state.onlyNew || !caught.has(m.i)));
+  const q = state.q;
+  let pool = all;
+  if (q) {   /* searching looks through the whole game, regional numbers first */
+    pool = M.filter(m => matches(m, q));
+    if (state.dex === 'unova') pool.sort((a, b) => (a.u === undefined) - (b.u === undefined) || (a.ud ?? 0) - (b.ud ?? 0) || (a.u ?? a.i) - (b.u ?? b.i));
+  }
+  $('q-clear').hidden = !qEl.value;
+  const rows = pool.filter(m => (state.type < 0 || m.t.includes(state.type)) && (!state.onlyNew || !caught.has(m.i)));
   $('count').textContent = t('list.count', { n: rows.length, c: all.filter(m => caught.has(m.i)).length, all: all.length });
   $('list').innerHTML = rows.length ? rows.map(rowHTML).join('')
     : `<li class="empty">${t('list.none', { n: M.length })}</li>`;
@@ -609,7 +615,7 @@ function setGame(data) {
   M.forEach(m => { if (m.f && byId.has(m.f)) { if (!kids.has(m.f)) kids.set(m.f, []); kids.get(m.f).push(m); } });
   M.forEach(m => (m.e || []).forEach(e => { if (!atPlace.has(e[0])) atPlace.set(e[0], []); atPlace.get(e[0]).push([m, e]); }));
   party = load('party:' + data.key); caught = load('caught:' + data.key);
-  state.type = -1; state.atk = Math.max(0, T.indexOf('Fire')); state.def = [Math.max(0, T.indexOf('Grass'))];
+  state.q = ''; qEl.value = ''; state.type = -1; state.atk = Math.max(0, T.indexOf('Fire')); state.def = [Math.max(0, T.indexOf('Grass'))];
   store('game', data.key);
   const g = gameOf(data.key);
   $('game-label').innerHTML = label(g, 'small');
@@ -695,7 +701,6 @@ function route() {
   // the open Pokémon is marked in the list beside it
   document.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel'));
   if (two && lastMon != null) document.querySelectorAll(`#view-${left} .row[data-id="${lastMon}"]`).forEach(r => r.classList.add('sel'));
-  if (resultsEl && !resultsEl.hidden) { qEl.value = ''; renderResults(); }
   const y = cameBack && view !== 'detail' ? scrolls[h] || 0 : 0;
   window.scrollTo(0, y);
   /* iOS can leave the sticky bars where they were if the page changed while it was mid-scroll; scrolling again settles them */
@@ -706,7 +711,6 @@ const go = h => { if (location.hash.replace('#', '') === h) route(); else locati
 /* any element with data-id opens that Pokémon, data-loc that place */
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-id]');
-  if (a && a.closest('#results')) { const id = a.dataset.id; closeSearch(); return afterKeyboard(() => go('p' + id)); }
   if (a) return go('p' + a.dataset.id);
   const l = e.target.closest('[data-loc]'); if (l) return go('l' + l.dataset.loc);
 });
@@ -723,7 +727,7 @@ function syncFilters() {
 const showTypes = on => { $('typebar').hidden = !on; $('type-toggle').setAttribute('aria-expanded', on); };
 try { if (localStorage.getItem('dex') === 'nat') state.dex = 'nat'; } catch (e) {}
 
-/* ---- search: a bar at the bottom whose results open upward; while typing it rides on top of the keyboard ---- */
+/* ---- the Ask composer rides on top of the on-screen keyboard ---- */
 const vv = window.visualViewport;
 /* the on-screen keyboard shrinks the visual viewport but not the layout the fixed bar is placed in */
 const keyboardHeight = () => vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
@@ -731,44 +735,16 @@ let keyboardWasOpen = false;
 function ride() {
   const kb = keyboardHeight(), open = kb > 80;
   bottomEl.style.transform = kb > 0 ? `translateY(${-kb / zoom}px)` : '';
-  bottomEl.classList.toggle('typing', open || document.activeElement === qEl);
+  bottomEl.classList.toggle('typing', open);
   /* once the keyboard is gone, a no-op scroll makes iOS put the sticky bars back where they belong */
   if (keyboardWasOpen && !open) window.scrollTo(window.scrollX, window.scrollY);
   keyboardWasOpen = open;
 }
 if (vv) { vv.addEventListener('resize', ride); vv.addEventListener('scroll', ride); }
-qEl.addEventListener('focus', ride);
-qEl.addEventListener('blur', () => setTimeout(ride, 60));
-function renderResults() {
-  const q = qEl.value.trim().toLowerCase();
-  $('q-clear').hidden = !qEl.value;
-  if (!q) { resultsEl.hidden = true; resultsEl.innerHTML = ''; return; }
-  const hits = M.filter(m => matches(m, q));
-  if (state.dex === 'unova') hits.sort((a, b) => (a.u === undefined) - (b.u === undefined) || (a.ud ?? 0) - (b.ud ?? 0) || (a.u ?? a.i) - (b.u ?? b.i));
-  const MAX = 40;
-  resultsEl.hidden = false;
-  resultsEl.innerHTML = hits.length
-    ? hits.slice(0, MAX).map(m => `<button data-id="${m.i}">${pic(m)}<span><span class="no">#${num(m)}</span><br><span class="nm">${esc(m.n)}${marks(m)}</span></span><span class="tys">${m.t.map(t => badge(t)).join('')}</span></button>`).join('')
-      + (hits.length > MAX ? `<div class="empty">${t('search.more', { n: hits.length - MAX })}</div>` : '')
-    : `<div class="empty">${t('search.none')}</div>`;
-  resultsEl.scrollTop = 0;
-}
-function closeSearch() { qEl.value = ''; renderResults(); qEl.blur(); ride(); }
-/* Changing page while the keyboard is still sliding away leaves iOS with its bars in the wrong place, so wait for it to finish. */
-function afterKeyboard(fn) {
-  if (!vv || keyboardHeight() < 80) return fn();
-  let done = false;
-  const run = () => { if (done) return; done = true; vv.removeEventListener('resize', check); fn(); };
-  const check = () => { if (keyboardHeight() < 80) run(); };
-  vv.addEventListener('resize', check);
-  setTimeout(run, 700);
-}
-qEl.addEventListener('input', renderResults);
-qEl.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeSearch();
-  if (e.key === 'Enter') { const first = resultsEl.querySelector('[data-id]'); if (first) first.click(); }
-});
-$('q-clear').onclick = () => { qEl.value = ''; renderResults(); qEl.focus(); };
+/* search: typing filters the Dex list; Enter just puts the keyboard away */
+qEl.addEventListener('input', () => { state.q = qEl.value.trim().toLowerCase(); renderList(); });
+qEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') qEl.blur(); });
+$('q-clear').onclick = () => { qEl.value = ''; state.q = ''; renderList(); qEl.focus(); };
 $('dex-unova').onclick = () => { state.dex = 'unova'; syncFilters(); };
 $('dex-nat').onclick = () => { state.dex = 'nat'; syncFilters(); };
 $('only-new').onclick = () => { state.onlyNew = !state.onlyNew; syncFilters(); };
