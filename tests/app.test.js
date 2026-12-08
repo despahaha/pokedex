@@ -591,7 +591,7 @@ const leftoverEnglish = page => page.evaluate(() => {
 test('lang: every view in Vietnamese has no English sentence, fits a phone, and redraws on a switch', async browser => {
   const { ctx, page } = await open(browser, { lang: 'vi', storage: { game: 'white', 'party:white': '[561,534,537,500,604,611]', lang: 'vi' } });
   const fra = await page.evaluate(() => M.find(m => m.n === 'Fraxure').i);
-  for (const h of ['', 'p' + fra, 'types', 'places', 'l3', 'bosses', 'team', 'more', 'dock', 'games', 'ask']) {
+  for (const h of ['', 'p' + fra, 'types', 'places', 'l3', 'bosses', 'team', 'more', 'dock', 'games', 'ask', 'shiny', 'shiny-pick']) {
     await page.evaluate(x => { location.hash = x; }, h);
     await page.waitForTimeout(150);
     assert.deepStrictEqual(await leftoverEnglish(page), [], 'view #' + h);
@@ -1307,6 +1307,77 @@ test('items in English: where do I get the bicycle; Options credits Bulbapedia',
   assert.match(await lastCard(page).locator('.ask-decision').textContent(), /^Bicycle in White: Nimbasa City, a gift/);
   await page.click('#open-more'); await page.waitForSelector('#view-more h2');
   assert.match(await page.locator('#view-more').textContent(), /Bulbapedia \(CC BY-NC-SA\)/);
+  await ctx.close();
+});
+
+test('shiny: empty card, pick a Pokémon, count with + and −, found goes to the list', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#open-shiny');
+  await page.click('#view-shiny .empty-card');
+  await page.fill('#shiny-q', 'snivy');
+  await page.click('#view-shiny [data-hunt="495"]');
+  for (let i = 0; i < 3; i++) await page.click('#shiny-plus');
+  await page.click('#shiny-minus');
+  assert.strictEqual(await page.textContent('#shiny-count'), '2');
+  assert.match(await page.textContent('#view-shiny'), /1\/8192/);
+  assert.strictEqual(await page.textContent('#shiny-n'), '2');
+  const [w1, w2] = await page.$$eval('#shiny-minus, #shiny-plus', bs => bs.map(b => Math.round(b.getBoundingClientRect().width)));
+  assert.strictEqual(w1, w2);
+  await page.click('#shiny-found');
+  await page.click('.sheet [data-ok]');
+  assert.ok(await page.locator('#view-shiny .empty-card').count());
+  assert.match(await page.textContent('#view-shiny .found-list'), /Snivy/);
+  assert.deepStrictEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('shiny'))).found.map(f => [f.i, f.c, f.g]), [[495, 2, 'white']]);
+  await ctx.close();
+});
+test('shiny: reset asks first and can be undone; − stops at 0', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', shiny: JSON.stringify({ hunt: { g: 'white', i: 495, n: 'Snivy', c: 1284 }, found: [] }) } });
+  await page.click('#open-shiny');
+  await page.click('#shiny-more');
+  await page.click('.sheet [data-act="reset"]');
+  assert.strictEqual(await page.textContent('#shiny-count'), '1284', 'not reset before confirming');
+  await page.click('.sheet [data-ok]');
+  assert.strictEqual(await page.textContent('#shiny-count'), '0');
+  await page.click('#shiny-undo');
+  assert.strictEqual(await page.textContent('#shiny-count'), '1284');
+  await ctx.close();
+  const b = await open(browser, { storage: { game: 'white', shiny: JSON.stringify({ hunt: { g: 'white', i: 495, n: 'Snivy', c: 0 }, found: [] }) } });
+  await b.page.click('#open-shiny'); await b.page.click('#shiny-minus');
+  assert.strictEqual(await b.page.textContent('#shiny-count'), '0');
+  await b.ctx.close();
+});
+test('shiny: Red has no shinies, but a hunt from White keeps counting there; odds by generation', async browser => {
+  const { ctx, page } = await open(browser);
+  await pick(page, 'red');
+  await page.click('#open-shiny');
+  assert.match(await page.textContent('#view-shiny'), /Red has no shiny/);
+  await page.evaluate(() => localStorage.setItem('shiny', JSON.stringify({ hunt: { g: 'white', i: 495, n: 'Snivy', c: 5 }, found: [] })));
+  await page.evaluate(() => { location.hash = ''; location.hash = 'shiny'; });
+  await page.click('#shiny-plus');
+  assert.strictEqual(await page.textContent('#shiny-count'), '6');
+  assert.deepStrictEqual(await page.evaluate(() => [1, 2, 5, 6, 7, 8].map(shinyOdds)), [0, 8192, 8192, 4096, 4096, 4096]);
+  await ctx.close();
+});
+test('shiny: a broken saved value opens the empty card without errors', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', shiny: '{not json' } });
+  await page.click('#open-shiny');
+  assert.ok(await page.locator('#view-shiny .empty-card').count());
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('shiny: changing Pokémon asks once when the count is above 0; the back link returns', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', shiny: JSON.stringify({ hunt: { g: 'white', i: 495, n: 'Snivy', c: 7 }, found: [] }) } });
+  await page.click('#open-shiny');
+  await page.click('#shiny-more');
+  await page.click('.sheet [data-act="change"]');
+  await page.fill('#shiny-q', 'tepig');
+  await page.click('#view-shiny [data-hunt="498"]');
+  assert.match(await page.textContent('.sheet'), /Tepig/);
+  await page.click('.sheet [data-ok]');
+  await page.waitForSelector('#shiny-count');
+  assert.strictEqual(await page.textContent('#shiny-count'), '0');
+  await page.click('#shiny-back');
+  await page.waitForSelector('#view-list:not([hidden])');
   await ctx.close();
 });
 

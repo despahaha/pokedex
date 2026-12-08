@@ -93,9 +93,9 @@ body.dock .top, body.dock .bottom { display: none; }
 .searchbar:focus-within, .composer:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .mag { width: 14px; height: 14px; border: 2.5px solid var(--mute); border-radius: 50%; position: relative; flex: none; }
 .mag::after { content: ""; position: absolute; width: 7px; height: 2.5px; background: var(--mute); right: -6px; bottom: -3px; transform: rotate(45deg); border-radius: 2px; }
-#q { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 17px; height: 100%; -webkit-appearance: none; appearance: none; }
-#q::-webkit-search-cancel-button { display: none; }
-#q::placeholder { color: var(--mute); }
+#q, #shiny-q { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 17px; height: 100%; -webkit-appearance: none; appearance: none; }
+#q::-webkit-search-cancel-button, #shiny-q::-webkit-search-cancel-button { display: none; }
+#q::placeholder, #shiny-q::placeholder { color: var(--mute); }
 #q-clear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface2); font-size: 15px; flex: none; }
 .tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 18px; box-shadow: var(--card-shadow); padding: 5px; }
 .tabs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 54px; border: 0; background: none; border-radius: 14px; padding: 4px 0 3px; color: var(--mute); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
@@ -421,6 +421,49 @@ html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
 .trow[data-k="hit"] em { color: var(--good); }
 .trow .tys { display: flex; flex-wrap: wrap; gap: 5px; }
 
+/* Shiny counter */
+#view-shiny { display: flex; flex-direction: column; gap: 12px; }
+#view-shiny[hidden] { display: none; }
+.sh-ttl { font-size: 24px; font-weight: 800; margin: 2px 0 0; }
+.sh-top { display: flex; flex-direction: column; gap: 10px; }
+.sh-top.on { min-height: calc(100vh - 330px); min-height: calc(100dvh - 330px); }
+.empty-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 180px; border: 2px dashed var(--mute); border-radius: 20px; background: none; color: var(--mute); font: inherit; font-size: 15px; font-weight: 600; padding: 16px; text-align: center; width: 100%; }
+.empty-card .pl { width: 60px; height: 60px; border-radius: 50%; background: var(--surface); border: var(--card-border); display: grid; place-items: center; font-size: 36px; line-height: 1; color: var(--accent); font-weight: 500; }
+html[data-look="light"] .empty-card .pl { color: var(--ink); background: var(--accent); }
+.empty-card.off { border-style: solid; border-color: var(--line); cursor: default; }
+.hunt-card { display: flex; align-items: center; gap: 10px; background: var(--surface); border: var(--card-border); box-shadow: var(--card-shadow); border-radius: 16px; padding: 10px; }
+.hunt-card .disc, .found-item .disc { width: 48px; height: 48px; }
+.hunt-card .nm, .found-item .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 16px; }
+.hunt-card .nm b, .found-item .nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hunt-card small, .found-item small { font-size: 12px; color: var(--mute); }
+.sh-ico svg { width: 30px; height: 30px; }
+.pill { background: var(--lv-bg); color: var(--lv-ink); border: 0; font: inherit; font-size: 13px; font-weight: 800; padding: 0 12px; min-height: 40px; border-radius: 14px; white-space: nowrap; }
+html[data-look="light"] .pill { border: 2px solid var(--lv-ink); }
+.more { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--surface2); color: var(--ink); border: 0; font: inherit; font-weight: 800; letter-spacing: 1px; }
+.sh-big { font-size: 68px; font-weight: 800; text-align: center; letter-spacing: -.03em; margin-top: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sh-odds { text-align: center; color: var(--mute); font-size: 13px; }
+.pm { display: flex; gap: 10px; margin-top: auto; padding-top: 8px; }
+.pm button { flex: 1 1 0; min-width: 0; height: clamp(160px, 26dvh, 280px); border-radius: 26px; border: var(--card-border); box-shadow: var(--card-shadow); font: inherit; font-size: 64px; font-weight: 500; line-height: 1; touch-action: manipulation; }
+#shiny-minus { background: var(--surface2); color: var(--ink); }
+#shiny-plus { background: var(--accent); color: var(--on-accent); }
+.pm button:active { transform: scale(.98); }
+.sh-found .lbl { font-size: 13px; font-weight: 800; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; margin: 6px 0 8px; }
+.found-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.found-item { display: flex; align-items: center; gap: 10px; background: var(--surface); border: var(--card-border); box-shadow: var(--card-shadow); border-radius: 16px; padding: 8px 12px 8px 8px; }
+.found-item .fc { text-align: right; display: flex; flex-direction: column; font-size: 13px; }
+.scrim { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .6); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 10px 10px calc(14px + var(--safe-b)); }
+.sheet { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 8px; }
+.sheet .q { background: var(--surface); color: var(--mute); border-radius: 16px 16px 0 0; padding: 12px 16px; font-size: 14px; line-height: 1.4; text-align: center; border: var(--card-border); }
+.sheet-btn { background: var(--surface); color: var(--accent); border: var(--card-border); border-radius: 0; font: inherit; font-size: 16px; font-weight: 600; min-height: 50px; padding: 0 16px; }
+html[data-look="light"] .sheet-btn { color: var(--ink); }
+.sheet .q + .sheet-btn, .sheet .sheet-btn:not(.cancel) + .sheet-btn:not(.cancel) { margin-top: -8px; }
+.sheet .sheet-btn:not(.cancel):last-of-type, .sheet .sheet-btn:not(.cancel):nth-last-child(2) { border-radius: 0 0 16px 16px; }
+.sheet-btn.red { color: var(--bad); }
+.sheet-btn.good { color: var(--good); }
+.sheet-btn.cancel { border-radius: 16px; font-weight: 800; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + var(--safe-b)); z-index: 50; display: flex; align-items: center; gap: 14px; background: var(--ink); color: var(--bg); border-radius: 999px; padding: 6px 6px 6px 18px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.toast button { background: var(--lv-bg); color: var(--lv-ink); border: 0; border-radius: 999px; font: inherit; font-weight: 800; min-height: 36px; padding: 0 14px; }
+
 </style>
 <!-- the Ask tab's photo reader: its glue (assistant/ocr-glue.js) imports these two by name -->
 <script type="importmap">{"imports": {
@@ -463,6 +506,7 @@ html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
   <main id="view-team" hidden></main>
   <main id="view-ask" hidden></main>
   <main id="view-more" hidden></main>
+  <main id="view-shiny" hidden></main>
   <main id="view-dock" hidden></main>
   <main id="view-games" hidden></main>
   <main id="view-types" hidden>
@@ -503,6 +547,7 @@ const I18n = (() => {
     'search.ph': 'Search name, number, type, “lv 17”', 'search.label': 'Search Pokémon by name, number, type, ability or evolution level', 'search.clear': 'Clear search',
     'ask.ph': 'Ask about a move, item or team…', 'ask.photo': 'Add a photo of the game screen', 'ask.label': 'Ask a question', 'ask.send': 'Send',
     'opt.lang': 'Language',
+    'shiny.title': 'Shiny hunt', 'shiny.empty': "Pick the Pokémon you're hunting", 'shiny.found': 'Found', 'shiny.none': 'None yet. Good luck!', 'shiny.pick': 'Pick a Pokémon', 'shiny.searchPh': 'Search name or number', 'shiny.count': 'encounters · odds 1/{n}', 'shiny.gotIt': 'Found it!', 'shiny.more': 'More', 'shiny.change': 'Change Pokémon', 'shiny.reset': 'Reset to 0', 'shiny.resetAsk': '{name} is at {n}. Reset to 0?', 'shiny.foundAsk': 'Save {name} as found after {n}?', 'shiny.undo': 'Undo', 'shiny.resetDone': 'Reset to 0', 'shiny.noShiny': '{game} has no shiny Pokémon.', 'shiny.after': 'after {n}', 'shiny.cancel': 'Cancel', 'shiny.minus': 'One less', 'shiny.plus': 'One more', 'shiny.changeAsk': 'Start {name} at 0?', 'shiny.back': 'Back', 'shiny.noMatch': 'No Pokémon match.',
     'opt.look': 'Background', 'look.dark': 'Dark', 'look.navy': 'Navy', 'look.light': 'Light',
     'detail.pick': 'Pick a Pokémon to see its page here.',
     "kind.team_rate": "Rate my team",
@@ -749,6 +794,7 @@ const I18n = (() => {
     'search.ph': 'Tìm tên, số, hệ, “lv 17”', 'search.label': 'Tìm Pokémon theo tên, số, hệ, đặc tính hoặc level tiến hoá', 'search.clear': 'Xoá ô tìm',
     'ask.ph': 'Hỏi về chiêu, item hay đội hình…', 'ask.photo': 'Thêm ảnh màn hình game', 'ask.label': 'Đặt câu hỏi', 'ask.send': 'Gửi',
     'opt.lang': 'Ngôn ngữ',
+    'shiny.title': 'Săn shiny', 'shiny.empty': 'Chọn Pokémon bạn đang săn', 'shiny.found': 'Đã ra', 'shiny.none': 'Chưa có con nào. Chúc may mắn!', 'shiny.pick': 'Chọn Pokémon', 'shiny.searchPh': 'Tìm tên hoặc số…', 'shiny.count': 'lần gặp · tỉ lệ 1/{n}', 'shiny.gotIt': 'Ra rồi!', 'shiny.more': 'Thêm', 'shiny.change': 'Đổi Pokémon', 'shiny.reset': 'Đếm lại từ 0', 'shiny.resetAsk': '{name} đang ở {n} lần. Đếm lại từ 0?', 'shiny.foundAsk': 'Lưu {name} đã ra sau {n} lần?', 'shiny.undo': 'Hoàn tác', 'shiny.resetDone': 'Đã về 0', 'shiny.noShiny': '{game} chưa có Pokémon shiny.', 'shiny.after': 'sau {n} lần', 'shiny.cancel': 'Huỷ', 'shiny.minus': 'Bớt một', 'shiny.plus': 'Thêm một', 'shiny.changeAsk': 'Bắt đầu {name} từ 0?', 'shiny.back': 'Quay lại', 'shiny.noMatch': 'Không có Pokémon nào khớp.',
     'opt.look': 'Nền', 'look.dark': 'Tối', 'look.navy': 'Xanh đêm', 'look.light': 'Sáng',
     'detail.pick': 'Chọn một Pokémon để xem trang của nó ở đây.',
     "kind.team_rate": "Chấm đội",
@@ -4205,7 +4251,7 @@ $('view-ask').addEventListener('change', e => {
 if (INLINE) $('tab-ask').hidden = true;
 
 
-const VIEWS = ['list', 'detail', 'types', 'places', 'place', 'bosses', 'team', 'ask', 'more', 'dock', 'games'];
+const VIEWS = ['list', 'detail', 'types', 'places', 'place', 'bosses', 'team', 'ask', 'more', 'shiny', 'dock', 'games'];
 /* desktop (from 960 px): the Pokémon page sits beside the view it was opened from */
 const wideMq = matchMedia('(min-width: 960px)');
 const PANES = ['list', 'team', 'bosses', 'place', 'places'];
@@ -4218,12 +4264,16 @@ function drawPane(v) {
   $('view-' + v).dataset.drawn = paneKey();
 }
 const scrolls = {};
-let currentHash = '', currentView = 'list';
+let currentHash = '', currentView = 'list', routed = false, shinyFrom = null, pickFromShiny = false;
 function route() {
   const h = location.hash.replace('#', '');
   const pm = /^p(\d+)$/.exec(h), lm = /^l(\d+)$/.exec(h);
-  const view = !DATA ? 'games' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
+  const view = !DATA ? 'games' : h === 'shiny-pick' ? 'shiny' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
   scrolls[currentHash] = window.scrollY;
+  closeSheet();
+  if (view === 'shiny' && currentView !== 'shiny') shinyFrom = routed ? currentHash : null;
+  if (view !== 'shiny') clearUndo();
+  if (currentHash !== h) pickFromShiny = h === 'shiny-pick' && currentHash === 'shiny';
   if (view !== 'detail' && view !== 'games') lastList = view === 'list' ? '' : h;
   const two = wideMq.matches && !!DATA && (view === 'detail' || PANES.includes(view));
   const left = view === 'detail' ? leftOf(lastList) : view;
@@ -4246,7 +4296,7 @@ function route() {
     if (two && $('view-' + left).dataset.drawn !== paneKey()) drawPane(left);
   }
   else if (view === 'place') renderPlace(+lm[1]);
-  else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, ask: renderAsk, more: renderMore, dock: renderDock, games: renderGames })[view]();
+  else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, ask: renderAsk, more: renderMore, shiny: renderShiny, dock: renderDock, games: renderGames })[view]();
   if (two && view !== 'detail') {
     $('view-' + view).dataset.drawn = paneKey();
     if (lastMon != null && byId.has(lastMon)) { if ($('view-detail').dataset.key !== detailKey(lastMon)) { const y = $('view-detail').scrollTop; renderDetail(byId.get(lastMon)); $('view-detail').scrollTop = y; } }
@@ -4259,7 +4309,8 @@ function route() {
   window.scrollTo(0, y);
   /* iOS can leave the sticky bars where they were if the page changed while it was mid-scroll; scrolling again settles them */
   requestAnimationFrame(() => { if (location.hash.replace('#', '') === h) window.scrollTo(0, y); });
-  currentHash = h; currentView = view;
+  currentHash = h; currentView = view; routed = true;
+  syncShinyBadge();
 }
 const go = h => { if (location.hash.replace('#', '') === h) route(); else location.hash = h; };
 /* any element with data-id opens that Pokémon, data-loc that place */
@@ -4311,7 +4362,8 @@ $('type-toggle').onclick = () => {
 $('typebar').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.type = +b.dataset.t; showTypes(false); syncFilters(); window.scrollTo(0, 0); };
 $('tab-dex').onclick = () => go('');
 ['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
-$('open-shiny').onclick = () => go('shiny');
+/* drawn at once, so the screen is there as soon as the tap returns; the hashchange that follows draws it once more */
+$('open-shiny').onclick = () => { location.hash = 'shiny'; route(); };
 $('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
 $('game-btn').onclick = () => go(currentView === 'games' && DATA ? lastList : 'games');
 $('view-games').addEventListener('click', e => { const b = e.target.closest('[data-game]'); if (b) chooseGame(b.dataset.game); });
@@ -4381,6 +4433,154 @@ $('view-more').addEventListener('click', e => {
     } catch (err) { $('opt-msg').textContent = t('opt.badCode'); }
   }
 });
+
+/* ---- Shiny hunt counter: one hunt at a time, kept on the device and across games ---- */
+const shinyOdds = gen => gen <= 1 ? 0 : gen <= 5 ? 8192 : 4096;
+function readShiny() {
+  try {
+    const d = JSON.parse(localStorage.getItem('shiny'));
+    const mon = x => x && typeof x.g === 'string' && Number.isInteger(x.i) && typeof x.n === 'string';
+    const cnt = c => Number.isFinite(+c) && +c > 0 ? Math.floor(+c) : 0;
+    return {
+      hunt: d && mon(d.hunt) ? { g: d.hunt.g, i: d.hunt.i, n: d.hunt.n, c: cnt(d.hunt.c) } : null,
+      found: d && Array.isArray(d.found) ? d.found.filter(mon).map(f => ({ g: f.g, i: f.i, n: f.n, c: cnt(f.c), d: typeof f.d === 'string' ? f.d : '' })) : []
+    };
+  } catch (e) { return { hunt: null, found: [] }; }
+}
+const saveShiny = s => store('shiny', JSON.stringify(s));
+function syncShinyBadge() {
+  const h = readShiny().hunt, n = $('shiny-n');
+  n.hidden = !h; n.textContent = h ? h.c : '';
+}
+let undoTimer = 0;
+function clearUndo() { clearTimeout(undoTimer); const u = document.getElementById('shiny-toast'); if (u) u.remove(); }
+function closeSheet() { const s = document.getElementById('scrim'); if (s) s.remove(); }
+function openSheet(html) {
+  closeSheet();
+  const el = document.createElement('div');
+  el.id = 'scrim'; el.className = 'scrim';
+  el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}<button class="sheet-btn cancel" data-cancel>${t('shiny.cancel')}</button></div>`;
+  el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-cancel]')) closeSheet(); });
+  document.body.appendChild(el);
+  return el;
+}
+const shinyGame = g => gameOf(g) || { n: g, gen: DATA.gen };
+const shinyPic = x => x.g === DATA.key && byId.has(x.i) ? tile(byId.get(x.i), true) : `<span class="disc sh-ico">${icon('shiny')}</span>`;
+function shinyDate(iso) {
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleDateString(inVi() ? 'vi-VN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function renderShiny() {
+  const picking = location.hash === '#shiny-pick';
+  const { hunt, found } = readShiny();
+  const back = `<div class="dnav"><button class="btn grow" id="shiny-back">‹ ${t(picking ? 'shiny.cancel' : 'shiny.back')}</button></div>`;
+  if (picking) {
+    $('view-shiny').innerHTML = `${back}<h2 class="sh-ttl">${t('shiny.pick')}</h2>` + (DATA.gen <= 1
+      ? `<div class="empty-card off">${esc(t('shiny.noShiny', { game: DATA.name }))}</div>`
+      : `<div class="searchbar"><span class="mag" aria-hidden="true"></span><input id="shiny-q" type="search" placeholder="${t('shiny.searchPh')}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="${t('shiny.searchPh')}"></div><ul class="list" id="shiny-list"></ul>`);
+    drawShinyPick();
+    return;
+  }
+  let head;
+  if (hunt) {
+    const g = shinyGame(hunt.g), odds = shinyOdds(g.gen) || 8192;
+    head = `<div class="hunt-card">${shinyPic(hunt)}<span class="nm"><b>${esc(hunt.n)}</b><small>${esc(g.n)}</small></span>
+        <button class="pill" id="shiny-found">${t('shiny.gotIt')}</button>
+        <button class="more" id="shiny-more" aria-label="${t('shiny.more')}">···</button></div>
+      <div class="sh-big" id="shiny-count" aria-live="polite">${hunt.c}</div>
+      <div class="sh-odds">${t('shiny.count', { n: odds })}</div>
+      <div class="pm"><button id="shiny-minus" aria-label="${t('shiny.minus')}">−</button><button id="shiny-plus" aria-label="${t('shiny.plus')}">+</button></div>`;
+  } else {
+    head = DATA.gen <= 1
+      ? `<div class="empty-card off">${esc(t('shiny.noShiny', { game: DATA.name }))}</div>`
+      : `<button class="empty-card" id="shiny-new"><span class="pl">+</span>${t('shiny.empty')}</button>`;
+  }
+  const list = found.length ? `<ul class="found-list">${found.map(f => `<li class="found-item">${shinyPic(f)}<span class="nm"><b>${esc(f.n)}</b><small>${esc(shinyGame(f.g).n)}</small></span><span class="fc"><b>${t('shiny.after', { n: f.c })}</b><small>${esc(shinyDate(f.d))}</small></span></li>`).join('')}</ul>`
+    : `<p class="note">${t('shiny.none')}</p>`;
+  $('view-shiny').innerHTML = `${back}<h2 class="sh-ttl">${t('shiny.title')}</h2>
+    <div class="sh-top${hunt ? ' on' : ''}">${head}</div>
+    <section class="sh-found"><h3 class="lbl">${t('shiny.found')}</h3>${list}</section>`;
+}
+function drawShinyPick() {
+  const q = ($('shiny-q') ? $('shiny-q').value : '').trim().toLowerCase();
+  const all = [...M].sort((a, b) => (a.u === undefined) - (b.u === undefined) || (a.ud ?? 0) - (b.ud ?? 0) || (a.u ?? a.i) - (b.u ?? b.i));
+  const rows = q ? all.filter(m => matches(m, q)) : all;
+  const ul = $('shiny-list'); if (!ul) return;
+  ul.innerHTML = rows.length ? rows.map(m => `<li><button class="row" data-hunt="${m.i}">${tile(m, true)}
+    <span class="nm"><span class="no">#${num(m)}</span>${esc(m.n)}</span><span class="tys">${m.t.map(x => badge(x)).join('')}</span></button></li>`).join('')
+    : `<li class="empty">${t('shiny.noMatch')}</li>`;
+}
+/* back to the counter: one step back when the picker was opened from it, so Back still leaves the counter */
+const leavePicker = () => pickFromShiny ? history.back() : location.replace('#shiny');
+function startHunt(m) {
+  const s = readShiny();
+  s.hunt = { g: DATA.key, i: m.i, n: m.n, c: 0 };
+  saveShiny(s); syncShinyBadge();
+  leavePicker();
+}
+function shinyBump(d) {
+  const s = readShiny(); if (!s.hunt) return;
+  s.hunt.c = Math.max(0, s.hunt.c + d);
+  saveShiny(s);
+  $('shiny-count').textContent = s.hunt.c;
+  syncShinyBadge();
+}
+$('view-shiny').addEventListener('click', e => {
+  if (e.target.closest('#shiny-back')) {
+    if (location.hash === '#shiny-pick') return pickFromShiny ? history.back() : go('shiny');
+    return shinyFrom !== null ? history.back() : go('');
+  }
+  if (e.target.closest('#shiny-new')) return go('shiny-pick');
+  if (e.target.closest('#shiny-plus')) return shinyBump(1);
+  if (e.target.closest('#shiny-minus')) return shinyBump(-1);
+  const pk = e.target.closest('[data-hunt]');
+  if (pk) {
+    const m = byId.get(+pk.dataset.hunt), cur = readShiny().hunt;
+    if (!m) return;
+    if (cur && cur.c > 0 && !(cur.g === DATA.key && cur.i === m.i)) {
+      const el = openSheet(`<div class="q">${esc(t('shiny.changeAsk', { name: m.n }))}</div><button class="sheet-btn" data-ok>${t('shiny.change')}</button>`);
+      el.querySelector('[data-ok]').onclick = () => { closeSheet(); startHunt(m); };
+    } else if (cur && cur.g === DATA.key && cur.i === m.i) leavePicker();
+    else startHunt(m);
+    return;
+  }
+  const h = readShiny().hunt; if (!h) return;
+  if (e.target.closest('#shiny-more')) {
+    const el = openSheet(`<div class="q">${esc(h.n)} · ${t('shiny.after', { n: h.c })}</div><button class="sheet-btn" data-act="change">${t('shiny.change')}</button><button class="sheet-btn red" data-act="reset">${t('shiny.reset')}</button>`);
+    el.querySelector('[data-act="change"]').onclick = () => { closeSheet(); go('shiny-pick'); };
+    el.querySelector('[data-act="reset"]').onclick = () => {
+      const el2 = openSheet(`<div class="q">${esc(t('shiny.resetAsk', { name: h.n, n: h.c }))}</div><button class="sheet-btn red" data-ok>${t('shiny.reset')}</button>`);
+      el2.querySelector('[data-ok]').onclick = () => {
+        closeSheet();
+        const s = readShiny(); if (!s.hunt) return;
+        const was = s.hunt.c; s.hunt.c = 0; saveShiny(s); renderShiny(); syncShinyBadge();
+        clearUndo();
+        const bar = document.createElement('div');
+        bar.id = 'shiny-toast'; bar.className = 'toast';
+        bar.innerHTML = `<span>${t('shiny.resetDone')}</span><button id="shiny-undo">${t('shiny.undo')}</button>`;
+        bar.querySelector('button').onclick = () => {
+          clearUndo();
+          const u = readShiny(); if (!u.hunt) return;
+          u.hunt.c = was; saveShiny(u); renderShiny(); syncShinyBadge();
+        };
+        document.body.appendChild(bar);
+        undoTimer = setTimeout(clearUndo, 5000);
+      };
+    };
+    return;
+  }
+  if (e.target.closest('#shiny-found')) {
+    const el = openSheet(`<div class="q">${esc(t('shiny.foundAsk', { name: h.n, n: h.c }))}</div><button class="sheet-btn good" data-ok>${t('shiny.gotIt')}</button>`);
+    el.querySelector('[data-ok]').onclick = () => {
+      closeSheet();
+      const s = readShiny(); if (!s.hunt) return;
+      s.found.unshift({ ...s.hunt, d: new Date().toISOString() }); s.hunt = null;
+      saveShiny(s); clearUndo(); renderShiny(); syncShinyBadge();
+    };
+  }
+});
+$('view-shiny').addEventListener('input', e => { if (e.target.id === 'shiny-q') drawShinyPick(); });
+$('view-shiny').addEventListener('keydown', e => { if (e.target.id === 'shiny-q' && (e.key === 'Enter' || e.key === 'Escape')) e.target.blur(); });
 $('type-pick').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const x = +b.dataset.t, i = state.pickTypes.indexOf(x);

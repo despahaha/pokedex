@@ -64,9 +64,9 @@ body.dock .top, body.dock .bottom { display: none; }
 .searchbar:focus-within, .composer:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .mag { width: 14px; height: 14px; border: 2.5px solid var(--mute); border-radius: 50%; position: relative; flex: none; }
 .mag::after { content: ""; position: absolute; width: 7px; height: 2.5px; background: var(--mute); right: -6px; bottom: -3px; transform: rotate(45deg); border-radius: 2px; }
-#q { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 17px; height: 100%; -webkit-appearance: none; appearance: none; }
-#q::-webkit-search-cancel-button { display: none; }
-#q::placeholder { color: var(--mute); }
+#q, #shiny-q { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 17px; height: 100%; -webkit-appearance: none; appearance: none; }
+#q::-webkit-search-cancel-button, #shiny-q::-webkit-search-cancel-button { display: none; }
+#q::placeholder, #shiny-q::placeholder { color: var(--mute); }
 #q-clear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface2); font-size: 15px; flex: none; }
 .tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 18px; box-shadow: var(--card-shadow); padding: 5px; }
 .tabs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 54px; border: 0; background: none; border-radius: 14px; padding: 4px 0 3px; color: var(--mute); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
@@ -391,3 +391,46 @@ html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
 .trow[data-k="x4"] em, .trow[data-k="x2"] em { color: var(--bad); }
 .trow[data-k="hit"] em { color: var(--good); }
 .trow .tys { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* Shiny counter */
+#view-shiny { display: flex; flex-direction: column; gap: 12px; }
+#view-shiny[hidden] { display: none; }
+.sh-ttl { font-size: 24px; font-weight: 800; margin: 2px 0 0; }
+.sh-top { display: flex; flex-direction: column; gap: 10px; }
+.sh-top.on { min-height: calc(100vh - 330px); min-height: calc(100dvh - 330px); }
+.empty-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 180px; border: 2px dashed var(--mute); border-radius: 20px; background: none; color: var(--mute); font: inherit; font-size: 15px; font-weight: 600; padding: 16px; text-align: center; width: 100%; }
+.empty-card .pl { width: 60px; height: 60px; border-radius: 50%; background: var(--surface); border: var(--card-border); display: grid; place-items: center; font-size: 36px; line-height: 1; color: var(--accent); font-weight: 500; }
+html[data-look="light"] .empty-card .pl { color: var(--ink); background: var(--accent); }
+.empty-card.off { border-style: solid; border-color: var(--line); cursor: default; }
+.hunt-card { display: flex; align-items: center; gap: 10px; background: var(--surface); border: var(--card-border); box-shadow: var(--card-shadow); border-radius: 16px; padding: 10px; }
+.hunt-card .disc, .found-item .disc { width: 48px; height: 48px; }
+.hunt-card .nm, .found-item .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 16px; }
+.hunt-card .nm b, .found-item .nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hunt-card small, .found-item small { font-size: 12px; color: var(--mute); }
+.sh-ico svg { width: 30px; height: 30px; }
+.pill { background: var(--lv-bg); color: var(--lv-ink); border: 0; font: inherit; font-size: 13px; font-weight: 800; padding: 0 12px; min-height: 40px; border-radius: 14px; white-space: nowrap; }
+html[data-look="light"] .pill { border: 2px solid var(--lv-ink); }
+.more { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--surface2); color: var(--ink); border: 0; font: inherit; font-weight: 800; letter-spacing: 1px; }
+.sh-big { font-size: 68px; font-weight: 800; text-align: center; letter-spacing: -.03em; margin-top: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sh-odds { text-align: center; color: var(--mute); font-size: 13px; }
+.pm { display: flex; gap: 10px; margin-top: auto; padding-top: 8px; }
+.pm button { flex: 1 1 0; min-width: 0; height: clamp(160px, 26dvh, 280px); border-radius: 26px; border: var(--card-border); box-shadow: var(--card-shadow); font: inherit; font-size: 64px; font-weight: 500; line-height: 1; touch-action: manipulation; }
+#shiny-minus { background: var(--surface2); color: var(--ink); }
+#shiny-plus { background: var(--accent); color: var(--on-accent); }
+.pm button:active { transform: scale(.98); }
+.sh-found .lbl { font-size: 13px; font-weight: 800; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; margin: 6px 0 8px; }
+.found-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.found-item { display: flex; align-items: center; gap: 10px; background: var(--surface); border: var(--card-border); box-shadow: var(--card-shadow); border-radius: 16px; padding: 8px 12px 8px 8px; }
+.found-item .fc { text-align: right; display: flex; flex-direction: column; font-size: 13px; }
+.scrim { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .6); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 10px 10px calc(14px + var(--safe-b)); }
+.sheet { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 8px; }
+.sheet .q { background: var(--surface); color: var(--mute); border-radius: 16px 16px 0 0; padding: 12px 16px; font-size: 14px; line-height: 1.4; text-align: center; border: var(--card-border); }
+.sheet-btn { background: var(--surface); color: var(--accent); border: var(--card-border); border-radius: 0; font: inherit; font-size: 16px; font-weight: 600; min-height: 50px; padding: 0 16px; }
+html[data-look="light"] .sheet-btn { color: var(--ink); }
+.sheet .q + .sheet-btn, .sheet .sheet-btn:not(.cancel) + .sheet-btn:not(.cancel) { margin-top: -8px; }
+.sheet .sheet-btn:not(.cancel):last-of-type, .sheet .sheet-btn:not(.cancel):nth-last-child(2) { border-radius: 0 0 16px 16px; }
+.sheet-btn.red { color: var(--bad); }
+.sheet-btn.good { color: var(--good); }
+.sheet-btn.cancel { border-radius: 16px; font-weight: 800; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + var(--safe-b)); z-index: 50; display: flex; align-items: center; gap: 14px; background: var(--ink); color: var(--bg); border-radius: 999px; padding: 6px 6px 6px 18px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.toast button { background: var(--lv-bg); color: var(--lv-ink); border: 0; border-radius: 999px; font: inherit; font-weight: 800; min-height: 36px; padding: 0 14px; }

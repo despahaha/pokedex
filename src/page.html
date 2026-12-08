@@ -47,6 +47,7 @@ try { var l = localStorage.getItem('look'); document.documentElement.dataset.loo
   <main id="view-team" hidden></main>
   <main id="view-ask" hidden></main>
   <main id="view-more" hidden></main>
+  <main id="view-shiny" hidden></main>
   <main id="view-dock" hidden></main>
   <main id="view-games" hidden></main>
   <main id="view-types" hidden>
@@ -635,7 +636,7 @@ function migrate() {
 
 /*ASSISTANT*/
 
-const VIEWS = ['list', 'detail', 'types', 'places', 'place', 'bosses', 'team', 'ask', 'more', 'dock', 'games'];
+const VIEWS = ['list', 'detail', 'types', 'places', 'place', 'bosses', 'team', 'ask', 'more', 'shiny', 'dock', 'games'];
 /* desktop (from 960 px): the Pokémon page sits beside the view it was opened from */
 const wideMq = matchMedia('(min-width: 960px)');
 const PANES = ['list', 'team', 'bosses', 'place', 'places'];
@@ -648,12 +649,16 @@ function drawPane(v) {
   $('view-' + v).dataset.drawn = paneKey();
 }
 const scrolls = {};
-let currentHash = '', currentView = 'list';
+let currentHash = '', currentView = 'list', routed = false, shinyFrom = null, pickFromShiny = false;
 function route() {
   const h = location.hash.replace('#', '');
   const pm = /^p(\d+)$/.exec(h), lm = /^l(\d+)$/.exec(h);
-  const view = !DATA ? 'games' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
+  const view = !DATA ? 'games' : h === 'shiny-pick' ? 'shiny' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
   scrolls[currentHash] = window.scrollY;
+  closeSheet();
+  if (view === 'shiny' && currentView !== 'shiny') shinyFrom = routed ? currentHash : null;
+  if (view !== 'shiny') clearUndo();
+  if (currentHash !== h) pickFromShiny = h === 'shiny-pick' && currentHash === 'shiny';
   if (view !== 'detail' && view !== 'games') lastList = view === 'list' ? '' : h;
   const two = wideMq.matches && !!DATA && (view === 'detail' || PANES.includes(view));
   const left = view === 'detail' ? leftOf(lastList) : view;
@@ -676,7 +681,7 @@ function route() {
     if (two && $('view-' + left).dataset.drawn !== paneKey()) drawPane(left);
   }
   else if (view === 'place') renderPlace(+lm[1]);
-  else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, ask: renderAsk, more: renderMore, dock: renderDock, games: renderGames })[view]();
+  else ({ list: renderList, types: renderTypes, places: renderPlaces, bosses: renderBosses, team: renderTeam, ask: renderAsk, more: renderMore, shiny: renderShiny, dock: renderDock, games: renderGames })[view]();
   if (two && view !== 'detail') {
     $('view-' + view).dataset.drawn = paneKey();
     if (lastMon != null && byId.has(lastMon)) { if ($('view-detail').dataset.key !== detailKey(lastMon)) { const y = $('view-detail').scrollTop; renderDetail(byId.get(lastMon)); $('view-detail').scrollTop = y; } }
@@ -689,7 +694,8 @@ function route() {
   window.scrollTo(0, y);
   /* iOS can leave the sticky bars where they were if the page changed while it was mid-scroll; scrolling again settles them */
   requestAnimationFrame(() => { if (location.hash.replace('#', '') === h) window.scrollTo(0, y); });
-  currentHash = h; currentView = view;
+  currentHash = h; currentView = view; routed = true;
+  syncShinyBadge();
 }
 const go = h => { if (location.hash.replace('#', '') === h) route(); else location.hash = h; };
 /* any element with data-id opens that Pokémon, data-loc that place */
@@ -741,7 +747,8 @@ $('type-toggle').onclick = () => {
 $('typebar').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.type = +b.dataset.t; showTypes(false); syncFilters(); window.scrollTo(0, 0); };
 $('tab-dex').onclick = () => go('');
 ['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
-$('open-shiny').onclick = () => go('shiny');
+/* drawn at once, so the screen is there as soon as the tap returns; the hashchange that follows draws it once more */
+$('open-shiny').onclick = () => { location.hash = 'shiny'; route(); };
 $('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
 $('game-btn').onclick = () => go(currentView === 'games' && DATA ? lastList : 'games');
 $('view-games').addEventListener('click', e => { const b = e.target.closest('[data-game]'); if (b) chooseGame(b.dataset.game); });
@@ -811,6 +818,154 @@ $('view-more').addEventListener('click', e => {
     } catch (err) { $('opt-msg').textContent = t('opt.badCode'); }
   }
 });
+
+/* ---- Shiny hunt counter: one hunt at a time, kept on the device and across games ---- */
+const shinyOdds = gen => gen <= 1 ? 0 : gen <= 5 ? 8192 : 4096;
+function readShiny() {
+  try {
+    const d = JSON.parse(localStorage.getItem('shiny'));
+    const mon = x => x && typeof x.g === 'string' && Number.isInteger(x.i) && typeof x.n === 'string';
+    const cnt = c => Number.isFinite(+c) && +c > 0 ? Math.floor(+c) : 0;
+    return {
+      hunt: d && mon(d.hunt) ? { g: d.hunt.g, i: d.hunt.i, n: d.hunt.n, c: cnt(d.hunt.c) } : null,
+      found: d && Array.isArray(d.found) ? d.found.filter(mon).map(f => ({ g: f.g, i: f.i, n: f.n, c: cnt(f.c), d: typeof f.d === 'string' ? f.d : '' })) : []
+    };
+  } catch (e) { return { hunt: null, found: [] }; }
+}
+const saveShiny = s => store('shiny', JSON.stringify(s));
+function syncShinyBadge() {
+  const h = readShiny().hunt, n = $('shiny-n');
+  n.hidden = !h; n.textContent = h ? h.c : '';
+}
+let undoTimer = 0;
+function clearUndo() { clearTimeout(undoTimer); const u = document.getElementById('shiny-toast'); if (u) u.remove(); }
+function closeSheet() { const s = document.getElementById('scrim'); if (s) s.remove(); }
+function openSheet(html) {
+  closeSheet();
+  const el = document.createElement('div');
+  el.id = 'scrim'; el.className = 'scrim';
+  el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}<button class="sheet-btn cancel" data-cancel>${t('shiny.cancel')}</button></div>`;
+  el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-cancel]')) closeSheet(); });
+  document.body.appendChild(el);
+  return el;
+}
+const shinyGame = g => gameOf(g) || { n: g, gen: DATA.gen };
+const shinyPic = x => x.g === DATA.key && byId.has(x.i) ? tile(byId.get(x.i), true) : `<span class="disc sh-ico">${icon('shiny')}</span>`;
+function shinyDate(iso) {
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleDateString(inVi() ? 'vi-VN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function renderShiny() {
+  const picking = location.hash === '#shiny-pick';
+  const { hunt, found } = readShiny();
+  const back = `<div class="dnav"><button class="btn grow" id="shiny-back">‹ ${t(picking ? 'shiny.cancel' : 'shiny.back')}</button></div>`;
+  if (picking) {
+    $('view-shiny').innerHTML = `${back}<h2 class="sh-ttl">${t('shiny.pick')}</h2>` + (DATA.gen <= 1
+      ? `<div class="empty-card off">${esc(t('shiny.noShiny', { game: DATA.name }))}</div>`
+      : `<div class="searchbar"><span class="mag" aria-hidden="true"></span><input id="shiny-q" type="search" placeholder="${t('shiny.searchPh')}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="${t('shiny.searchPh')}"></div><ul class="list" id="shiny-list"></ul>`);
+    drawShinyPick();
+    return;
+  }
+  let head;
+  if (hunt) {
+    const g = shinyGame(hunt.g), odds = shinyOdds(g.gen) || 8192;
+    head = `<div class="hunt-card">${shinyPic(hunt)}<span class="nm"><b>${esc(hunt.n)}</b><small>${esc(g.n)}</small></span>
+        <button class="pill" id="shiny-found">${t('shiny.gotIt')}</button>
+        <button class="more" id="shiny-more" aria-label="${t('shiny.more')}">···</button></div>
+      <div class="sh-big" id="shiny-count" aria-live="polite">${hunt.c}</div>
+      <div class="sh-odds">${t('shiny.count', { n: odds })}</div>
+      <div class="pm"><button id="shiny-minus" aria-label="${t('shiny.minus')}">−</button><button id="shiny-plus" aria-label="${t('shiny.plus')}">+</button></div>`;
+  } else {
+    head = DATA.gen <= 1
+      ? `<div class="empty-card off">${esc(t('shiny.noShiny', { game: DATA.name }))}</div>`
+      : `<button class="empty-card" id="shiny-new"><span class="pl">+</span>${t('shiny.empty')}</button>`;
+  }
+  const list = found.length ? `<ul class="found-list">${found.map(f => `<li class="found-item">${shinyPic(f)}<span class="nm"><b>${esc(f.n)}</b><small>${esc(shinyGame(f.g).n)}</small></span><span class="fc"><b>${t('shiny.after', { n: f.c })}</b><small>${esc(shinyDate(f.d))}</small></span></li>`).join('')}</ul>`
+    : `<p class="note">${t('shiny.none')}</p>`;
+  $('view-shiny').innerHTML = `${back}<h2 class="sh-ttl">${t('shiny.title')}</h2>
+    <div class="sh-top${hunt ? ' on' : ''}">${head}</div>
+    <section class="sh-found"><h3 class="lbl">${t('shiny.found')}</h3>${list}</section>`;
+}
+function drawShinyPick() {
+  const q = ($('shiny-q') ? $('shiny-q').value : '').trim().toLowerCase();
+  const all = [...M].sort((a, b) => (a.u === undefined) - (b.u === undefined) || (a.ud ?? 0) - (b.ud ?? 0) || (a.u ?? a.i) - (b.u ?? b.i));
+  const rows = q ? all.filter(m => matches(m, q)) : all;
+  const ul = $('shiny-list'); if (!ul) return;
+  ul.innerHTML = rows.length ? rows.map(m => `<li><button class="row" data-hunt="${m.i}">${tile(m, true)}
+    <span class="nm"><span class="no">#${num(m)}</span>${esc(m.n)}</span><span class="tys">${m.t.map(x => badge(x)).join('')}</span></button></li>`).join('')
+    : `<li class="empty">${t('shiny.noMatch')}</li>`;
+}
+/* back to the counter: one step back when the picker was opened from it, so Back still leaves the counter */
+const leavePicker = () => pickFromShiny ? history.back() : location.replace('#shiny');
+function startHunt(m) {
+  const s = readShiny();
+  s.hunt = { g: DATA.key, i: m.i, n: m.n, c: 0 };
+  saveShiny(s); syncShinyBadge();
+  leavePicker();
+}
+function shinyBump(d) {
+  const s = readShiny(); if (!s.hunt) return;
+  s.hunt.c = Math.max(0, s.hunt.c + d);
+  saveShiny(s);
+  $('shiny-count').textContent = s.hunt.c;
+  syncShinyBadge();
+}
+$('view-shiny').addEventListener('click', e => {
+  if (e.target.closest('#shiny-back')) {
+    if (location.hash === '#shiny-pick') return pickFromShiny ? history.back() : go('shiny');
+    return shinyFrom !== null ? history.back() : go('');
+  }
+  if (e.target.closest('#shiny-new')) return go('shiny-pick');
+  if (e.target.closest('#shiny-plus')) return shinyBump(1);
+  if (e.target.closest('#shiny-minus')) return shinyBump(-1);
+  const pk = e.target.closest('[data-hunt]');
+  if (pk) {
+    const m = byId.get(+pk.dataset.hunt), cur = readShiny().hunt;
+    if (!m) return;
+    if (cur && cur.c > 0 && !(cur.g === DATA.key && cur.i === m.i)) {
+      const el = openSheet(`<div class="q">${esc(t('shiny.changeAsk', { name: m.n }))}</div><button class="sheet-btn" data-ok>${t('shiny.change')}</button>`);
+      el.querySelector('[data-ok]').onclick = () => { closeSheet(); startHunt(m); };
+    } else if (cur && cur.g === DATA.key && cur.i === m.i) leavePicker();
+    else startHunt(m);
+    return;
+  }
+  const h = readShiny().hunt; if (!h) return;
+  if (e.target.closest('#shiny-more')) {
+    const el = openSheet(`<div class="q">${esc(h.n)} · ${t('shiny.after', { n: h.c })}</div><button class="sheet-btn" data-act="change">${t('shiny.change')}</button><button class="sheet-btn red" data-act="reset">${t('shiny.reset')}</button>`);
+    el.querySelector('[data-act="change"]').onclick = () => { closeSheet(); go('shiny-pick'); };
+    el.querySelector('[data-act="reset"]').onclick = () => {
+      const el2 = openSheet(`<div class="q">${esc(t('shiny.resetAsk', { name: h.n, n: h.c }))}</div><button class="sheet-btn red" data-ok>${t('shiny.reset')}</button>`);
+      el2.querySelector('[data-ok]').onclick = () => {
+        closeSheet();
+        const s = readShiny(); if (!s.hunt) return;
+        const was = s.hunt.c; s.hunt.c = 0; saveShiny(s); renderShiny(); syncShinyBadge();
+        clearUndo();
+        const bar = document.createElement('div');
+        bar.id = 'shiny-toast'; bar.className = 'toast';
+        bar.innerHTML = `<span>${t('shiny.resetDone')}</span><button id="shiny-undo">${t('shiny.undo')}</button>`;
+        bar.querySelector('button').onclick = () => {
+          clearUndo();
+          const u = readShiny(); if (!u.hunt) return;
+          u.hunt.c = was; saveShiny(u); renderShiny(); syncShinyBadge();
+        };
+        document.body.appendChild(bar);
+        undoTimer = setTimeout(clearUndo, 5000);
+      };
+    };
+    return;
+  }
+  if (e.target.closest('#shiny-found')) {
+    const el = openSheet(`<div class="q">${esc(t('shiny.foundAsk', { name: h.n, n: h.c }))}</div><button class="sheet-btn good" data-ok>${t('shiny.gotIt')}</button>`);
+    el.querySelector('[data-ok]').onclick = () => {
+      closeSheet();
+      const s = readShiny(); if (!s.hunt) return;
+      s.found.unshift({ ...s.hunt, d: new Date().toISOString() }); s.hunt = null;
+      saveShiny(s); clearUndo(); renderShiny(); syncShinyBadge();
+    };
+  }
+});
+$('view-shiny').addEventListener('input', e => { if (e.target.id === 'shiny-q') drawShinyPick(); });
+$('view-shiny').addEventListener('keydown', e => { if (e.target.id === 'shiny-q' && (e.key === 'Enter' || e.key === 'Escape')) e.target.blur(); });
 $('type-pick').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const x = +b.dataset.t, i = state.pickTypes.indexOf(x);
