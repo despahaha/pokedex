@@ -816,6 +816,29 @@ test('look: the look is set before the page paints, one font, no glass', async b
   assert.ok(await page.evaluate(() => document.fonts.load('700 16px "Be Vietnam Pro"').then(f => f.length)) > 0, 'the bundled font loads');
   await ctx.close();
 });
+test('Light look: accent-coloured text is readable', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', look: 'light' } });
+  await page.evaluate(() => { location.hash = 'p495'; });
+  await page.waitForSelector('#s-loc .pl');
+  const ratio = await page.locator('#s-loc .pl').first().evaluate(el => {
+    const rgb = c => c.match(/[\d.]+/g).slice(0, 4).map(Number);
+    const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    let bg = null;
+    for (let n = el; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length < 4 || c[3] > 0) { bg = c; break; } }
+    const a = lum(rgb(getComputedStyle(el).color)), b = lum(bg || [255, 255, 255]);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  assert.ok(ratio >= 4.5, 'contrast ' + ratio.toFixed(2));
+  await ctx.close();
+});
+test('Dex filter chips stay on one line at 390px in every look', async browser => {
+  for (const lang of ['en', 'vi']) for (const look of ['dark', 'navy', 'light']) {
+    const { ctx, page } = await open(browser, { lang, storage: { game: 'white', look, lang } });
+    const tops = await page.$$eval('#view-list .seg .chip', els => els.map(e => e.offsetTop));
+    assert.strictEqual(new Set(tops).size, 1, `${lang}/${look}: ${tops}`);
+    await ctx.close();
+  }
+});
 const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
 test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {
   const { ctx, page } = await open(browser);

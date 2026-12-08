@@ -31,7 +31,7 @@ try { var l = localStorage.getItem('look'); document.documentElement.dataset.loo
 /* One calm layout in three solid looks (the owner's choice, 2026-12-08): <html data-look="dark|navy|light">, set by the
    boot script in page.html before the first paint and changed in Options. Everything below styles with these tokens:
    --bg page, --surface cards and bars, --surface2 insets and chips on a surface, --line dividers, --ink / --mute text,
-   --accent / --on-accent the selected state, --lv-bg / --lv-ink the level badge, --card-border / --card-shadow the
+   --accent / --on-accent the selected state (fills only), --link the accent as text (dark red on Light so it reads), --lv-bg / --lv-ink the level badge, --card-border / --card-shadow the
    card edge, --top-bg / --top-ink the top bar. One font (Be Vietnam Pro); the pixel feel lives in the icons only. */
 :root {
   --good: #2f9e52;
@@ -45,21 +45,21 @@ try { var l = localStorage.getItem('look'); document.documentElement.dataset.loo
 }
 html[data-look="dark"] {
   --bg: #000000; --surface: #1c1c1e; --surface2: #2c2c2e; --line: #2c2c2e; --ink: #f2f2f7; --mute: #8e8e93;
-  --accent: #0a84ff; --on-accent: #ffffff; --lv-bg: #ffd60a; --lv-ink: #14181f;
+  --accent: #0a84ff; --link: #0a84ff; --on-accent: #ffffff; --lv-bg: #ffd60a; --lv-ink: #14181f;
   --card-border: 0; --card-shadow: none; --top-bg: #000000; --top-ink: #f2f2f7;
   --good: #3fb968; --bad: #e2604f; --zero: #6b7489; --on-mark: #10141c;
   color-scheme: dark;
 }
 html[data-look="navy"] {
   --bg: #141e33; --surface: #24314f; --surface2: #1b2742; --line: #2d3b5e; --ink: #ffffff; --mute: #9fb0d4;
-  --accent: #a9c8ff; --on-accent: #14213d; --lv-bg: #ffc94a; --lv-ink: #3a2a00;
+  --accent: #a9c8ff; --link: #a9c8ff; --on-accent: #14213d; --lv-bg: #ffc94a; --lv-ink: #3a2a00;
   --card-border: 0; --card-shadow: 0 3px 0 #0d1526; --top-bg: #141e33; --top-ink: #ffffff;
   --good: #3fb968; --bad: #e2604f; --zero: #6b7489; --on-mark: #10141c;
   color-scheme: dark;
 }
 html[data-look="light"] {
   --bg: #fff3d6; --surface: #ffffff; --surface2: #fbe7b5; --line: #e6d7b0; --ink: #231a3a; --mute: #6b6280;
-  --accent: #ffc531; --on-accent: #231a3a; --lv-bg: #ffc531; --lv-ink: #231a3a;
+  --accent: #ffc531; --link: #b3261e; --on-accent: #231a3a; --lv-bg: #ffc531; --lv-ink: #231a3a;
   --card-border: 2px solid #231a3a; --card-shadow: 0 3px 0 #231a3a; --top-bg: #e64a3b; --top-ink: #ffffff;
   color-scheme: light;
 }
@@ -125,6 +125,8 @@ main { padding-block: 14px calc(110px + var(--safe-b)); display: flex; flex-dire
 .chip { background: var(--surface); border: 0; border-radius: 999px; box-shadow: var(--card-shadow); padding: 0 14px; min-height: 36px; font-size: 15px; font-weight: 600; white-space: nowrap; }
 .chip[aria-pressed="true"], .chip[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
 .chip.push { margin-left: auto; }
+#view-list .seg { gap: 4px; }
+#view-list .seg > .chip { padding: 0 10px; }
 .typebar { display: flex; flex-wrap: wrap; gap: 7px; background: var(--surface); border-radius: 18px; box-shadow: var(--card-shadow); padding: 12px; }
 .count { color: var(--mute); font-size: 14px; }
 
@@ -217,7 +219,7 @@ button.ty[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px
 .locs { display: flex; flex-direction: column; }
 .loc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 9px 0; border-top: 1px solid var(--line); align-items: center; }
 .loc:first-child { border-top: 0; padding-top: 0; }
-.loc .pl { font-size: 17px; font-weight: 600; grid-column: 1 / -1; background: none; border: 0; padding: 0; text-align: left; color: var(--accent); }
+.loc .pl { font-size: 17px; font-weight: 600; grid-column: 1 / -1; background: none; border: 0; padding: 0; text-align: left; color: var(--link); }
 .loc .pl.plain { color: inherit; }
 .loc .how { color: var(--mute); font-size: 14px; }
 .loc .rt { text-align: right; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -353,7 +355,7 @@ body.asking main { padding-bottom: calc(170px + var(--safe-b)); }
 .ask-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .ask-understood { font-size: 13px; color: var(--mute); font-weight: 600; }
 .ask-links { display: flex; gap: 14px; }
-.linkbtn { border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600; padding: 4px 0; }
+.linkbtn { border: 0; background: none; color: var(--link); font-size: 13px; font-weight: 600; padding: 4px 0; }
 
 /* Desktop, from 960 px (the owner's choice, 2026-12-04): the tabs in a sidebar on the left, then two
    panes that scroll on their own: the view you are in, and the Pokémon page opened from it. Narrower stays the phone layout. */
@@ -453,7 +455,7 @@ html[data-look="light"] .pill { border: 2px solid var(--lv-ink); }
 .scrim { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .6); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 10px 10px calc(14px + var(--safe-b)); }
 .sheet { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 8px; }
 .sheet .q { background: var(--surface); color: var(--mute); border-radius: 16px 16px 0 0; padding: 12px 16px; font-size: 14px; line-height: 1.4; text-align: center; border: var(--card-border); }
-.sheet-btn { background: var(--surface); color: var(--accent); border: var(--card-border); border-radius: 0; font: inherit; font-size: 16px; font-weight: 600; min-height: 50px; padding: 0 16px; }
+.sheet-btn { background: var(--surface); color: var(--link); border: var(--card-border); border-radius: 0; font: inherit; font-size: 16px; font-weight: 600; min-height: 50px; padding: 0 16px; }
 html[data-look="light"] .sheet-btn { color: var(--ink); }
 .sheet .q + .sheet-btn, .sheet .sheet-btn:not(.cancel) + .sheet-btn:not(.cancel) { margin-top: -8px; }
 .sheet .sheet-btn:not(.cancel):last-of-type, .sheet .sheet-btn:not(.cancel):nth-last-child(2) { border-radius: 0 0 16px 16px; }
