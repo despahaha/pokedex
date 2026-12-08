@@ -1,6 +1,6 @@
 /* Offline cache. The version changes whenever the page changes, so an update replaces the old copy. */
-const CACHE = 'pokedex-40cc93c6f3';
-const ASSETS = ["./", "index.html", "fonts.css", "manifest.webmanifest", "widget.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "fonts/PressStart2P-latin-ext.woff2", "fonts/PressStart2P-latin.woff2", "fonts/VT323-latin-ext.woff2", "fonts/VT323-latin.woff2", "fonts/VT323-vietnamese.woff2", "assistant/ocr-glue.js"];
+const CACHE = 'pokedex-05c47ebf63';
+const ASSETS = ["./", "index.html", "fonts.css", "manifest.webmanifest", "widget.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "fonts/BeVietnamPro-400-latin-ext.woff2", "fonts/BeVietnamPro-400-latin.woff2", "fonts/BeVietnamPro-400-vietnamese.woff2", "fonts/BeVietnamPro-700-latin-ext.woff2", "fonts/BeVietnamPro-700-latin.woff2", "fonts/BeVietnamPro-700-vietnamese.woff2", "fonts/BeVietnamPro-800-latin-ext.woff2", "fonts/BeVietnamPro-800-latin.woff2", "fonts/BeVietnamPro-800-vietnamese.woff2", "assistant/ocr-glue.js"];
 /* Pokémon sprites are kept as you view them, in their own cache that survives app updates. */
 const SPRITES = 'pokedex-sprites-v1';
 /* Each game's data is kept once opened. File names change when the data does, so old ones are pruned. */

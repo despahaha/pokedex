@@ -539,7 +539,7 @@ open(D + 'artifact.html', 'w', encoding='utf-8').write(artifact)
 html = page.replace('/*ITEMS_INLINE*/', 'null').replace('/*WHERE*/', json.dumps('data/' + where_name)).replace('/*WHERE_INLINE*/', 'null').replace('/*GAMES*/', dump(index)).replace('/*INLINE*/', 'null')
 
 # ---- installable (PWA) build: full document, local fonts, manifest, service worker ----
-body = html.replace('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">', '')
+body = html
 body = re.sub(r'<title>.*?</title>\s*<meta name="claude:viewport-fit-sides" content="cover">', '', body, count=1)
 REG = """
 <script>
@@ -552,7 +552,7 @@ HEAD = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pokédex</title>
-<meta name="theme-color" content="#d63a2c">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -577,7 +577,7 @@ manifest = {
     'name': 'Pokédex', 'short_name': 'Pokédex', 'lang': 'en',
     'description': 'Pokémon companion for every main game from Red and Blue to Sword and Shield: evolutions, locations, moves, type matchups and bosses.',
     'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'any',
-    'background_color': '#dfe5ea', 'theme_color': '#d63a2c',
+    'background_color': '#000000', 'theme_color': '#000000',
     'icons': [
         {'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
         {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},

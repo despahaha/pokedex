@@ -141,14 +141,14 @@ test('clear button empties the search and closes the results', async browser => 
   await ctx.close();
 });
 
-test('the selected tab is Bright Blue', async browser => {
+test('the selected tab wears the look\'s accent (Dark: blue)', async browser => {
   const { ctx, page } = await open(browser);
   const bg = id => page.locator(id).evaluate(e => getComputedStyle(e).backgroundColor);
-  assert.strictEqual(await bg('#tab-dex'), 'rgb(0, 150, 255)');
+  assert.strictEqual(await bg('#tab-dex'), 'rgb(10, 132, 255)');
   await page.click('#tab-types');
   await page.waitForSelector('#tab-types[aria-selected="true"]');
-  assert.strictEqual(await bg('#tab-types'), 'rgb(0, 150, 255)');
-  assert.notStrictEqual(await bg('#tab-dex'), 'rgb(0, 150, 255)');
+  assert.strictEqual(await bg('#tab-types'), 'rgb(10, 132, 255)');
+  assert.notStrictEqual(await bg('#tab-dex'), 'rgb(10, 132, 255)');
   await ctx.close();
 });
 
@@ -490,7 +490,7 @@ test('lang: Options switches to Tiếng Việt at once and for good; a Vietnames
   await page.click('#open-more');
   await page.locator('#view-more [data-lang="vi"]').click();
   await page.waitForFunction(() => document.documentElement.lang === 'vi');
-  assert.strictEqual(await page.locator('#view-more h2').first().textContent(), '▶Ngôn ngữ');
+  assert.strictEqual(await page.locator('#view-more h2').nth(1).textContent(), '▶Ngôn ngữ');   // Background is the first section now
   assert.deepStrictEqual(await page.locator('.tabs [role="tab"]').evaluateAll(b => b.map(x => x.firstChild.textContent.trim())), ['Dex', 'Hệ', 'Nơi bắt', 'Boss', 'Đội', 'Hỏi']);
   assert.strictEqual(await page.getAttribute('#view-more [data-lang="vi"]', 'aria-pressed'), 'true');
   await page.reload(); await page.waitForSelector('#view-more h2');
@@ -553,17 +553,6 @@ test('lang: Ask own words in English; a card keeps the language it was written i
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
-test('lang review: Vietnamese pixel text uses the pixel font that has Vietnamese letters, on one line', async browser => {
-  const { ctx, page } = await open(browser, { lang: 'vi', storage: { game: 'white', lang: 'vi' } });
-  for (const sel of ['#tab-places', '#tab-team']) {
-    assert.ok(/VT323/.test(await page.$eval(sel, e => getComputedStyle(e).fontFamily)), sel);
-    assert.ok(await page.$eval(sel, e => e.scrollHeight <= e.clientHeight + 1), sel + ' on one line');
-  }
-  await page.click('#tab-team');
-  await page.waitForSelector('#view-team .box > h2');
-  assert.ok(/VT323/.test(await page.$eval('#view-team .box > h2', e => getComputedStyle(e).fontFamily)));
-  await ctx.close();
-});
 test('lang review: a card redrawn after a switch takes the new language; a stored assistant note follows too', async browser => {
   const { ctx, page } = await open(browser, { lang: 'vi', storage: { game: 'white', 'party:white': '[561,534,537,500,604,611]', lang: 'vi' } });
   await page.click('#tab-ask');
@@ -597,11 +586,10 @@ test('lang final: the boss picker in a Vietnamese card has no English place word
 });
 /* where an element sits on screen */
 const box = (page, sel) => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, shown: r.width > 0 && getComputedStyle(e).display !== 'none' }; });
-test('lang review: the big Pokémon name keeps its own font in Vietnamese; the jump bar sits at the pane top on a desktop', async browser => {
+test('lang review: the jump bar sits at the pane top on a desktop', async browser => {
   const { ctx, page } = await open(browser, { lang: 'vi', viewport: { width: 1280, height: 800 }, storage: { game: 'white', lang: 'vi' } });
   await page.goto(URL + '#p611');
   await page.waitForSelector('#view-detail .hero h2');
-  assert.ok(!/VT323|Press Start/.test(await page.$eval('#view-detail .hero h2', e => getComputedStyle(e).fontFamily)), 'hero name in the UI font');
   await page.$eval('#view-detail', e => { e.scrollTop = 900; });
   await page.waitForTimeout(100);
   const pane = await box(page, '#view-detail'), jump = await box(page, '#view-detail .jump');
@@ -712,62 +700,33 @@ test('desktop: list left, Pokémon right, sidebar tabs', async browser => {
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
-test('glass: controls are glass over the game colours; Options is a gear', async browser => {
-  const { ctx, page } = await open(browser, { storage: { game: 'white', lang: 'en' } });
-  assert.strictEqual((await page.textContent('#open-more')).trim(), '', 'no word on the Options button');
-  assert.strictEqual(await page.locator('#open-more svg').count(), 1);
-  assert.strictEqual(await page.getAttribute('#open-more', 'aria-label'), 'Options');
-  const g = await box(page, '#open-more');
-  assert.ok(g.w >= 40 && g.h >= 40, 'tap target');
-  for (const sel of ['.tabs', '.searchbar', '.top']) assert.ok(/blur/.test(await page.$eval(sel, e => getComputedStyle(e).backdropFilter)), sel + ' is glass');
-  assert.ok(/url\(/.test(await page.$eval('.tabs', e => getComputedStyle(e).backdropFilter)), 'Chromium bends the backdrop');
-  assert.strictEqual(await page.$eval('#list .row', e => getComputedStyle(e).backdropFilter), 'none', 'cards stay solid');
-  assert.strictEqual(await page.locator('.wall').count(), 1);
-  const g1 = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--g1').trim());
-  assert.strictEqual(await g1(), '#f4f5f7');
-  await page.click('#game-btn'); await page.click('#view-games [data-game="firered"]');
-  await page.waitForFunction(() => DATA.key === 'firered');
-  assert.strictEqual(await g1(), '#f06a1f', 'the wallpaper follows the game');
-  await page.evaluate(() => I18n.set('vi'));
-  assert.strictEqual(await page.getAttribute('#open-more', 'aria-label'), 'Tùy chọn');
+test('look: Dark by default, Options switches it at once and it survives a reload', async browser => {
+  const { ctx, page } = await open(browser);
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.look), 'dark');
+  await page.click('#open-more');
+  await page.click('#view-more [data-look="navy"]');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.look), 'navy');
+  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(20, 30, 51)');
+  await page.reload(); await page.waitForSelector('#view-more [data-look]');   // the address is still #more, so Options is what opens
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('look')), 'navy');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.look), 'navy');
+  await ctx.close();
+});
+test('look: a stored value that is not a look opens Dark without errors', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', look: 'glass' } });
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.look), 'dark');
   assert.deepStrictEqual(page.errors, []);
   await ctx.close();
 });
-test('glass review: guarded for old Safari, readable, solid with Reduce Transparency, game colour from the start', async browser => {
-  const { ctx, page } = await open(browser, { storage: { game: 'firered', lang: 'en' }, colorScheme: 'light' });
-  // a browser without color-mix() keeps the old solid look: every glass background sits inside @supports (color-mix)
-  const loose = await page.evaluate(() => {
-    const out = [];
-    const walk = (rules, guarded) => { for (const r of rules) {
-      if (r instanceof CSSSupportsRule) walk(r.cssRules, guarded || /color-mix/.test(r.conditionText));
-      else if (r.cssRules && r.cssRules.length) walk(r.cssRules, guarded);
-      else if (r.style && /color-mix/.test(r.style.background + r.style.backgroundColor + r.style.backgroundImage) && !guarded) out.push(r.selectorText);
-    } };
-    for (const s of document.styleSheets) walk(s.cssRules, false);
-    return out;
-  });
-  assert.deepStrictEqual(loose, [], 'unguarded color-mix backgrounds');
-  assert.strictEqual(await page.$eval('#open-more', e => getComputedStyle(e).backdropFilter), 'none', 'the gear does not blur the bar again');
-  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tint').trim()), '82%', 'light glass is thick enough to read');
-  assert.ok(/gradient/.test(await page.$eval('.bottom', e => getComputedStyle(e).backgroundImage)), 'a soft fade under the tab bar');
-  await page.evaluate(() => { location.hash = 'p4'; });
-  await page.waitForSelector('#view-detail .hero');
-  assert.ok(/blur/.test(await page.$eval('#view-detail .jump', e => getComputedStyle(e).backdropFilter)), 'the jump bar is glass, not a solid band');
-  const cdp = await ctx.newCDPSession(page);
-  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
-  for (const sel of ['.tabs', '.searchbar', '.top', '#view-detail .jump']) assert.strictEqual(await page.$eval(sel, e => getComputedStyle(e).backdropFilter), 'none', sel + ' solid');
-  assert.strictEqual(await page.$eval('.tabs', e => getComputedStyle(e).backgroundColor), 'rgb(255, 255, 255)');
-  assert.strictEqual(await page.$eval('.wall', e => getComputedStyle(e).display), 'none');
-  assert.deepStrictEqual(page.errors, []);
+test('look: the look is set before the page paints, one font, no glass', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', look: 'light' } });
+  // the boot script is the first script in the document
+  assert.ok(await page.evaluate(() => /dataset\.look/.test(document.scripts[0].textContent)));
+  assert.strictEqual(await page.locator('.wall, #lg-bend').count(), 0);
+  const fams = await page.evaluate(() => [...new Set([...document.querySelectorAll('body *')].map(e => getComputedStyle(e).fontFamily.split(',')[0].replace(/"/g, '').trim()))]);
+  assert.deepStrictEqual(fams.filter(f => /Press Start|VT323/.test(f)), []);
+  assert.ok(await page.evaluate(() => document.fonts.load('700 16px "Be Vietnam Pro"').then(f => f.length)) > 0, 'the bundled font loads');
   await ctx.close();
-  // the wallpaper wears the stored game's colour before its data arrives
-  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await c2.addInitScript(() => { localStorage.setItem('game', 'firered'); localStorage.setItem('lang', 'en'); });
-  await c2.route('**/data/firered-*', async r => { await new Promise(res => setTimeout(res, 1500)); r.continue(); });
-  const p2 = await c2.newPage();
-  await p2.goto(URL);
-  assert.strictEqual(await p2.evaluate(() => DATA ? 'loaded too soon' : getComputedStyle(document.documentElement).getPropertyValue('--g1').trim()), '#f06a1f');
-  await c2.close();
 });
 const FIRERED_LINES = ['KNOWN MOVES', 'MENU', 'PICK', 'RANGSUN', 'FIRE', 'FLYING', 'FIRE FLAMETHROWER', 'PP 4/15', 'POWER', '60', 'FLYING WING ATTACK', 'ACCURACY', '100', 'PP13/35', 'EFFECT', 'NORMAL MEGA PUNCH', 'The foe is struck', 'PP 9/20', 'with large, imposing', 'STEEL METAL CLAW', 'wings spread wide.', 'PP14/35', 'NORMAL SLASH', 'START', 'PP20/20'];
 test('photo from FireRed while White is selected: offer the switch, then answer there', async browser => {

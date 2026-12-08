@@ -1,6 +1,8 @@
+<script>/* the look is set before anything paints: no flash of the wrong colours */
+try { var l = localStorage.getItem('look'); document.documentElement.dataset.look = l === 'dark' || l === 'navy' || l === 'light' ? l : 'dark'; } catch (e) { document.documentElement.dataset.look = 'dark'; }
+</script>
 <title>Pokédex</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
 <style>
 /*STYLE*/
 </style>
@@ -10,10 +12,6 @@
   "@techstark/opencv-js": "https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.3/+esm"
 }}</script>
 
-<!-- the glass look: soft colour fields of the selected game behind everything, and (Chrome, Edge) a filter that bends
-     what is seen through the glass at its edges -->
-<div class="wall" aria-hidden="true"></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lg-bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".011 .028" numOctaves="2" seed="7"/><feGaussianBlur stdDeviation="2" result="soft"/><feDisplacementMap in="SourceGraphic" in2="soft" scale="20" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <header class="top">
   <div class="wrap">
     <div class="lens"></div>
@@ -475,9 +473,19 @@ function readCode(text) {
   return d;
 }
 let optMsg = '';
+const LOOKS = ['dark', 'navy', 'light'], LOOK_BAR = { dark: '#000000', navy: '#141e33', light: '#e64a3b' };
+function setLook(name) {
+  if (!LOOKS.includes(name)) name = 'dark';
+  document.documentElement.dataset.look = name;
+  try { localStorage.setItem('look', name); } catch (e) {}
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = LOOK_BAR[name];
+}
 function renderMore() {
   const un = M.filter(m => m.u !== undefined), cu = un.filter(m => caught.has(m.i)).length;
   $('view-more').innerHTML = `
+    <section class="box"><h2><span class="ico">▶</span>${t('opt.look')}</h2>
+      <div class="looks">${LOOKS.map(k => `<button class="look" data-look="${k}" aria-pressed="${document.documentElement.dataset.look === k}"><span class="pv"><i class="b1"></i><i class="b2"></i><i class="b3"></i></span><span class="ln">${t('look.' + k)}</span></button>`).join('')}</div></section>
     <section class="box"><h2><span class="ico">▶</span>${t('opt.lang')}</h2>
       <div class="sizes">${[['en', 'English'], ['vi', 'Tiếng Việt']].map(([k, n]) => `<button class="btn flat" data-lang="${k}" aria-pressed="${I18n.lang === k}">${n}</button>`).join('')}</div></section>
     <section class="box"><h2><span class="ico">▶</span>${t('opt.progress')}</h2>
@@ -601,8 +609,6 @@ function setGame(data) {
   state.type = -1; state.atk = Math.max(0, T.indexOf('Fire')); state.def = [Math.max(0, T.indexOf('Grass'))];
   store('game', data.key);
   const g = gameOf(data.key);
-  document.documentElement.style.setProperty('--g1', g.bg);   // the wallpaper's colours follow the game
-  document.documentElement.style.setProperty('--g2', g.ol);
   $('game-label').innerHTML = label(g, 'small');
   setGameLabels();
   $('dex-unova').textContent = data.region;
@@ -809,6 +815,8 @@ $('view-detail').addEventListener('click', e => {
   }
 });
 $('view-more').addEventListener('click', e => {
+  const lk = e.target.closest('button[data-look]');
+  if (lk) { setLook(lk.dataset.look); return renderMore(); }
   const lb = e.target.closest('[data-lang]');
   if (lb) return I18n.set(lb.dataset.lang);
   const z = e.target.closest('[data-zoom]');
@@ -854,7 +862,6 @@ window.addEventListener('langchange', () => { if (DATA) { syncFilters(); setGame
   let key = INLINE ? INLINE.key : null;
   try { key = key || localStorage.getItem('game'); } catch (e) {}
   if (key && gameOf(key)) {
-    document.documentElement.style.setProperty('--g1', gameOf(key).bg);   // the wallpaper's colour before the data comes
     try { setGame(await loadGame(key)); }
     catch (e) { gameMsg = t('games.loadFail', { game: gameOf(key).n }); }
   }
