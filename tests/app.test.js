@@ -385,9 +385,40 @@ test('Gen I has no shiny, 15 types and a single Special stat', async browser => 
   assert.strictEqual(await page.locator('#shiny-btn').count(), 0, 'no shiny in Red and Blue');
   assert.ok((await page.locator('#view-detail .stats').textContent()).includes('Special135'), 'Alakazam has 135 Special in Gen I');
   await page.click('#tab-types');
-  await page.waitForSelector('#atk-pick button');
-  assert.strictEqual(await page.locator('#atk-pick button').count(), 15);
-  assert.strictEqual(await page.locator('#chart-title').textContent(), 'Gen I type chart');
+  await page.waitForSelector('#type-pick button');
+  assert.strictEqual(await page.locator('#type-pick button').count(), 15);
+  await ctx.close();
+});
+
+test('look up: WATER + GROUND is weak ×4 to GRASS and immune to ELECTRIC; no chart', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-types');
+  await page.waitForSelector('#type-pick button');
+  assert.strictEqual(await page.locator('#mx, table.mx').count(), 0);
+  assert.match(await page.textContent('#type-out'), /Pick one or two types/);
+  const tap = name => page.click(`#type-pick [data-t]:text-is("${name}")`);
+  await tap('Water'); await tap('Ground');
+  const rows = await page.$$eval('#type-out .trow', rs => Object.fromEntries(rs.map(r => [r.dataset.k, [...r.querySelectorAll('.ty')].map(b => b.textContent)])));
+  assert.deepStrictEqual(rows.x4, ['Grass']);
+  assert.deepStrictEqual(rows.im, ['Electric']);
+  assert.deepStrictEqual(rows.r2.sort(), ['Fire', 'Poison', 'Rock', 'Steel']);
+  assert.ok(!('x2' in rows));
+  assert.deepStrictEqual(rows.hit.sort(), ['Electric', 'Fire', 'Ground', 'Poison', 'Rock', 'Steel']);
+  await ctx.close();
+});
+test('look up: a third type replaces the older one, tapping a chosen type clears it; Gen I has 15 types', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-types');
+  await page.waitForSelector('#type-pick button');
+  const tap = name => page.click(`#type-pick [data-t]:text-is("${name}")`);
+  await tap('Water'); await tap('Ground'); await tap('Fire');
+  assert.deepStrictEqual(await page.$$eval('#type-pick [aria-pressed=true]', bs => bs.map(b => b.textContent)), ['Ground', 'Fire']);
+  await tap('Fire');
+  assert.deepStrictEqual(await page.$$eval('#type-pick [aria-pressed=true]', bs => bs.map(b => b.textContent)), ['Ground']);
+  await pick(page, 'red'); await page.click('#tab-types');
+  await page.waitForFunction(() => document.querySelectorAll('#type-pick [data-t]').length === 15);
+  assert.strictEqual(await page.locator('#type-pick [data-t]').count(), 15);
+  assert.strictEqual(await page.locator('#type-pick [aria-pressed=true]').count(), 0, 'switching game resets the choice');
   await ctx.close();
 });
 

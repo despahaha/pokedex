@@ -280,16 +280,6 @@ button.ty[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px
 .steps b { font-weight: 600; background: var(--surface2); border-radius: 6px; padding: 0 5px; }
 
 .picker { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
-.scroll { overflow-x: auto; }
-table.mx { border-collapse: collapse; font-size: 8px; font-weight: 700; }
-.mx th, .mx td { border: 1px solid var(--line); width: 17px; min-width: 17px; height: 19px; text-align: center; padding: 0; }
-.mx th { color: #14181f; font-weight: 800; }
-.mx th.w { color: #fff; }
-.mx th.corner { background: var(--surface2); color: var(--ink); font-size: 5px; min-width: 30px; }
-.mx thead th { height: 34px; }
-.mx thead th span { display: inline-block; writing-mode: vertical-rl; }
-.mx tbody th { min-width: 30px; position: sticky; left: 0; }
-.mx td.g { background: var(--good); color: var(--on-mark); } .mx td.b { background: var(--bad); color: var(--on-mark); } .mx td.z { background: var(--zero); color: var(--on-mark); }
 
 /* dock: a sideways, glanceable view of the team for when the phone is charging on its side */
 body.dock .wrap { max-width: none; }
@@ -424,6 +414,13 @@ html[data-look="dark"] .list li + li .row { border-top: 1px solid var(--line); }
 html[data-look="dark"] .row:active { background: var(--surface2); transform: none; }
 html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
 
+.look-out { display: flex; flex-direction: column; gap: 14px; }
+.trow { display: flex; flex-direction: column; gap: 6px; }
+.trow em { font-style: normal; font-size: 13px; font-weight: 800; color: var(--mute); }
+.trow[data-k="x4"] em, .trow[data-k="x2"] em { color: var(--bad); }
+.trow[data-k="hit"] em { color: var(--good); }
+.trow .tys { display: flex; flex-wrap: wrap; gap: 5px; }
+
 </style>
 <!-- the Ask tab's photo reader: its glue (assistant/ocr-glue.js) imports these two by name -->
 <script type="importmap">{"imports": {
@@ -470,21 +467,9 @@ html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
   <main id="view-games" hidden></main>
   <main id="view-types" hidden>
     <section class="box">
-      <h2><span class="ico">▶</span><span data-i18n="types.atk">My move is type…</span></h2>
-      <p class="note" data-i18n="types.atkNote">Pick a move's type to see what it hits hard.</p>
-      <div class="picker" id="atk-pick"></div>
-      <div class="eff" id="atk-out"></div>
-    </section>
-    <section class="box">
-      <h2><span class="ico">▶</span><span data-i18n="types.def">The opponent is type…</span></h2>
-      <p class="note" data-i18n="types.defNote">Pick the opponent's one or two types to see which moves to use.</p>
-      <div class="picker" id="def-pick"></div>
-      <div class="eff" id="def-out"></div>
-    </section>
-    <section class="box">
-      <h2><span class="ico">▶</span><span id="chart-title" data-i18n="types.chartTitle">Type chart</span></h2>
-      <p class="note" data-i18n="types.chartNote">Rows attack, columns defend. 2 = double, ½ = half, 0 = no effect.</p>
-      <div class="scroll"><table class="mx" id="mx"></table></div>
+      <p class="note" data-i18n="look.pick">Pick one or two types of a Pokémon</p>
+      <div class="picker" id="type-pick"></div>
+      <div class="look-out" id="type-out"></div>
     </section>
   </main>
 </div>
@@ -593,16 +578,13 @@ const I18n = (() => {
     "list.none": "No Pokémon match. Try “All {n}”, or clear the type and Uncaught filters.",
     "list.paths": "{n} paths",
     "common.none": "none",
-    "types.atk": "My move is type…",
-    "types.atkNote": "Pick a move's type to see what it hits hard.",
-    "types.def": "The opponent is type…",
-    "types.defNote": "Pick the opponent's one or two types to see which moves to use.",
-    "types.chart": "{gen} type chart",
-    "types.chartTitle": "Type chart",
-    "types.chartNote": "Rows attack, columns defend. 2 = double, ½ = half, 0 = no effect.",
-    "types.movesAgainst": "{type} moves against:",
-    "types.opTakes": "A {types} opponent takes, by move type:",
-    "types.pickOne": "Pick at least one type above.",
+    "look.pick": "Pick one or two types of a Pokémon",
+    "look.x4": "Weak ×4",
+    "look.x2": "Weak ×2",
+    "look.r2": "Resists ½",
+    "look.r4": "Resists ¼",
+    "look.im": "Immune",
+    "look.hit": "Hits hard",
     "detail.back": "◀ Back",
     "detail.prev": "Previous Pokémon",
     "detail.next": "Next Pokémon",
@@ -842,16 +824,13 @@ const I18n = (() => {
     "list.none": "Không có Pokémon nào khớp. Thử “Tất cả {n}”, hoặc bỏ lọc hệ và Chưa bắt.",
     "list.paths": "{n} nhánh",
     "common.none": "không có",
-    "types.atk": "Chiêu của mình hệ…",
-    "types.atkNote": "Chọn hệ của chiêu để xem nó đánh mạnh vào hệ nào.",
-    "types.def": "Đối thủ hệ…",
-    "types.defNote": "Chọn một hoặc hai hệ của đối thủ để xem nên dùng chiêu hệ gì.",
-    "types.chart": "Bảng khắc hệ {gen}",
-    "types.chartTitle": "Bảng khắc hệ",
-    "types.chartNote": "Hàng là bên đánh, cột là bên chịu. 2 = gấp đôi, ½ = một nửa, 0 = không tác dụng.",
-    "types.movesAgainst": "Chiêu hệ {type} đánh vào:",
-    "types.opTakes": "Đối thủ hệ {types} nhận sát thương theo hệ chiêu:",
-    "types.pickOne": "Chọn ít nhất một hệ ở trên.",
+    "look.pick": "Chọn 1–2 hệ của Pokémon",
+    "look.x4": "Yếu ×4",
+    "look.x2": "Yếu ×2",
+    "look.r2": "Chịu ½",
+    "look.r4": "Chịu ¼",
+    "look.im": "Miễn",
+    "look.hit": "Đánh mạnh",
     "detail.back": "◀ Quay lại",
     "detail.prev": "Pokémon trước",
     "detail.next": "Pokémon sau",
@@ -1094,7 +1073,7 @@ const saveParty = () => { store('party:' + DATA.key, party); $('team-n').textCon
 const saveCaught = () => store('caught:' + DATA.key, caught);
 
 const qEl = $('q'), bottomEl = $('bottom');
-const state = { dex: 'unova', q: '', type: -1, onlyNew: false, atk: 0, def: [], allLocs: false, allTms: false, shiny: false };
+const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allTms: false, shiny: false };
 
 /* Pixel icons of our own (16x16, one letter per pixel, '.' is empty). icon(name) draws one as inline SVG rectangles. */
 const ICON_PAL = { k:'#16161d', w:'#ffffff', g:'#c3c3cc', G:'#7c7c8a', r:'#e8402a', R:'#a5241a', y:'#ffd23f', Y:'#d39a12', b:'#46a3ff', B:'#1f63c2', c:'#8fe3ff', n:'#5cbf4a', m:'#efe0b0', M:'#c7ad6e', o:'#ef8a3c', O:'#b05a1c' };
@@ -1746,21 +1725,17 @@ function renderMore() {
   fillAssistant();
 }
 
+function typeRows(ts) {
+  const m = defMult(ts), pick = v => m.map((x, i) => x === v ? i : -1).filter(i => i >= 0);
+  const hit = T.map((_, d) => d).filter(d => ts.some(a => C[a][d] === 200));
+  const rows = [['x4', pick(4)], ['x2', pick(2)], ['r2', pick(0.5)], ['r4', pick(0.25)], ['im', pick(0)], ['hit', hit]];
+  return rows.filter(r => r[1].length).map(([k, l]) =>
+    `<div class="trow" data-k="${k}"><em>${t('look.' + k)}</em><span class="tys">${l.map(x => badge(x)).join('')}</span></div>`).join('');
+}
 function renderTypes() {
-  $('atk-pick').innerHTML = T.map((_, t) => badge(t, 'button', ` data-t="${t}" aria-pressed="${state.atk === t}"`)).join('');
-  $('atk-out').innerHTML = `<div class="lbl">${t('types.movesAgainst', { type: typeName(T[state.atk]) })}</div>` + atkBlock(state.atk);
-  $('def-pick').innerHTML = T.map((_, t) => badge(t, 'button', ` data-t="${t}" aria-pressed="${state.def.includes(t)}"`)).join('');
-  $('def-out').innerHTML = state.def.length
-    ? `<div class="lbl">${t('types.opTakes', { types: state.def.map(x => typeName(T[x])).join(' / ') })}</div>` + defBlock(state.def)
-    : `<div class="lbl">${t('types.pickOne')}</div>`;
+  $('type-pick').innerHTML = T.map((_, i) => badge(i, 'button', ` data-t="${i}" aria-pressed="${state.pickTypes.includes(i)}"`)).join('');
+  $('type-out').innerHTML = state.pickTypes.length ? typeRows(state.pickTypes) : `<p class="note">${t('look.pick')}</p>`;
 }
-function renderMatrix() {
-  const ab = t => T[t].slice(0, 3).toUpperCase(), cls = t => WHITE.has(t) ? ' class="w"' : '';
-  $('mx').innerHTML = `<thead><tr><th class="corner">ATK\\DEF</th>${T.map((_, d) => `<th${cls(d)} style="background:${COL[d]}"><span>${ab(d)}</span></th>`).join('')}</tr></thead><tbody>` +
-    T.map((_, a) => `<tr><th${cls(a)} style="background:${COL[a]}">${ab(a)}</th>${C[a].map(v =>
-      v === 200 ? '<td class="g">2</td>' : v === 50 ? '<td class="b">½</td>' : v === 0 ? '<td class="z">0</td>' : '<td></td>').join('')}</tr>`).join('') + '</tbody>';
-}
-
 /* ---- routing: '', pN, types, places, lN, bosses, team, more ---- */
 /* ---- dock ---- */
 let wakeLock = null;
@@ -1825,7 +1800,7 @@ function setGame(data) {
   M.forEach(m => { if (m.f && byId.has(m.f)) { if (!kids.has(m.f)) kids.set(m.f, []); kids.get(m.f).push(m); } });
   M.forEach(m => (m.e || []).forEach(e => { if (!atPlace.has(e[0])) atPlace.set(e[0], []); atPlace.get(e[0]).push([m, e]); }));
   party = load('party:' + data.key); caught = load('caught:' + data.key);
-  state.q = ''; qEl.value = ''; state.type = -1; state.atk = Math.max(0, T.indexOf('Fire')); state.def = [Math.max(0, T.indexOf('Grass'))];
+  state.q = ''; qEl.value = ''; state.type = -1; state.pickTypes = [];
   store('game', data.key);
   const g = gameOf(data.key);
   $('game-label').innerHTML = label(g, 'small');
@@ -1836,14 +1811,13 @@ function setGame(data) {
   $('typebar').innerHTML = T.map((_, t) => badge(t, 'button', ` data-t="${t}" aria-pressed="false"`)).join('');
   document.title = `Pokédex · ${g.n}`;
   document.body.classList.toggle('smooth', !!data.smooth);
-  renderMatrix(); syncFilters();
+  syncFilters();
 }
 /* texts about the game being played, redrawn when the language changes */
 function setGameLabels() {
   const g = gameOf(DATA.key);
   $('game-btn').setAttribute('aria-label', t('top.playing', { game: g.n }));
   $('dex-nat').textContent = t('list.all', { n: M.length });
-  $('chart-title').textContent = t('types.chart', { gen: inVi() ? genText(g) : g.genName.replace('Generation', 'Gen') });
 }
 async function chooseGame(key) {
   if (DATA && DATA.key === key) return go('');
@@ -4407,11 +4381,10 @@ $('view-more').addEventListener('click', e => {
     } catch (err) { $('opt-msg').textContent = t('opt.badCode'); }
   }
 });
-$('atk-pick').onclick = e => { const b = e.target.closest('button'); if (b) { state.atk = +b.dataset.t; renderTypes(); } };
-$('def-pick').onclick = e => {
+$('type-pick').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  const t = +b.dataset.t, i = state.def.indexOf(t);
-  if (i >= 0) state.def.splice(i, 1); else { state.def.push(t); if (state.def.length > 2) state.def.shift(); }
+  const x = +b.dataset.t, i = state.pickTypes.indexOf(x);
+  if (i >= 0) state.pickTypes.splice(i, 1); else { state.pickTypes.push(x); if (state.pickTypes.length > 2) state.pickTypes.shift(); }
   renderTypes();
 };
 window.addEventListener('hashchange', route);

@@ -251,16 +251,6 @@ button.ty[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px
 .steps b { font-weight: 600; background: var(--surface2); border-radius: 6px; padding: 0 5px; }
 
 .picker { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
-.scroll { overflow-x: auto; }
-table.mx { border-collapse: collapse; font-size: 8px; font-weight: 700; }
-.mx th, .mx td { border: 1px solid var(--line); width: 17px; min-width: 17px; height: 19px; text-align: center; padding: 0; }
-.mx th { color: #14181f; font-weight: 800; }
-.mx th.w { color: #fff; }
-.mx th.corner { background: var(--surface2); color: var(--ink); font-size: 5px; min-width: 30px; }
-.mx thead th { height: 34px; }
-.mx thead th span { display: inline-block; writing-mode: vertical-rl; }
-.mx tbody th { min-width: 30px; position: sticky; left: 0; }
-.mx td.g { background: var(--good); color: var(--on-mark); } .mx td.b { background: var(--bad); color: var(--on-mark); } .mx td.z { background: var(--zero); color: var(--on-mark); }
 
 /* dock: a sideways, glanceable view of the team for when the phone is charging on its side */
 body.dock .wrap { max-width: none; }
@@ -394,3 +384,10 @@ html[data-look="dark"] .row { border-radius: 0; box-shadow: none; background: no
 html[data-look="dark"] .list li + li .row { border-top: 1px solid var(--line); }
 html[data-look="dark"] .row:active { background: var(--surface2); transform: none; }
 html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
+
+.look-out { display: flex; flex-direction: column; gap: 14px; }
+.trow { display: flex; flex-direction: column; gap: 6px; }
+.trow em { font-style: normal; font-size: 13px; font-weight: 800; color: var(--mute); }
+.trow[data-k="x4"] em, .trow[data-k="x2"] em { color: var(--bad); }
+.trow[data-k="hit"] em { color: var(--good); }
+.trow .tys { display: flex; flex-wrap: wrap; gap: 5px; }
