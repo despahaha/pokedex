@@ -129,6 +129,32 @@ test('search: switching game clears the search box', async browser => {
   await ctx.close();
 });
 
+test('keyboard: the bottom bar lifts for the Ask composer only, never on Dex', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.evaluate(() => {
+    const vv = new EventTarget(); vv.height = innerHeight; vv.offsetTop = 0;
+    Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    window.__vv = vv;
+  });
+  const state = () => page.$eval('#bottom', e => ({ typing: e.classList.contains('typing'), tr: e.style.transform }));
+  // the page grabbed the real visualViewport at load, so reload with the fake in place
+  await page.addInitScript(() => {
+    const vv = new EventTarget(); vv.height = innerHeight; vv.offsetTop = 0;
+    Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true }); window.__vv = vv;
+  });
+  await page.reload(); await page.waitForSelector('#list .row');
+  const kbd = async open => { await page.evaluate(o => { __vv.height = innerHeight - (o ? 300 : 0); __vv.dispatchEvent(new Event('resize')); }, open); };
+  await page.focus('#q'); await kbd(true);
+  assert.deepStrictEqual(await state(), { typing: false, tr: '' }, 'Dex: nothing floats above the keyboard');
+  assert.ok(await page.locator('.tabs').isVisible());
+  await kbd(false);
+  await page.click('#tab-ask'); await page.waitForSelector('body.asking');
+  await page.focus('#ask-text'); await kbd(true);
+  const s = await state();
+  assert.ok(s.typing && /translateY\(-300px\)/.test(s.tr), 'Ask: the bar rides on the keyboard ' + JSON.stringify(s));
+  await ctx.close();
+});
+
 test('the selected tab wears the look\'s active cell (Dark: a lighter grey cell, ink label)', async browser => {
   const { ctx, page } = await open(browser);
   const bg = id => page.locator(id).evaluate(e => getComputedStyle(e).backgroundColor);

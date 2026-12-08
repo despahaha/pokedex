@@ -109,7 +109,7 @@ svg.px { width: 26px; height: 26px; flex: none; shape-rendering: crispEdges; ima
 .tabs .n { position: absolute; top: 2px; right: calc(50% - 26px); }
 .tabs .n { font-size: 10px; font-weight: 800; background: var(--lv-bg); color: var(--lv-ink); border-radius: 999px; padding: 2px 5px; }
 
-main { padding-block: 14px calc(170px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
+main { padding-block: 14px calc(110px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
 .box { background: var(--surface); border-radius: 18px; box-shadow: var(--card-shadow); padding: 14px; scroll-margin-top: calc(var(--safe-t) + var(--bar-h) + 60px); }
 .box > h2 { font-weight: 800; font-size: 13px; letter-spacing: .04em; line-height: 1.4; margin: 2px 0 12px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
 .box > h2::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; }
@@ -340,6 +340,7 @@ body.smooth img[data-mon]:not([data-tried]):not([data-fb]) { image-rendering: au
 /* ---- Ask tab ---- */
 .composer { display: none; align-items: center; gap: 8px; background: var(--surface); border-radius: 999px; box-shadow: var(--card-shadow); padding: 0 6px; height: 48px; border: 2px solid transparent; }
 body.asking .composer { display: flex; }
+body.asking main { padding-bottom: calc(170px + var(--safe-b)); }
 .plus { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; flex: none; position: relative; overflow: hidden; cursor: pointer; }
 .plus input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 #ask-text { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 17px; height: 100%; color: var(--ink); }
@@ -4257,6 +4258,7 @@ function route() {
   const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : lastList || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
   ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   document.body.classList.toggle('asking', view === 'ask');
+  if (typeof ride === 'function') ride();
   if (view === 'ask' && typeof loadWhere === 'function') loadWhere();   // the other games' table, ready before the first question
   if (view === 'ask' && typeof loadItems === 'function') loadItems();   // this game's item places, likewise
   $('open-more').setAttribute('aria-pressed', view === 'more');
@@ -4311,7 +4313,9 @@ const vv = window.visualViewport;
 const keyboardHeight = () => vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
 let keyboardWasOpen = false;
 function ride() {
-  const kb = keyboardHeight(), open = kb > 80;
+  /* only the Ask composer rides on the keyboard; on Dex the search box is at the top and the bar stays put */
+  const asking = document.body.classList.contains('asking');
+  const kb = asking ? keyboardHeight() : 0, open = kb > 80;
   bottomEl.style.transform = kb > 0 ? `translateY(${-kb / zoom}px)` : '';
   bottomEl.classList.toggle('typing', open);
   /* once the keyboard is gone, a no-op scroll makes iOS put the sticky bars back where they belong */

@@ -679,6 +679,7 @@ function route() {
   const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : lastList || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
   ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   document.body.classList.toggle('asking', view === 'ask');
+  if (typeof ride === 'function') ride();
   if (view === 'ask' && typeof loadWhere === 'function') loadWhere();   // the other games' table, ready before the first question
   if (view === 'ask' && typeof loadItems === 'function') loadItems();   // this game's item places, likewise
   $('open-more').setAttribute('aria-pressed', view === 'more');
@@ -733,7 +734,9 @@ const vv = window.visualViewport;
 const keyboardHeight = () => vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
 let keyboardWasOpen = false;
 function ride() {
-  const kb = keyboardHeight(), open = kb > 80;
+  /* only the Ask composer rides on the keyboard; on Dex the search box is at the top and the bar stays put */
+  const asking = document.body.classList.contains('asking');
+  const kb = asking ? keyboardHeight() : 0, open = kb > 80;
   bottomEl.style.transform = kb > 0 ? `translateY(${-kb / zoom}px)` : '';
   bottomEl.classList.toggle('typing', open);
   /* once the keyboard is gone, a no-op scroll makes iOS put the sticky bars back where they belong */
