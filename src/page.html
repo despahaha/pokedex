@@ -52,7 +52,6 @@ try { var l = localStorage.getItem('look'); document.documentElement.dataset.loo
   <main id="view-games" hidden></main>
   <main id="view-types" hidden>
     <section class="box">
-      <p class="note" data-i18n="look.pick">Pick one or two types of a Pokémon</p>
       <div class="picker" id="type-pick"></div>
       <div class="look-out" id="type-out"></div>
     </section>
@@ -336,7 +335,7 @@ function renderDetail(m) {
       ${locBlock(m)}
     </section>
     <section class="box" id="s-types">
-      <h2><span class="ico">▶</span>${t('detail.types')}</h2>
+      <h2><span class="ico">▶</span>${t('detail.jTypes')}</h2>
       <div class="trows">${typeRows(m.t)}</div>
     </section>
     <section class="box" id="s-evo">
@@ -397,8 +396,7 @@ function bossBox([group, name, where, note, ty, team]) {
 function renderBosses() {
   let last = '';
   $('view-bosses').innerHTML = DATA.bosses.length
-    ? `<p class="note">${esc(t('bosses.note', { game: DATA.name }))}</p>` +
-      DATA.bosses.map(b => (b[0] !== last ? `<h3 class="group">${esc(bossGroup(last = b[0]))}</h3>` : '') + bossBox(b)).join('')
+    ? DATA.bosses.map(b => (b[0] !== last ? `<h3 class="group">${esc(bossGroup(last = b[0]))}</h3>` : '') + bossBox(b)).join('')
     : `<section class="box"><h2><span class="ico">▶</span>${t('bosses.title')}</h2><p class="note">${esc(t('bosses.none', { game: DATA.name }))}</p></section>`;
 }
 

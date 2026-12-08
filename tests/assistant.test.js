@@ -983,6 +983,26 @@ test('understand: item questions', () => {
   assert.deepStrictEqual(P(w, 'where is pikachu').items, []);
 });
 
+test('app strings: every t() key in page.html exists in EN and VI, and every EN key has a VI twin', () => {
+  const I18n = require('../src/i18n.js');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'page.html'), 'utf8');
+  const used = new Set();
+  for (const m of src.matchAll(/\bt\(\s*['"`]([A-Za-z0-9_.]+)['"`]/g)) used.add(m[1]);
+  for (const k of [...used]) if (k.endsWith('.')) used.delete(k);   // built dynamically, e.g. t('look.' + k)
+  for (const m of src.matchAll(/data-i18n(?:-attr)?="([^"]+)"/g)) m[1].split(';').forEach(p => used.add(p.includes(':') ? p.split(':')[1] : p));
+  const missing = [...used].filter(k => !(k in I18n.EN) || !(k in I18n.VI));
+  assert.deepStrictEqual(missing, [], 'keys used but missing in EN or VI');
+  const noVi = Object.keys(I18n.EN).filter(k => !(k in I18n.VI));
+  assert.deepStrictEqual(noVi, [], 'EN keys without a VI twin');
+  const noEn = Object.keys(I18n.VI).filter(k => !(k in I18n.EN));
+  assert.deepStrictEqual(noEn, [], 'VI keys without an EN twin');
+});
+
+test('app strings: no dropped key is left behind', () => {
+  const I18n = require('../src/i18n.js');
+  for (const k of ['bosses.note', 'search.more', 'search.none', 'detail.types']) assert.ok(!(k in I18n.EN) && !(k in I18n.VI), k + ' should be gone');
+});
+
 let failed = 0;
 (async () => {
   for (const [name, fn] of tests) {

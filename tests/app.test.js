@@ -400,6 +400,16 @@ test('Gen I has no shiny, 15 types and a single Special stat', async browser => 
   await ctx.close();
 });
 
+test('less text: Bosses opens straight on the teams; Look up says "pick" only once', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-bosses');
+  assert.strictEqual(await page.locator('#view-bosses > p.note').count(), 0);
+  await page.click('#tab-types');
+  await page.waitForSelector('#type-pick button');
+  assert.strictEqual((await page.textContent('#view-types')).split('Pick one or two types').length - 1, 1);
+  await ctx.close();
+});
+
 test('look up: WATER + GROUND is weak ×4 to GRASS and immune to ELECTRIC; no chart', async browser => {
   const { ctx, page } = await open(browser);
   await page.click('#tab-types');
