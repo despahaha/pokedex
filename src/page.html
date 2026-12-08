@@ -832,10 +832,11 @@ function readShiny() {
     };
   } catch (e) { return { hunt: null, found: [] }; }
 }
+const fmtN = n => n.toLocaleString(inVi() ? 'vi-VN' : 'en-US');
 const saveShiny = s => store('shiny', JSON.stringify(s));
 function syncShinyBadge() {
   const h = readShiny().hunt, n = $('shiny-n');
-  n.hidden = !h; n.textContent = h ? h.c : '';
+  n.hidden = !h; n.textContent = h ? fmtN(h.c) : '';
 }
 let undoTimer = 0;
 function clearUndo() { clearTimeout(undoTimer); const u = document.getElementById('shiny-toast'); if (u) u.remove(); }
@@ -872,7 +873,7 @@ function renderShiny() {
     head = `<div class="hunt-card">${shinyPic(hunt)}<span class="nm"><b>${esc(hunt.n)}</b><small>${esc(g.n)}</small></span>
         <button class="pill" id="shiny-found">${t('shiny.gotIt')}</button>
         <button class="more" id="shiny-more" aria-label="${t('shiny.more')}">···</button></div>
-      <div class="sh-big" id="shiny-count" aria-live="polite">${hunt.c}</div>
+      <div class="sh-big" id="shiny-count" aria-live="polite">${fmtN(hunt.c)}</div>
       <div class="sh-odds">${t('shiny.count', { n: odds })}</div>
       <div class="pm"><button id="shiny-minus" aria-label="${t('shiny.minus')}">−</button><button id="shiny-plus" aria-label="${t('shiny.plus')}">+</button></div>`;
   } else {
@@ -880,7 +881,7 @@ function renderShiny() {
       ? `<div class="empty-card off">${esc(t('shiny.noShiny', { game: DATA.name }))}</div>`
       : `<button class="empty-card" id="shiny-new"><span class="pl">+</span>${t('shiny.empty')}</button>`;
   }
-  const list = found.length ? `<ul class="found-list">${found.map(f => `<li class="found-item">${shinyPic(f)}<span class="nm"><b>${esc(f.n)}</b><small>${esc(shinyGame(f.g).n)}</small></span><span class="fc"><b>${t('shiny.after', { n: f.c })}</b><small>${esc(shinyDate(f.d))}</small></span></li>`).join('')}</ul>`
+  const list = found.length ? `<ul class="found-list">${found.map(f => `<li class="found-item">${shinyPic(f)}<span class="nm"><b>${esc(f.n)}</b><small>${esc(shinyGame(f.g).n)}</small></span><span class="fc"><b>${t('shiny.after', { n: fmtN(f.c) })}</b><small>${esc(shinyDate(f.d))}</small></span></li>`).join('')}</ul>`
     : `<p class="note">${t('shiny.none')}</p>`;
   $('view-shiny').innerHTML = `${back}<h2 class="sh-ttl">${t('shiny.title')}</h2>
     <div class="sh-top${hunt ? ' on' : ''}">${head}</div>
@@ -900,14 +901,14 @@ const leavePicker = () => pickFromShiny ? history.back() : location.replace('#sh
 function startHunt(m) {
   const s = readShiny();
   s.hunt = { g: DATA.key, i: m.i, n: m.n, c: 0 };
-  saveShiny(s); syncShinyBadge();
+  saveShiny(s); syncShinyBadge(); clearUndo();
   leavePicker();
 }
 function shinyBump(d) {
   const s = readShiny(); if (!s.hunt) return;
   s.hunt.c = Math.max(0, s.hunt.c + d);
   saveShiny(s);
-  $('shiny-count').textContent = s.hunt.c;
+  $('shiny-count').textContent = fmtN(s.hunt.c);
   syncShinyBadge();
 }
 $('view-shiny').addEventListener('click', e => {
@@ -931,10 +932,10 @@ $('view-shiny').addEventListener('click', e => {
   }
   const h = readShiny().hunt; if (!h) return;
   if (e.target.closest('#shiny-more')) {
-    const el = openSheet(`<div class="q">${esc(h.n)} · ${t('shiny.after', { n: h.c })}</div><button class="sheet-btn" data-act="change">${t('shiny.change')}</button><button class="sheet-btn red" data-act="reset">${t('shiny.reset')}</button>`);
+    const el = openSheet(`<div class="q">${esc(h.n)} · ${t('shiny.after', { n: fmtN(h.c) })}</div><button class="sheet-btn" data-act="change">${t('shiny.change')}</button><button class="sheet-btn red" data-act="reset">${t('shiny.reset')}</button>`);
     el.querySelector('[data-act="change"]').onclick = () => { closeSheet(); go('shiny-pick'); };
     el.querySelector('[data-act="reset"]').onclick = () => {
-      const el2 = openSheet(`<div class="q">${esc(t('shiny.resetAsk', { name: h.n, n: h.c }))}</div><button class="sheet-btn red" data-ok>${t('shiny.reset')}</button>`);
+      const el2 = openSheet(`<div class="q">${esc(t('shiny.resetAsk', { name: h.n, n: fmtN(h.c) }))}</div><button class="sheet-btn red" data-ok>${t('shiny.reset')}</button>`);
       el2.querySelector('[data-ok]').onclick = () => {
         closeSheet();
         const s = readShiny(); if (!s.hunt) return;
@@ -955,7 +956,7 @@ $('view-shiny').addEventListener('click', e => {
     return;
   }
   if (e.target.closest('#shiny-found')) {
-    const el = openSheet(`<div class="q">${esc(t('shiny.foundAsk', { name: h.n, n: h.c }))}</div><button class="sheet-btn good" data-ok>${t('shiny.gotIt')}</button>`);
+    const el = openSheet(`<div class="q">${esc(t('shiny.foundAsk', { name: h.n, n: fmtN(h.c) }))}</div><button class="sheet-btn good" data-ok>${t('shiny.gotIt')}</button>`);
     el.querySelector('[data-ok]').onclick = () => {
       closeSheet();
       const s = readShiny(); if (!s.hunt) return;

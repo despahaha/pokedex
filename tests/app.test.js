@@ -1335,11 +1335,11 @@ test('shiny: reset asks first and can be undone; − stops at 0', async browser 
   await page.click('#open-shiny');
   await page.click('#shiny-more');
   await page.click('.sheet [data-act="reset"]');
-  assert.strictEqual(await page.textContent('#shiny-count'), '1284', 'not reset before confirming');
+  assert.strictEqual(await page.textContent('#shiny-count'), '1,284', 'not reset before confirming (and grouped)');
   await page.click('.sheet [data-ok]');
   assert.strictEqual(await page.textContent('#shiny-count'), '0');
   await page.click('#shiny-undo');
-  assert.strictEqual(await page.textContent('#shiny-count'), '1284');
+  assert.strictEqual(await page.textContent('#shiny-count'), '1,284');
   await ctx.close();
   const b = await open(browser, { storage: { game: 'white', shiny: JSON.stringify({ hunt: { g: 'white', i: 495, n: 'Snivy', c: 0 }, found: [] }) } });
   await b.page.click('#open-shiny'); await b.page.click('#shiny-minus');
@@ -1378,6 +1378,35 @@ test('shiny: changing Pokémon asks once when the count is above 0; the back lin
   assert.strictEqual(await page.textContent('#shiny-count'), '0');
   await page.click('#shiny-back');
   await page.waitForSelector('#view-list:not([hidden])');
+  await ctx.close();
+});
+
+test('shiny: counts are grouped in the app language, in the card, the reset question and the badge', async browser => {
+  const st = lang => ({ game: 'white', lang, shiny: JSON.stringify({ hunt: { g: 'white', i: 495, n: 'Snivy', c: 1284 }, found: [{ g: 'white', i: 495, n: 'Snivy', c: 12345, d: '2026-11-02T10:00:00Z' }] }) });
+  const a = await open(browser, { lang: 'en', storage: st('en') });
+  await a.page.click('#open-shiny');
+  assert.strictEqual(await a.page.textContent('#shiny-count'), '1,284');
+  assert.strictEqual(await a.page.textContent('#shiny-n'), '1,284');
+  assert.match(await a.page.textContent('.found-list'), /after 12,345/);
+  await a.page.click('#shiny-more'); await a.page.click('.sheet [data-act="reset"]');
+  assert.match(await a.page.textContent('.sheet'), /Snivy is at 1,284\. Reset to 0\?/);
+  await a.ctx.close();
+  const v = await open(browser, { lang: 'vi', storage: st('vi') });
+  await v.page.click('#open-shiny');
+  assert.strictEqual(await v.page.textContent('#shiny-count'), '1.284');
+  await v.ctx.close();
+});
+test('shiny: Undo only restores the hunt it was made for', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', shiny: JSON.stringify({ hunt: { g: 'white', i: 495, n: 'Snivy', c: 1284 }, found: [] }) } });
+  await page.click('#open-shiny');
+  await page.click('#shiny-more'); await page.click('.sheet [data-act="reset"]'); await page.click('.sheet [data-ok]');
+  assert.ok(await page.locator('#shiny-undo').count());
+  await page.click('#shiny-more'); await page.click('.sheet [data-act="change"]');
+  await page.fill('#shiny-q', 'tepig');
+  await page.click('#view-shiny [data-hunt="498"]');
+  await page.waitForSelector('#shiny-count');
+  assert.strictEqual(await page.locator('#shiny-undo').count(), 0, 'no Undo after the hunt changed');
+  assert.strictEqual(await page.textContent('#shiny-count'), '0');
   await ctx.close();
 });
 
