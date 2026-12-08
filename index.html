@@ -177,14 +177,6 @@ button.ty[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px
 .round { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--ink); background: var(--surface); color: var(--ink); font-size: 20px; line-height: 1; padding: 0; }
 .round[disabled] { opacity: .3; }
 .hero .tys { display: flex; gap: 6px; flex-wrap: wrap; }
-.cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.cell { background: var(--surface2); border-radius: 12px; padding: 8px 10px; }
-.cell small, .fact small { display: block; color: var(--mute); font-size: 12px; }
-.cell b { font-size: 17px; display: block; }
-.cell i { font-style: normal; color: var(--mute); font-size: 12px; display: block; }
-.fact { margin-top: 10px; font-size: 15px; }
-.fact b { font-weight: 600; }
-.fact span { color: var(--mute); }
 .acts { display: flex; gap: 8px; margin-top: 12px; }
 .acts .btn { flex: 1 1 0; min-width: 0; padding-inline: 4px; }
 
@@ -196,7 +188,7 @@ button.ty[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px
 .evo { display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
 .evo.tall { flex-direction: column; align-items: center; gap: 6px; }
 .stagerow { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.step { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 0 1 96px; width: 96px; min-width: 0; }
+.step { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 0 1 84px; width: 84px; min-width: 0; }
 .cond { font-size: 12px; font-weight: 700; background: var(--lv-bg); color: var(--lv-ink); border-radius: 999px; padding: 2px 8px; min-height: 20px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cond:empty { visibility: hidden; }
 .pcard { width: 100%; display: block; border: 4px solid var(--frame); border-radius: 16px; background: var(--surface); color: var(--ink); overflow: hidden; text-align: center; padding: 0 0 8px; }
@@ -205,17 +197,17 @@ button.ty[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px
 .pcard .bar span { font-size: 10px; font-weight: 700; color: var(--mute); }
 .pcard .bar i { width: 14px; height: 14px; border-radius: 4px; background: var(--frame); }
 .pcard .nm { display: block; font-weight: 700; font-size: 13px; margin: 6px 2px 4px; overflow-wrap: anywhere; line-height: 1.1; }
-.pcard .disc { width: 72px; height: 72px; margin: 0 auto; }
+.pcard .disc { width: 64px; height: 64px; margin: 0 auto; }
 /* a two-stage family has room for larger cards */
 .evo.big { gap: 8px; }
-.evo.big .step { flex-basis: 132px; width: 132px; }
-.evo.big .pcard .disc { width: 104px; height: 104px; }
-.evo.big .pcard .tile { width: 96px; height: 96px; }
-.evo.big .pcard .nm { font-size: 16px; margin-top: 8px; }
+.evo.big .step { flex-basis: 112px; width: 112px; }
+.evo.big .pcard .disc { width: 88px; height: 88px; }
+.evo.big .pcard .tile { width: 80px; height: 80px; }
+.evo.big .pcard .nm { font-size: 15px; margin-top: 6px; }
 .evo.big .cond { font-size: 13px; }
 .arrow { font-size: 16px; font-weight: 800; color: var(--lv-bg); align-self: center; padding-top: 22px; }
 .evo.tall .arrow { padding: 0; }
-.evolist { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--mute); }
+.evolist { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--mute); }
 .evolist b { color: var(--ink); font-weight: 600; }
 
 .mon { background: var(--surface2); border: 0; border-radius: 999px; color: var(--ink); padding: 3px 12px 3px 4px; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; text-align: left; }
@@ -240,23 +232,29 @@ button.ty[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px
 .mv .ms { grid-column: 2 / -1; color: var(--mute); font-size: 13px; }
 .mv .ms b { font-weight: 700; color: var(--good); }
 
-.eff { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px 10px; align-items: center; }
 .mult { font-size: 12px; font-weight: 800; text-align: center; padding: 5px 0;  border-radius: 8px; color: var(--on-mark); }
 .mult.g { background: var(--good); } .mult.b { background: var(--bad); } .mult.z { background: var(--zero); }
-.eff .tys { display: flex; flex-wrap: wrap; gap: 5px; }
-.eff .lbl { grid-column: 1 / -1; color: var(--mute); font-size: 14px; }
-.eff .none { color: var(--mute); font-size: 14px; }
 .sub { margin: 14px 0 8px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
 .sub:first-of-type { margin-top: 0; }
 
-.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: 15px; }
-.facts dt { color: var(--mute); font-size: 14px; }
-.facts dd { margin: 0; font-weight: 600; }
+.facts { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); margin: 0; font-size: 15px; }
+.facts dt, .facts dd { padding: 9px 0; border-top: 1px solid var(--line); }
+.facts dt:first-of-type, .facts dt:first-of-type + dd { border-top: 0; padding-top: 0; }
+.facts dt { color: var(--mute); font-size: 14px; padding-right: 14px; }
+.facts dd { margin: 0; font-weight: 600; text-align: right; }
 .facts small { color: var(--mute); font-size: 13px; font-weight: 400; }
 .stats { display: grid; grid-template-columns: auto 36px minmax(0, 1fr); gap: 8px 10px; align-items: center; font-variant-numeric: tabular-nums; }
 .stats .bar { height: 10px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
-.stats .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.stats .bar i { display: block; height: 100%; border-radius: 999px; background: #6ad36a; }
+.stats .bar i[data-band="lo"] { background: #ff8a3d; }
+.stats .bar i[data-band="mid"] { background: #ffd23f; }
+.stats .bar i[data-band="hi"] { background: #6ad36a; }
+.stats .bar i[data-band="top"] { background: #2bbfb0; }
 .stats .v { text-align: right; font-weight: 700; }
+.stat-total { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-weight: 800; font-variant-numeric: tabular-nums; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: var(--surface2); border-radius: 12px; padding: 3px; margin-bottom: 10px; }
+.seg2 button { border: 0; background: none; color: var(--mute); font-weight: 700; font-size: 14px; min-height: 36px; border-radius: 9px; padding: 0 6px; }
+.seg2 button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
 /* team, bosses */
 .cover { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-items: center; }
@@ -415,6 +413,7 @@ html[data-look="dark"] .row:active { background: var(--surface2); transform: non
 html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
 
 .look-out { display: flex; flex-direction: column; gap: 14px; }
+.trows { display: flex; flex-direction: column; gap: 12px; }
 .trow { display: flex; flex-direction: column; gap: 6px; }
 .trow em { font-style: normal; font-size: 13px; font-weight: 800; color: var(--mute); }
 .trow[data-k="x4"] em, .trow[data-k="x2"] em { color: var(--bad); }
@@ -636,7 +635,6 @@ const I18n = (() => {
     "detail.height": "Height",
     "detail.weight": "Weight",
     "detail.gender": "Gender",
-    "detail.noGender": "No genders yet",
     "detail.genderless": "Genderless",
     "detail.abilities": "Abilities",
     "detail.hidden": "hidden",
@@ -647,21 +645,17 @@ const I18n = (() => {
     "detail.notCaught": "○ Caught",
     "detail.jump": "Jump to section",
     "detail.jTypes": "Types",
+    "detail.jStats": "Stats",
+    "detail.types": "Types",
+    "detail.info": "Info",
+    "detail.allMoves": "Show all {n} moves",
+    "detail.total": "Total",
     "detail.jEvo": "Evolve",
     "detail.jCatch": "Catch",
     "detail.jMoves": "Moves",
-    "detail.jData": "Data",
-    "detail.attacking": "Attacking",
-    "detail.attackNote": "What {name}'s own-type moves hit hard. Own-type moves also get ×1.5 damage (STAB).",
-    "detail.typeMoves": "{badge} moves",
-    "detail.defending": "Defending",
-    "detail.defendNote": "Damage {name} takes, by the type of the incoming move.",
     "detail.evolution": "Evolution",
     "detail.where": "Where to catch in {game}",
-    "detail.whereNote": "% is the encounter rate for that method. Tap a place to see everything found there. Swarms are not listed.",
     "detail.moves": "Moves in {game}",
-    "detail.data": "Pokédex data",
-    "detail.stats": "Base stats · total {n}",
     "detail.fewer": "Show fewer ▲",
     "detail.morePlaces": "Show {n} more places ▼",
     "detail.relEvolve": "{name} is not found in the wild in {game}. Catch a relative and evolve it:",
@@ -673,9 +667,6 @@ const I18n = (() => {
     "detail.byLevel": "Learned by level",
     "detail.start": "Start",
     "detail.noLevel": "No level-up moves.",
-    "detail.canUse": "{machines} it can use · {n}",
-    "detail.hideList": "Hide the list ▲",
-    "detail.showMachines": "Show {n} {machines} ▼",
     "detail.noMachines": "Cannot use any {machines}.",
     "mach.tr": "TMs and TRs",
     "mach.hm": "TMs and HMs",
@@ -683,7 +674,6 @@ const I18n = (() => {
     "class.status": "Status",
     "class.physical": "Physical",
     "class.special": "Special",
-    "facts.species": "Species",
     "facts.catch": "Catch rate",
     "facts.catchNote": "(of 255, higher is easier)",
     "facts.egg": "Egg groups",
@@ -883,7 +873,6 @@ const I18n = (() => {
     "detail.height": "Chiều cao",
     "detail.weight": "Cân nặng",
     "detail.gender": "Giới tính",
-    "detail.noGender": "Chưa có giới tính",
     "detail.genderless": "Không có giới tính",
     "detail.abilities": "Đặc tính",
     "detail.hidden": "ẩn",
@@ -894,21 +883,17 @@ const I18n = (() => {
     "detail.notCaught": "○ Đã bắt",
     "detail.jump": "Đi tới mục",
     "detail.jTypes": "Hệ",
+    "detail.jStats": "Chỉ số",
+    "detail.types": "Hệ",
+    "detail.info": "Thông tin",
+    "detail.allMoves": "Xem hết {n} chiêu",
+    "detail.total": "Tổng",
     "detail.jEvo": "Tiến hoá",
     "detail.jCatch": "Nơi bắt",
     "detail.jMoves": "Chiêu",
-    "detail.jData": "Dữ liệu",
-    "detail.attacking": "Tấn công",
-    "detail.attackNote": "Chiêu cùng hệ của {name} đánh mạnh vào đâu. Chiêu cùng hệ còn mạnh thêm ×1,5 (STAB).",
-    "detail.typeMoves": "Chiêu {badge}",
-    "detail.defending": "Phòng thủ",
-    "detail.defendNote": "Sát thương {name} nhận, theo hệ của chiêu đánh vào.",
     "detail.evolution": "Tiến hoá",
     "detail.where": "Nơi bắt trong {game}",
-    "detail.whereNote": "% là tỉ lệ gặp theo cách đó. Bấm vào một nơi để xem mọi con ở đó. Không có bầy (swarm).",
     "detail.moves": "Chiêu trong {game}",
-    "detail.data": "Dữ liệu Pokédex",
-    "detail.stats": "Chỉ số gốc · tổng {n}",
     "detail.fewer": "Thu gọn ▲",
     "detail.morePlaces": "Xem thêm {n} nơi ▼",
     "detail.relEvolve": "{name} không có ngoài tự nhiên trong {game}. Bắt một con cùng họ rồi cho tiến hoá:",
@@ -920,9 +905,6 @@ const I18n = (() => {
     "detail.byLevel": "Học theo level",
     "detail.start": "Ban đầu",
     "detail.noLevel": "Không có chiêu học theo level.",
-    "detail.canUse": "{machines} dùng được · {n}",
-    "detail.hideList": "Ẩn danh sách ▲",
-    "detail.showMachines": "Xem {n} {machines} ▼",
     "detail.noMachines": "Không dùng được {machines} nào.",
     "mach.tr": "TM và TR",
     "mach.hm": "TM và HM",
@@ -930,7 +912,6 @@ const I18n = (() => {
     "class.status": "Trạng thái",
     "class.physical": "Vật lý",
     "class.special": "Đặc biệt",
-    "facts.species": "Loài",
     "facts.catch": "Tỉ lệ bắt",
     "facts.catchNote": "(trên 255, càng cao càng dễ)",
     "facts.egg": "Nhóm trứng",
@@ -1119,7 +1100,7 @@ const saveParty = () => { store('party:' + DATA.key, party); $('team-n').textCon
 const saveCaught = () => store('caught:' + DATA.key, caught);
 
 const qEl = $('q'), bottomEl = $('bottom');
-const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allTms: false, shiny: false };
+const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false };
 
 /* Pixel icons of our own (16x16, one letter per pixel, '.' is empty). icon(name) draws one as inline SVG rectangles. */
 const ICON_PAL = { k:'#16161d', w:'#ffffff', g:'#c3c3cc', G:'#7c7c8a', r:'#e8402a', R:'#a5241a', y:'#ffd23f', Y:'#d39a12', b:'#46a3ff', B:'#1f63c2', c:'#8fe3ff', n:'#5cbf4a', m:'#efe0b0', M:'#c7ad6e', o:'#ef8a3c', O:'#b05a1c' };
@@ -1448,26 +1429,6 @@ function renderList() {
 }
 
 function defMult(ts) { return T.map((_, a) => ts.reduce((p, d) => p * C[a][d] / 100, 1)); }
-function effRows(groups) {
-  return groups.map(([label, cls, list]) =>
-    `<div class="mult ${cls}">${label}</div><div class="tys">${list.length ? list.map(x => badge(x)).join('') : `<span class="none">${t('common.none')}</span>`}</div>`).join('');
-}
-function defBlock(ts) {
-  const m = defMult(ts), pick = v => m.map((x, i) => x === v ? i : -1).filter(i => i >= 0);
-  const g = [];
-  if (pick(4).length) g.push(['×4', 'g', pick(4)]);
-  g.push(['×2', 'g', pick(2)]);
-  g.push(['×½', 'b', pick(0.5)]);
-  if (pick(0.25).length) g.push(['×¼', 'b', pick(0.25)]);
-  if (pick(0).length) g.push(['×0', 'z', pick(0)]);
-  return effRows(g);
-}
-function atkBlock(t) {
-  const pick = v => C[t].map((x, i) => x === v ? i : -1).filter(i => i >= 0);
-  const g = [['×2', 'g', pick(200)], ['×½', 'b', pick(50)]];
-  if (pick(0).length) g.push(['×0', 'z', pick(0)]);
-  return effRows(g);
-}
 
 const monBtn = (m, me) => `<button class="mon${m.i === me ? ' me' : ''}" data-id="${m.i}">${pic(m)}${esc(m.n)}${caught.has(m.i) ? ' <span class="got">✔</span>' : ''}</button>`;
 const lvText = (lo, hi) => lo === hi ? 'Lv ' + lo : `Lv ${lo}–${hi}`;
@@ -1509,30 +1470,32 @@ function tmList(m) {
 }
 const machineWord = () => t(TMS.some(x => x[0].startsWith('TR')) ? 'mach.tr' : TMS.some(x => x[0].startsWith('HM')) ? 'mach.hm' : 'mach.tm');
 function moveBlock(m) {
-  const tms = tmList(m);
-  return `<div class="sub">${t('detail.byLevel')}</div>
-    <div>${m.lm.length ? m.lm.map(([lv, i]) => moveLine(lv > 1 ? 'Lv ' + lv : t('detail.start'), i, m)).join('') : `<p class="note">${t('detail.noLevel')}</p>`}</div>
-    <div class="sub">${t('detail.canUse', { machines: machineWord(), n: tms.length })}</div>
-    ${tms.length ? (state.allTms ? `<div>${tms.map(([lb, i]) => moveLine(lb, i, m)).join('')}</div>` : '') +
-      `<button class="btn flat wide" id="more-tms">${state.allTms ? t('detail.hideList') : t('detail.showMachines', { n: tms.length, machines: machineWord() })}</button>` : `<p class="note">${t('detail.noMachines', { machines: machineWord() })}</p>`}`;
+  const LIMIT = 6, tm = state.moveTab === 'tm', mw = machineWord();
+  const rows = tm ? tmList(m).map(([lb, i]) => [lb, i]) : m.lm.map(([lv, i]) => [lv > 1 ? 'Lv ' + lv : t('detail.start'), i]);
+  const shown = state.allMoves ? rows : rows.slice(0, LIMIT);
+  return `<div class="seg2" role="group">
+      <button data-movetab="level" aria-pressed="${!tm}">${t('detail.byLevel')}</button>
+      <button data-movetab="tm" aria-pressed="${tm}">${mw}</button></div>
+    ${rows.length ? `<div>${shown.map(([lb, i]) => moveLine(lb, i, m)).join('')}</div>` : `<p class="note">${t(tm ? 'detail.noMachines' : 'detail.noLevel', { machines: mw })}</p>`}
+    ${rows.length > LIMIT ? `<button class="btn flat wide" id="more-moves">${state.allMoves ? t('detail.fewer') : t('detail.allMoves', { n: rows.length })}</button>` : ''}`;
 }
 
 function facts(m) {
-  const inches = Math.round(m.ht * 3.937), lbs = (m.wt * 0.220462).toFixed(1);
+  const size = sizeText(m);
   const gender = m.gr === undefined ? '' : m.gr < 0 ? t('detail.genderless') : m.gr === 0 ? '100% ♂' : m.gr === 8 ? '100% ♀' : `${100 - m.gr * 12.5}% ♂ · ${m.gr * 12.5}% ♀`;
   const hidden = t(DATA.gen === 5 ? 'detail.hiddenDW' : 'detail.hidden');
   const abil = m.a.map(([a, h]) => esc(DATA.abil[a]) + (h ? ` <small>(${hidden})</small>` : '')).join('<br>');
+  const ev = (m.ev || []).map(([s, v]) => `${v} ${statName(STAT[s])}`).join(', ');
   const rows = [
-    [t('facts.species'), esc(m.ge)],
-    [t('detail.height'), `${Math.floor(inches / 12)}′${String(inches % 12).padStart(2, '0')}″ <small>(${(m.ht / 10).toFixed(1)} m)</small>`],
-    [t('detail.weight'), `${lbs} lbs <small>(${(m.wt / 10).toFixed(1)} kg)</small>`],
-    DATA.gen >= 3 && [t('detail.abilities'), abil || '—'],
+    [t('detail.height'), `${size.ft} <small>(${size.m} m)</small>`],
+    [t('detail.weight'), `${size.lbs} lbs <small>(${size.kg} kg)</small>`],
+    DATA.gen >= 3 && abil && [t('detail.abilities'), abil],
     gender && [t('detail.gender'), gender],
-    [t('facts.catch'), `${m.cr} <small>${t('facts.catchNote')}</small>`],
-    m.eg && [t('facts.egg'), m.eg.map(i => DATA.egg[i]).join(', ')],
-    [t('facts.growth'), DATA.growth[m.gw]],
-    [t('facts.exp'), m.bx],
-    DATA.gen >= 3 && [t('facts.ev'), m.ev.map(([s, v]) => `${v} ${statName(STAT[s])}`).join(', ') || '—'],
+    m.cr !== undefined && [t('facts.catch'), `${m.cr} <small>${t('facts.catchNote')}</small>`],
+    m.eg && m.eg.length && [t('facts.egg'), m.eg.map(i => DATA.egg[i]).join(', ')],
+    DATA.growth[m.gw] && [t('facts.growth'), DATA.growth[m.gw]],
+    m.bx !== undefined && [t('facts.exp'), m.bx],
+    DATA.gen >= 3 && ev && [t('facts.ev'), ev],
   ].filter(Boolean);
   return `<dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
@@ -1565,7 +1528,7 @@ const detailKey = id => [id, DATA.key, I18n.lang, [...party].join(), [...caught]
 function renderDetail(m) {
   $('view-detail').dataset.mon = m.i;
   $('view-detail').dataset.key = detailKey(m.i);
-  const total = m.s.reduce((a, b) => a + b, 0), size = sizeText(m);
+  const total = m.s.reduce((a, b) => a + b, 0);
   let order = dexOrder(), at = order.indexOf(m);
   if (at < 0) { order = M; at = order.indexOf(m); }
   const prev = order[at - 1], nxt = order[at + 1];
@@ -1581,12 +1544,6 @@ function renderDetail(m) {
         <button class="round" ${nxt ? `data-id="${nxt.i}"` : 'disabled'} aria-label="${t('detail.next')}${nxt ? ': ' + esc(nxt.n) : ''}">›</button>
       </div>
       <div class="tys">${m.t.map(t => badge(t)).join('')}</div>
-      <div class="cells">
-        <div class="cell"><small>${t('detail.height')}</small><b>${size.ft}</b><i>${size.m} m</i></div>
-        <div class="cell"><small>${t('detail.weight')}</small><b>${size.lbs} lbs</b><i>${size.kg} kg</i></div>
-        <div class="cell"><small>${t('detail.gender')}</small>${m.gr === undefined ? `<b>—</b><i>${t('detail.noGender')}</i>` : m.gr < 0 ? `<b>—</b><i>${t('detail.genderless')}</i>` : `<b>♂ ${100 - m.gr * 12.5}%</b><i>♀ ${m.gr * 12.5}%</i>`}</div>
-      </div>
-      ${DATA.gen >= 3 ? `<div class="fact"><small>${t('detail.abilities')}</small>${m.a.map(([a, h]) => h ? `<span>${esc(DATA.abil[a])} (${t('detail.hidden')})</span>` : `<b>${esc(DATA.abil[a])}</b>`).join(' · ') || '—'}</div>` : ''}
       <div class="acts">
         <button class="btn flat" id="party-btn" aria-pressed="${party.has(m.i)}">${t(party.has(m.i) ? 'detail.inTeam' : 'detail.team')}</button>
         <button class="btn flat" id="caught-btn" aria-pressed="${caught.has(m.i)}">${t(caught.has(m.i) ? 'detail.caught' : 'detail.notCaught')}</button>
@@ -1594,42 +1551,37 @@ function renderDetail(m) {
       </div>
     </section>
     <nav class="jump" aria-label="${t('detail.jump')}">
-      <button class="chip" data-go="s-atk">${t('detail.jTypes')}</button>
-      <button class="chip" data-go="s-evo">${t('detail.jEvo')}</button>
       <button class="chip" data-go="s-loc">${t('detail.jCatch')}</button>
+      <button class="chip" data-go="s-types">${t('detail.jTypes')}</button>
+      <button class="chip" data-go="s-evo">${t('detail.jEvo')}</button>
       <button class="chip" data-go="s-mov">${t('detail.jMoves')}</button>
-      <button class="chip" data-go="s-data">${t('detail.jData')}</button>
+      <button class="chip" data-go="s-stats">${t('detail.jStats')}</button>
+      <button class="chip" data-go="s-data">${t('detail.info')}</button>
     </nav>
-    <section class="box" id="s-atk">
-      <h2><span class="ico">▶</span>${t('detail.attacking')}</h2>
-      <p class="note">${esc(t('detail.attackNote', { name: m.n }))}</p>
-      ${m.t.map(x => `<div class="sub">${t('detail.typeMoves', { badge: badge(x) })}</div><div class="eff">${atkBlock(x)}</div>`).join('')}
+    <section class="box" id="s-loc">
+      <h2><span class="ico">▶</span>${esc(t('detail.where', { game: DATA.name }))}</h2>
+      ${locBlock(m)}
     </section>
-    <section class="box" id="s-def">
-      <h2><span class="ico">▶</span>${t('detail.defending')}</h2>
-      <p class="note">${esc(t('detail.defendNote', { name: m.n }))}</p>
-      <div class="eff">${defBlock(m.t)}</div>
+    <section class="box" id="s-types">
+      <h2><span class="ico">▶</span>${t('detail.types')}</h2>
+      <div class="trows">${typeRows(m.t)}</div>
     </section>
     <section class="box" id="s-evo">
       <h2><span class="ico">▶</span>${t('detail.evolution')}</h2>
       ${evoBlock(m)}
     </section>
-    <section class="box" id="s-loc">
-      <h2><span class="ico">▶</span>${esc(t('detail.where', { game: DATA.name }))}</h2>
-      ${locBlock(m)}
-      <p class="note" style="margin-top:10px">${t('detail.whereNote')}</p>
-    </section>
     <section class="box" id="s-mov">
       <h2><span class="ico">▶</span>${esc(t('detail.moves', { game: DATA.name }))}</h2>
       ${moveBlock(m)}
     </section>
-    <section class="box" id="s-data">
-      <h2><span class="ico">▶</span>${t('detail.data')}</h2>
-      ${facts(m)}
+    <section class="box" id="s-stats">
+      <h2><span class="ico">▶</span>${t('detail.jStats')}</h2>
+      <div class="stats">${m.s.map((v, i) => `<span>${statName(STAT[i], true)}</span><span class="v">${v}</span><span class="bar"><i data-band="${v < 50 ? 'lo' : v < 80 ? 'mid' : v < 110 ? 'hi' : 'top'}" style="width:${Math.min(100, v / 1.6)}%"></i></span>`).join('')}</div>
+      <div class="stat-total"><span>${t('detail.total')}</span><b>${total}</b></div>
     </section>
-    <section class="box">
-      <h2><span class="ico">▶</span>${t('detail.stats', { n: total })}</h2>
-      <div class="stats">${m.s.map((v, i) => `<span>${statName(STAT[i], true)}</span><span class="v">${v}</span><span class="bar"><i style="width:${Math.min(100, v / 2)}%"></i></span>`).join('')}</div>
+    <section class="box" id="s-data">
+      <h2><span class="ico">▶</span>${t('detail.info')}</h2>
+      ${facts(m)}
     </section>`;
 }
 
@@ -4292,7 +4244,7 @@ function route() {
   keepAwake(view === 'dock');
   const cameBack = currentView === 'detail' || (currentView === 'place' && view === 'places');
   if (view === 'detail') {
-    state.allLocs = state.allTms = false; lastMon = +pm[1]; renderDetail(byId.get(lastMon)); $('view-detail').scrollTop = 0;
+    state.allLocs = state.allMoves = false; lastMon = +pm[1]; renderDetail(byId.get(lastMon)); $('view-detail').scrollTop = 0;
     if (two && $('view-' + left).dataset.drawn !== paneKey()) drawPane(left);
   }
   else if (view === 'place') renderPlace(+lm[1]);
@@ -4392,7 +4344,8 @@ $('view-detail').addEventListener('click', e => {
     if (document.body.classList.contains('two')) { const l = leftOf(lastList), ly = $('view-' + l).scrollTop; drawPane(l); $('view-' + l).scrollTop = ly; }
   };
   if (e.target.closest('#more-locs')) { state.allLocs = !state.allLocs; again(); }
-  else if (e.target.closest('#more-tms')) { state.allTms = !state.allTms; again(); }
+  else if (e.target.closest('#more-moves')) { state.allMoves = !state.allMoves; again(); }
+  else if (e.target.closest('[data-movetab]')) { state.moveTab = e.target.closest('[data-movetab]').dataset.movetab; state.allMoves = false; again(); }
   else if (e.target.closest('#party-btn')) { party.has(id) ? party.delete(id) : party.add(id); saveParty(); again(); }
   else if (e.target.closest('#caught-btn')) { caught.has(id) ? caught.delete(id) : caught.add(id); saveCaught(); again(); }
   else if (e.target.closest('#shiny-btn')) {

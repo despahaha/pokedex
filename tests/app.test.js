@@ -214,14 +214,24 @@ test('round buttons beside the picture step to the previous and next Pokémon', 
   await ctx.close();
 });
 
-test('detail page puts Attacking and Defending before Evolution', async browser => {
+test('Pokémon page: where, types, evolution, moves, stats, info, in that order, without repeated facts', async browser => {
   const { ctx, page } = await open(browser);
-  await page.click('#list .row[data-id="495"]');
+  await page.evaluate(() => { location.hash = 'p495'; });
   await page.waitForSelector('#view-detail .hero');
-  const titles = await page.locator('#view-detail section.box[id] > h2').allTextContents();
-  assert.deepStrictEqual(titles.map(t => t.replace('▶', '').trim()).slice(0, 3), ['Attacking', 'Defending', 'Evolution']);
-  const chips = await page.locator('#view-detail .jump .chip').allTextContents();
-  assert.deepStrictEqual(chips, ['Types', 'Evolve', 'Catch', 'Moves', 'Data']);
+  assert.deepStrictEqual(await page.$$eval('#view-detail section[id^="s-"]', s => s.map(x => x.id)), ['s-loc', 's-types', 's-evo', 's-mov', 's-stats', 's-data']);
+  assert.deepStrictEqual(await page.$$eval('#view-detail .jump .chip', c => c.map(x => x.dataset.go)), ['s-loc', 's-types', 's-evo', 's-mov', 's-stats', 's-data']);
+  assert.strictEqual(await page.locator('#view-detail .hero .cells, #view-detail .hero .fact').count(), 0);
+  assert.match(await page.textContent('#s-loc'), /Nuvema Town/);
+  const k = await page.$$eval('#s-types .trow', rs => rs.map(r => r.dataset.k));
+  assert.deepStrictEqual(k, ['x2', 'r2', 'hit']);
+  assert.strictEqual(await page.locator('#s-mov .mv').count(), 6);
+  await page.click('#more-moves');
+  assert.strictEqual(await page.locator('#s-mov .mv').count(), 15);
+  await page.click('[data-movetab="tm"]');
+  assert.ok(await page.locator('#s-mov .mv').count() > 0);
+  assert.deepStrictEqual(await page.$$eval('#s-stats [data-band]', b => b.map(x => x.dataset.band)), ['lo', 'lo', 'mid', 'lo', 'mid', 'mid']);
+  assert.match(await page.textContent('#s-stats .stat-total'), /308/);
+  assert.match(await page.textContent('#s-data'), /Overgrow/);
   await ctx.close();
 });
 
