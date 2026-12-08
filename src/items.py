@@ -81,3 +81,39 @@ def resolve(name, gen, table=None):
         if g <= gen: out['en'], out['vi'] = en, vi
     if e.get('held'): out['held'] = e['held']
     return out
+
+
+# The seven stat feathers: one LOOKUP entry (written once, under the Wing name); the games call them Wings up to
+# Generation VII and Feathers in Generation VIII, and PokeAPI always says Feather.
+WINGS = ['Health', 'Muscle', 'Resist', 'Genius', 'Clever', 'Swift', 'Pretty']
+def canon(name):
+    """The LOOKUP/BAG spelling of an item name as any game or PokeAPI spells it."""
+    return name[:-len('Feather')] + 'Wing' if name.endswith(' Feather') and name.split()[0] in WINGS else name
+def pokeapi_name(name):
+    name = canon(name)
+    return name[:-len('Wing')] + 'Feather' if name.endswith(' Wing') else name
+def shown_name(name, gen):
+    """The name a game of generation `gen` shows (`n` in the list; search uses it)."""
+    name = canon(name)
+    return pokeapi_name(name) if name.endswith(' Wing') and gen >= 8 else name
+
+# Items PokeAPI's item_game_indices does not have: the games that have them, by game key
+EXTRA_BAG = {'Exp. All': {'red', 'blue', 'yellow'}}
+
+
+def bag_list(key, gen, no_items, item_id, item_gen, table=None):
+    """([{n, k, en, vi}], left_out) for the candidate bag items of one game. A name is in the game when PokeAPI's
+    item_game_indices lists its generation (or EXTRA_BAG names the game); Let's Go only for LETS_GO_BAG. The kind is
+    the resolved one (Exp. All is a key item), so it is not always 'bag'. An item with no sentence yet is not listed."""
+    out, left = [], []
+    for name in BAG:
+        if name in EXTRA_BAG: here = key in EXTRA_BAG[name]
+        else:
+            pid = item_id.get(pokeapi_name(name))
+            here = pid is not None and gen in item_gen.get(pid, ())
+        if no_items and name not in LETS_GO_BAG: here = False
+        if not here: left.append(shown_name(name, gen)); continue
+        e = resolve(name, gen, table)
+        if e is None or not e.get('en'): continue
+        out.append({'n': shown_name(name, gen), 'k': e['kind'], 'en': e['en'], 'vi': e['vi']})
+    return out, left

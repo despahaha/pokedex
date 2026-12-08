@@ -14,7 +14,7 @@ ROOT = os.path.dirname(SRC[:-1]) + '/'
 D = SRC + 'data/'
 sys.path.insert(0, SRC)
 from games import GAMES, LEGACY_GAME
-from items import ITEMS, LOOKUP, BAG, LETS_GO_BAG, resolve
+from items import ITEMS, LOOKUP, BAG, LETS_GO_BAG, resolve, bag_list
 # where to get the important items, per game (src/fetch_items.py reads it from Bulbapedia once; the build stays offline)
 ITEM_PLACES = json.load(open(SRC + 'item_places.json', encoding='utf-8'))['items'] if os.path.exists(SRC + 'item_places.json') else {}
 
@@ -542,12 +542,8 @@ def item_list(k, d):
             if pairs: row['evo'] = sorted(pairs)
             if e and e.get('held') and not no_items and gen > 1: row['held'] = {'en': e['held'][0], 'vi': e['held'][1]}
         out.append(row)
-    for name in BAG:
-        e = resolve(name, gen)
-        if name not in ITEM_ID or gen not in ITEM_GEN[ITEM_ID[name]] or (no_items and name not in LETS_GO_BAG):
-            left.append(name); continue
-        if e is None or e['kind'] != 'bag': continue      # no sentence written yet: not listed
-        out.append({'n': name, 'k': 'bag', 'en': e['en'], 'vi': e['vi']})
+    rows, gone = bag_list(k, gen, no_items, ITEM_ID, ITEM_GEN)
+    out += rows; left += gone
     for name, e in LOOKUP.items():
         if e['kind'] in ('held', 'key') and e['since'] <= gen and not any(r['n'] == name for r in out) \
                 and name not in ITEM_PLACES: left.append(name)

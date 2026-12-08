@@ -69,6 +69,55 @@ def test_kind_and_text_by_generation_mechanism():  # the resolver Task 2's table
     assert resolve('Y', 5, t) and resolve('Y', 6, t) is None and resolve('Y', 2, t) is None
 
 
+def _ids():
+    import csv
+    d = os.path.join(ROOT, 'src', 'data')
+    names = {r['item_id']: r['name'] for r in csv.DictReader(open(os.path.join(d, 'item_names.csv'), encoding='utf-8')) if r['local_language_id'] == '9'}
+    gens = {}
+    for r in csv.DictReader(open(os.path.join(d, 'item_game_indices.csv'), encoding='utf-8')):
+        gens.setdefault(r['item_id'], set()).add(int(r['generation_id']))
+    return {v: k for k, v in names.items()}, gens
+
+
+def test_wing_aliases_map_to_one_pokeapi_item():
+    from items import canon, pokeapi_name, shown_name
+    ids, gens = _ids()
+    assert ids['Health Feather'] == '606'
+    assert pokeapi_name('Health Wing') == pokeapi_name('Health Feather') == 'Health Feather'
+    assert canon('Pretty Feather') == 'Pretty Wing' and canon('Pretty Wing') == 'Pretty Wing' and canon('Rare Candy') == 'Rare Candy'
+    assert shown_name('Health Feather', 5) == 'Health Wing' and shown_name('Health Wing', 7) == 'Health Wing'
+    assert shown_name('Health Wing', 8) == 'Health Feather'
+    assert 5 in gens['606'] and 8 in gens['606']
+
+
+def test_bag_list_mechanism_with_injected_sentences():
+    from items import bag_list
+    ids, gens = _ids()
+    t = {'Exp. All': dict(kind='bag', since=1, until=1, en='a', vi='A', kind_by_gen=[(1, 'key')]),
+         'Health Wing': dict(kind='bag', since=5, en='w', vi='W'),
+         'Rare Candy': dict(kind='bag', since=1, en='c', vi='C')}
+    rows = lambda key, gen, no=False: {r['n']: r for r in bag_list(key, gen, no, ids, gens, t)[0]}
+    assert rows('red', 1)['Exp. All']['k'] == 'key'                 # present in Red, resolved kind kept
+    assert 'Exp. All' not in rows('gold', 2) and 'Exp. All' not in rows('white', 5)
+    assert 'Health Wing' in rows('white', 5) and 'Health Feather' not in rows('white', 5)
+    assert 'Health Feather' in rows('sword', 8) and 'Health Wing' not in rows('sword', 8)
+    assert rows('white', 5)['Health Wing']['en'] == 'w'            # the sentence is written once
+    assert 'Health Wing' not in rows('red', 1)                      # not in the game's generation
+    assert 'Rare Candy' in rows('lets-go-eevee', 7, True) and 'Health Wing' not in rows('lets-go-eevee', 7, True)
+    left = bag_list('sword', 8, False, ids, gens, t)[1]
+    assert 'Health Feather' not in left and 'Exp. All' in left
+    assert 'Health Wing' in bag_list('red', 1, False, ids, gens, t)[1]
+
+
+def test_wings_not_left_out_by_name():
+    # in the built game, no Wing/Feather is dropped for lack of a PokeAPI name (they are unlisted only for want of a sentence)
+    ids, gens = _ids()
+    from items import bag_list
+    assert not [n for n in bag_list('white', 5, False, ids, gens)[1] if 'Wing' in n or 'Feather' in n]
+    assert not [n for n in bag_list('sword', 8, False, ids, gens)[1] if 'Feather' in n]
+    assert 'Exp. All' not in bag_list('red', 1, False, ids, gens)[1]
+
+
 def test_no_held_in_red_or_lets_go():
     for k in ('red', 'blue', 'yellow', 'lets-go-pikachu', 'lets-go-eevee'):
         bad = [e['n'] for e in load(k)['list'] if e['k'] == 'held' or 'held' in e]
