@@ -14,7 +14,7 @@ ROOT = os.path.dirname(SRC[:-1]) + '/'
 D = SRC + 'data/'
 sys.path.insert(0, SRC)
 from games import GAMES, LEGACY_GAME
-from items import ITEMS
+from items import ITEMS, LOOKUP, BAG, LETS_GO_BAG, resolve
 # where to get the important items, per game (src/fetch_items.py reads it from Bulbapedia once; the build stays offline)
 ITEM_PLACES = json.load(open(SRC + 'item_places.json', encoding='utf-8'))['items'] if os.path.exists(SRC + 'item_places.json') else {}
 
@@ -43,6 +43,9 @@ SPECIES = {r['id']: r for r in rd('pokemon_species')}
 POKEMON = {r['id']: r for r in rd('pokemon') if r['is_default'] == '1'}   # default form of each species: id == species id
 P2S = {r['id']: r['species_id'] for r in rd('pokemon')}
 ITEM = en('item_names', 'item_id')
+# PokeAPI's spelling → the games' ("Upgrade" is Up-Grade; a curly apostrophe is a plain one), as src/fetch_items.py
+def item_fix(n): return {'Upgrade': 'Up-Grade'}.get(n, n).replace('\u2019', "'")
+ITEM_ID = {item_fix(v): k for k, v in ITEM.items()}
 MOVE_NAME = en('move_names', 'move_id')
 ABIL_NAME = en('ability_names', 'ability_id')
 LOC_NAME = en('location_names', 'location_id')
@@ -92,6 +95,9 @@ CHANGELOG = defaultdict(list)
 for r in rd('move_changelog'): CHANGELOG[r['move_id']].append(r)
 MACHINES = defaultdict(list)
 for r in rd('machines'): MACHINES[r['version_group_id']].append((int(r['machine_number']), r['move_id']))
+ITEM_GEN = defaultdict(set)      # item id -> generations whose games have it (PokeAPI item_game_indices)
+for r in rd('item_game_indices'): ITEM_GEN[r['item_id']].add(int(r['generation_id']))
+EVO_PAIRS = {}                   # game key -> item name -> [[from species, to species]] among that game's Pokémon
 EVOLUTION = defaultdict(list)
 for r in rd('pokemon_evolution'): EVOLUTION[r['evolved_species_id']].append(r)
 
@@ -287,7 +293,7 @@ def build_game(g):
         return s, head + (' · ' + ', '.join(extra) if extra else '')
     def is_alt_form(r):
         return bool(r['region_id']) or any(r[f] and int(r[f]) >= 10000 for f in ('evolved_pokemon_form_id', 'required_pokemon_form_id'))
-    edges = {}
+    edges, evo_pairs = {}, {}
     for sid, rows in EVOLUTION.items():
         if sid not in in_set: continue
         rows = [r for r in rows if not is_alt_form(r) and VG_ORDER.get(r['version_group_id'], 0) <= order]
@@ -299,6 +305,16 @@ def build_game(g):
             d = describe(sid, r)
             if d not in seen: seen.append(d)
         edges[sid] = seen
+        parent = SPECIES[sid]['evolves_from_species_id']
+        for r in rows:
+            if VG_ORDER[r['version_group_id']] != newest: continue
+            for f in ('trigger_item_id', 'held_item_id'):
+                nm = r[f] and item_fix(ITEM.get(r[f], ''))
+                if nm and parent in in_set:
+                    pr = [int(parent), int(sid)]
+                    if pr not in evo_pairs.setdefault(nm, []): evo_pairs[nm].append(pr)
+
+    EVO_PAIRS[key] = evo_pairs
 
     # Regional Pokédex numbers.
     dex_of = {}
@@ -506,12 +522,48 @@ where_name = 'where-%s.json' % hashlib.sha1(where_blob.encode()).hexdigest()[:10
 open(ROOT + 'data/' + where_name, 'w', encoding='utf-8').write(where_blob)
 print('where table      %6.0f KB' % (len(where_blob) / 1024), file=sys.stderr)
 
+def item_list(k, d):
+    """The Items list of one game (machines excluded, the app takes them from the game's tms): [{n, k, en?, vi?, held?,
+    evo?}], and the names left out because the data cannot tell. Evolution, held and key items need a place here; bag
+    items need the game's generation in item_game_indices; held items never exist in Let's Go or Generation I."""
+    gen, no_items = d['gen'], any(g['key'] == k and g.get('no_items') for g in GAMES)
+    out, left = [], []
+    for name, it in ITEM_PLACES.items():
+        if it['kind'] in ('tm', 'hm') or not it['games'].get(k): continue
+        e = resolve(name, gen)
+        kind = it['kind'] if not e or it['kind'] == 'evolution' else e['kind']
+        if e is None and kind != 'evolution':
+            continue
+        if kind == 'held' and (no_items or gen == 1): continue
+        row = {'n': name, 'k': kind}
+        if e and e.get('en'): row['en'], row['vi'] = e['en'], e['vi']
+        if kind == 'evolution':
+            pairs = EVO_PAIRS[k].get(name)
+            if pairs: row['evo'] = sorted(pairs)
+            if e and e.get('held') and not no_items and gen > 1: row['held'] = {'en': e['held'][0], 'vi': e['held'][1]}
+        out.append(row)
+    for name in BAG:
+        e = resolve(name, gen)
+        if name not in ITEM_ID or gen not in ITEM_GEN[ITEM_ID[name]] or (no_items and name not in LETS_GO_BAG):
+            left.append(name); continue
+        if e is None or e['kind'] != 'bag': continue      # no sentence written yet: not listed
+        out.append({'n': name, 'k': 'bag', 'en': e['en'], 'vi': e['vi']})
+    for name, e in LOOKUP.items():
+        if e['kind'] in ('held', 'key') and e['since'] <= gen and not any(r['n'] == name for r in out) \
+                and name not in ITEM_PLACES: left.append(name)
+    order = {'evolution': 0, 'held': 1, 'key': 2, 'bag': 3}
+    out.sort(key=lambda r: (order[r['k']], r['n']))
+    return out, left
+
+
 # Item places, one small file per game, loaded when a question needs it (the service worker keeps it offline).
 item_blobs = {}
 for entry in index:
     k, d = entry['k'], built[entry['k']][0]
     names = [x[0] for x in d['itemNames'] if x[3]]
-    item_blobs[k] = dump({'v': 1, 'key': k, 'items': {n: ITEM_PLACES[n]['games'][k] for n in names}})
+    lst, left = item_list(k, d)
+    if left: print('items left out: %s: %s' % (k, ', '.join(left)), file=sys.stderr)
+    item_blobs[k] = dump({'v': 2, 'key': k, 'items': {n: ITEM_PLACES[n]['games'][k] for n in names}, 'list': lst})
     entry['items'] = 'items-%s-%s.json' % (k, hashlib.sha1(item_blobs[k].encode()).hexdigest()[:10])
     open(ROOT + 'data/' + entry['items'], 'w', encoding='utf-8').write(item_blobs[k])
 print('item places      %6.0f KB largest (%s)' % (max(len(b) for b in item_blobs.values()) / 1024, max(item_blobs, key=lambda k: len(item_blobs[k]))), file=sys.stderr)

@@ -35,3 +35,49 @@ ITEMS = [
     dict(name='Choice Scarf', since=4, kind='choice', text='Choice Scarf makes it faster, but locks it into one move until it switches out.', vi='Choice Scarf làm nó nhanh hơn, nhưng chỉ dùng được một chiêu cho tới khi rút ra.'),
     dict(name='Eviolite', since=5, kind='eviolite', text='Eviolite makes a Pokémon that can still evolve much harder to knock out.', vi='Eviolite làm Pokémon còn tiến hoá được trở nên rất khó bị hạ.'),
 ]
+
+
+# ---------------------------------------------------------------- the Look up → Items table
+# One entry per non-machine item the Items list may show. An item without an entry is not listed (build.py prints it).
+#   kind          'evolution' | 'held' | 'key' | 'bag'
+#   since/until   first and last generation the entry holds for (until optional)
+#   en, vi        the one sentence, our own words (an evolution item may have none yet)
+#   held          (en, vi) for the second, held use of an item that also evolves Pokémon (Metal Coat, King's Rock...)
+#   gens          [(fromGen, en, vi)]: a different sentence from that generation on
+#   kind_by_gen   [(fromGen, kind)]: the kind changes from that generation on (Exp. Share: held, then key)
+LOOKUP = {it['name']: dict(kind='held', since=it['since'], en=it['text'], vi=it['vi']) for it in ITEMS}
+# Metal Coat also evolves Onix and Scyther: listed under Evolution, its boost sentence is the held part
+LOOKUP['Metal Coat'] = dict(kind='evolution', since=2, held=(LOOKUP['Metal Coat']['en'], LOOKUP['Metal Coat']['vi']))
+
+# Bag items the spec asks for (candidates only: one is listed once it has a LOOKUP entry and the game has it)
+BAG = ['HP Up', 'Protein', 'Iron', 'Calcium', 'Zinc', 'Carbos', 'Rare Candy', 'PP Up', 'PP Max', 'Exp. All',
+       'Repel', 'Super Repel', 'Max Repel', 'Escape Rope', 'Poké Doll', 'Fluffy Tail', 'Honey', 'Heart Scale',
+       'Nugget', 'Big Nugget', 'Pearl', 'Big Pearl', 'Pearl String', 'Stardust', 'Star Piece', 'Comet Shard',
+       'Tiny Mushroom', 'Big Mushroom', 'Balm Mushroom', 'Rare Bone', 'Relic Copper', 'Relic Silver', 'Relic Gold',
+       'Relic Vase', 'Relic Band', 'Relic Statue', 'Relic Crown', 'Shoal Salt', 'Shoal Shell',
+       'Red Shard', 'Blue Shard', 'Yellow Shard', 'Green Shard',
+       'Health Wing', 'Muscle Wing', 'Resist Wing', 'Genius Wing', 'Clever Wing', 'Swift Wing', 'Pretty Wing',
+       'Ability Capsule', 'Ability Patch', 'Bottle Cap', 'Gold Bottle Cap',
+       'Helix Fossil', 'Dome Fossil', 'Old Amber', 'Root Fossil', 'Claw Fossil', 'Skull Fossil', 'Armor Fossil',
+       'Cover Fossil', 'Plume Fossil', 'Jaw Fossil', 'Sail Fossil',
+       'Fossilized Bird', 'Fossilized Fish', 'Fossilized Drake', 'Fossilized Dino']
+
+# PokeAPI's item_game_indices cannot tell what Let's Go has. Only these are known to be in it; every other bag item
+# is left out there (and printed) rather than guessed.
+LETS_GO_BAG = {'HP Up', 'Protein', 'Iron', 'Calcium', 'Zinc', 'Carbos', 'Rare Candy', 'PP Up', 'PP Max',
+               'Repel', 'Super Repel', 'Max Repel', 'Escape Rope'}
+
+
+def resolve(name, gen, table=None):
+    """The entry for an item as it is in generation `gen`: {kind, en?, vi?, held?}, or None when it has no entry
+    for that generation. Kind and sentence follow kind_by_gen and gens (the latest fromGen not after `gen`)."""
+    e = (LOOKUP if table is None else table).get(name)
+    if not e or e['since'] > gen or e.get('until', 99) < gen: return None
+    out = {'kind': e['kind']}
+    for g, k in sorted(e.get('kind_by_gen', [])):
+        if g <= gen: out['kind'] = k
+    if e.get('en'): out['en'], out['vi'] = e['en'], e['vi']
+    for g, en, vi in sorted(e.get('gens', [])):
+        if g <= gen: out['en'], out['vi'] = en, vi
+    if e.get('held'): out['held'] = e['held']
+    return out
