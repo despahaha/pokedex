@@ -1640,6 +1640,16 @@ test('final fix 2: Enter in the item search dismisses the keyboard', async brows
   assert.strictEqual(await page.evaluate(() => document.activeElement.id), '', 'item-q blurred');
   await ctx.close();
 });
+test('screens: item search has no inner box; an open row drops its repeated sentence', async browser => {
+  const { ctx, page } = await open(browser);
+  await itemsTab(page);
+  const css = await page.evaluate(() => { const s = getComputedStyle(document.getElementById('item-q')); return s.borderTopWidth + ' ' + s.backgroundColor; });
+  assert.strictEqual(css, '0px rgba(0, 0, 0, 0)', 'item-q blends into the search bar');
+  await page.waitForSelector('#item-list [data-item="Rare Candy"]', { timeout: 8000 });
+  await page.click('#item-list [data-item="Rare Candy"]');
+  assert.strictEqual(await page.locator('#item-list [data-item="Rare Candy"] .id').isVisible(), false, 'sentence shown once, in the card');
+  await ctx.close();
+});
 test('final fix 3: a slow items file still fills the list without Retry', async browser => {
   const { ctx, page } = await open(browser, { serviceWorkers: 'block' });
   await page.route('**/data/items-white-*.json', async r => { await new Promise(x => setTimeout(x, 4500)); r.continue(); });
