@@ -364,6 +364,9 @@ body.asking main { padding-bottom: calc(170px + var(--safe-b)); }
   .top .wrap { max-width: none; padding-inline: 20px; }
   .bottom { top: var(--topbar); right: auto; width: var(--side); padding: 0; background: transparent; border-right: 1px solid var(--line); will-change: auto; transform: none !important; }
   .bottom > .wrap { max-width: none; height: 100%; padding: 16px 14px 18px; gap: 12px; }
+  /* wide screens: no tab bar below, so − and + sit right under the card */
+  .pm { position: static; order: 2; padding-block: 0; background: none; }
+  #view-shiny > .sh-found { order: 3; }
   .bottom .tabs { order: 3; flex-direction: column; border-radius: 18px; padding: 6px; }
   .bottom.typing .tabs { display: flex; }
   .bottom .tabs button { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 14px; min-height: 50px; height: 50px; }
@@ -426,25 +429,37 @@ html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
 #view-shiny { display: flex; flex-direction: column; gap: 12px; }
 #view-shiny[hidden] { display: none; }
 .sh-ttl { font-size: 24px; font-weight: 800; margin: 2px 0 0; }
+.sh-nav { align-items: center; gap: 12px; }
+.sh-nav .sh-ttl { margin: 0; font-size: 22px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-top { display: flex; flex-direction: column; gap: 10px; }
-.sh-top.on { min-height: calc(100vh - 330px); min-height: calc(100dvh - 330px); }
 .empty-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 180px; border: 2px dashed var(--mute); border-radius: 20px; background: none; color: var(--mute); font: inherit; font-size: 15px; font-weight: 600; padding: 16px; text-align: center; width: 100%; }
 .empty-card .pl { width: 60px; height: 60px; border-radius: 50%; background: var(--surface); border: var(--card-border); display: grid; place-items: center; font-size: 36px; line-height: 1; color: var(--accent); font-weight: 500; }
 html[data-look="light"] .empty-card .pl { color: var(--ink); background: var(--accent); }
 .empty-card.off { border-style: solid; border-color: var(--line); cursor: default; }
-.hunt-card { display: flex; align-items: center; gap: 10px; background: var(--surface); border: var(--card-border); box-shadow: var(--card-shadow); border-radius: 16px; padding: 10px; }
-.hunt-card .disc, .found-item .disc { width: 48px; height: 48px; }
-.hunt-card .nm, .found-item .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 16px; }
-.hunt-card .nm b, .found-item .nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hunt-card small, .found-item small { font-size: 12px; color: var(--mute); }
+.sh-hero { --frame: var(--line); --pic: clamp(96px, calc(100dvh - 560px), 216px); position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 12px 14px 14px; }
+.sh-hero .more { position: absolute; top: 10px; right: 10px; }
+.sh-hero > h2 { padding-inline: 44px; font-size: 30px; }
+.sh-hero .art { margin: 4px 0 2px; }
+.sh-hero .disc { width: var(--pic); height: var(--pic); }
+.sh-hero .tile { width: calc(var(--pic) * .89); height: calc(var(--pic) * .89); }
+.sh-hero .sh-ico { display: grid; place-items: center; }
+.sh-hero .sh-ico svg { width: calc(var(--pic) * .45); height: calc(var(--pic) * .45); }
+.sh-hero .tys { justify-content: center; }
+.sh-hero .sh-big { margin-top: 6px; font-size: clamp(48px, 7dvh, 64px); }
+.sh-hero #shiny-found { margin-top: 8px; min-height: 42px; padding: 0 22px; font-size: 15px; }
+.found-item .disc { width: 48px; height: 48px; }
+.found-item .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 16px; }
+.found-item .nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.found-item small { font-size: 12px; color: var(--mute); }
 .sh-ico svg { width: 30px; height: 30px; }
 .pill { background: var(--lv-bg); color: var(--lv-ink); border: 0; font: inherit; font-size: 13px; font-weight: 800; padding: 0 12px; min-height: 40px; border-radius: 14px; white-space: nowrap; }
 html[data-look="light"] .pill { border: 2px solid var(--lv-ink); }
 .more { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--surface2); color: var(--ink); border: 0; font: inherit; font-weight: 800; letter-spacing: 1px; }
 .sh-big { font-size: 68px; font-weight: 800; text-align: center; letter-spacing: -.03em; margin-top: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
 .sh-odds { text-align: center; color: var(--mute); font-size: 13px; }
-.pm { display: flex; gap: 10px; margin-top: auto; padding-top: 8px; }
-.pm button { flex: 1 1 0; min-width: 0; height: clamp(160px, 26dvh, 280px); border-radius: 26px; border: var(--card-border); box-shadow: var(--card-shadow); font: inherit; font-size: 64px; font-weight: 500; line-height: 1; touch-action: manipulation; }
+/* − and + ride just above the tabs while the Found list scrolls under them */
+.pm { display: flex; gap: 10px; position: sticky; bottom: calc(100px + var(--safe-b)); z-index: 5; padding-block: 8px; background: var(--bg); }
+.pm button { flex: 1 1 0; min-width: 0; height: clamp(56px, 8dvh, 72px); border-radius: 20px; border: var(--card-border); box-shadow: var(--card-shadow); font: inherit; font-size: 40px; font-weight: 500; line-height: 1; touch-action: manipulation; }
 #shiny-minus { background: var(--surface2); color: var(--ink); }
 #shiny-plus { background: var(--accent); color: var(--on-accent); }
 .pm button:active { transform: scale(.98); }
@@ -4649,12 +4664,17 @@ function renderShiny() {
   let head;
   if (hunt) {
     const g = shinyGame(hunt.g), odds = shinyOdds(g.gen) || 8192;
-    head = `<div class="hunt-card">${shinyPic(hunt)}<span class="nm"><b>${esc(hunt.n)}</b><small>${esc(g.n)}</small></span>
+    const m = hunt.g === DATA.key ? byId.get(hunt.i) : null;
+    head = `<section class="box hero sh-hero"${m ? ` style="--frame:${COL[m.t[0]]}"` : ''}>
+        <button class="more" id="shiny-more" aria-label="${t('shiny.more')}">···</button>
+        <div class="no">No.${String(hunt.i).padStart(4, '0')} · ${esc(g.n)}</div>
+        <h2>${esc(hunt.n)}</h2>
+        <span class="art">${shinyPic(hunt)}</span>
+        ${m ? `<div class="tys">${m.t.map(x => badge(x)).join('')}</div>` : ''}
         <button class="pill" id="shiny-found">${t('shiny.gotIt')}</button>
-        <button class="more" id="shiny-more" aria-label="${t('shiny.more')}">···</button></div>
-      <div class="sh-big" id="shiny-count" aria-live="polite">${fmtN(hunt.c)}</div>
-      <div class="sh-odds">${t('shiny.count', { n: odds })}</div>
-      <div class="pm"><button id="shiny-minus" aria-label="${t('shiny.minus')}">−</button><button id="shiny-plus" aria-label="${t('shiny.plus')}">+</button></div>`;
+        <div class="sh-big" id="shiny-count" aria-live="polite">${fmtN(hunt.c)}</div>
+        <div class="sh-odds">${t('shiny.count', { n: odds })}</div>
+      </section>`;
   } else {
     head = DATA.gen <= 1
       ? `<div class="empty-card off">${esc(t('shiny.noShiny', { game: DATA.name }))}</div>`
@@ -4662,9 +4682,9 @@ function renderShiny() {
   }
   const list = found.length ? `<ul class="found-list">${found.map(f => `<li class="found-item">${shinyPic(f)}<span class="nm"><b>${esc(f.n)}</b><small>${esc(shinyGame(f.g).n)}</small></span><span class="fc"><b>${t('shiny.after', { n: fmtN(f.c) })}</b><small>${esc(shinyDate(f.d))}</small></span></li>`).join('')}</ul>`
     : `<p class="note">${t('shiny.none')}</p>`;
-  $('view-shiny').innerHTML = `${back}<h2 class="sh-ttl">${t('shiny.title')}</h2>
-    <div class="sh-top${hunt ? ' on' : ''}">${head}</div>
-    <section class="sh-found"><h3 class="lbl">${t('shiny.found')}</h3>${list}</section>`;
+  $('view-shiny').innerHTML = `<div class="dnav sh-nav"><button class="btn" id="shiny-back">‹ ${t('shiny.back')}</button><h2 class="sh-ttl">${t('shiny.title')}</h2></div>
+    <div class="sh-top">${head}</div>
+    <section class="sh-found"><h3 class="lbl">${t('shiny.found')}</h3>${list}</section>${hunt ? `<div class="pm"><button id="shiny-minus" aria-label="${t('shiny.minus')}">−</button><button id="shiny-plus" aria-label="${t('shiny.plus')}">+</button></div>` : ''}`;
 }
 function drawShinyPick() {
   const q = ($('shiny-q') ? $('shiny-q').value : '').trim().toLowerCase();

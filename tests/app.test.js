@@ -1373,6 +1373,69 @@ test('shiny: empty card, pick a Pokémon, count with + and −, found goes to th
   assert.deepStrictEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('shiny'))).found.map(f => [f.i, f.c, f.g]), [[495, 2, 'white']]);
   await ctx.close();
 });
+const shinySeed = (hunt, nFound = 0) => ({ game: 'white', shiny: JSON.stringify({ hunt, found: Array.from({ length: nFound }, (_, k) => ({ g: 'white', i: 495 + k, n: 'Mon' + k, c: 100 + k, d: '2026-12-01' })) }) });
+test('shiny hero: the hunt is a big card like the Pokémon page', async browser => {
+  const { ctx, page } = await open(browser, { storage: shinySeed({ g: 'white', i: 25, n: 'Pikachu', c: 1234 }) });
+  await page.click('#open-shiny');
+  const hero = page.locator('#view-shiny .sh-hero');
+  assert.strictEqual(await hero.count(), 1, 'hero card');
+  const text = await hero.textContent();
+  assert.match(text, /No\.0025/); assert.match(text, /Pikachu/); assert.match(text, /White/);
+  assert.match(await hero.locator('.tys').textContent(), /Electric/i, 'type badge');
+  assert.strictEqual(await hero.locator('img[data-shiny="1"]').count(), 1, 'shiny picture');
+  const w = await hero.locator('.disc').evaluate(e => e.getBoundingClientRect().width);
+  assert.ok(w >= 150, 'big picture, got ' + w);
+  assert.strictEqual(await hero.locator('#shiny-found').count(), 1, 'Found it! in the card');
+  assert.strictEqual(await hero.locator('#shiny-more').count(), 1, '··· in the card');
+  assert.match(await hero.locator('#shiny-count').textContent(), /1,234/);
+  const frame = await hero.evaluate(e => getComputedStyle(e).borderTopColor);
+  assert.notStrictEqual(frame, 'rgba(0, 0, 0, 0)', 'type-coloured frame');
+  await ctx.close();
+});
+test('shiny hero: − and + are small, equal, and stay above the tabs even with a long Found list', async browser => {
+  const { ctx, page } = await open(browser, { storage: shinySeed({ g: 'white', i: 25, n: 'Pikachu', c: 5 }, 14) });
+  await page.click('#open-shiny');
+  const check = async when => {
+    const r = await page.evaluate(() => {
+      const b = id => document.getElementById(id).getBoundingClientRect();
+      const tabs = document.querySelector('.bottom .tabs').getBoundingClientRect();
+      return { m: b('shiny-minus'), p: b('shiny-plus'), tabsTop: tabs.top, vh: innerHeight };
+    });
+    assert.ok(r.p.height >= 48 && r.p.height <= 100, when + ': + height ' + r.p.height);
+    assert.strictEqual(Math.round(r.m.height), Math.round(r.p.height), when + ': equal height');
+    assert.strictEqual(Math.round(r.m.width), Math.round(r.p.width), when + ': equal width');
+    assert.ok(r.p.bottom <= r.tabsTop + 1, when + ': + above the tabs (' + r.p.bottom + ' vs ' + r.tabsTop + ')');
+    assert.ok(r.p.top >= 0, when + ': + on screen');
+  };
+  await check('top');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(100);
+  await check('scrolled to the end');
+  await page.click('#shiny-plus');
+  assert.match(await page.textContent('#shiny-count'), /^6$/);
+  await ctx.close();
+});
+for (const [w, h] of [[390, 844], [375, 667]]) test(`shiny hero: at ${w}×${h} the count, Found it! and −/+ all show on the first screen`, async browser => {
+  const { ctx, page } = await open(browser, { viewport: { width: w, height: h }, storage: shinySeed({ g: 'white', i: 592, n: 'Frillish', c: 1234 }, 8) });
+  await page.click('#open-shiny'); await page.waitForTimeout(200);
+  const r = await page.evaluate(() => {
+    const b = s => document.querySelector(s).getBoundingClientRect();
+    return { count: b('#shiny-count'), odds: b('.sh-odds'), found: b('#shiny-found'), pm: b('.pm'), plus: b('#shiny-plus'), tabs: b('.bottom .tabs') };
+  });
+  assert.ok(r.odds.bottom <= r.pm.top + 1, `odds line not under −/+ (${r.odds.bottom} vs ${r.pm.top})`);
+  assert.ok(r.found.bottom <= r.pm.top + 1, 'Found it! not under −/+');
+  assert.ok(r.count.top >= 0, 'count on screen');
+  assert.ok(r.plus.bottom <= r.tabs.top + 1, '+ above the tabs');
+  await ctx.close();
+});
+test('shiny hero: a hunt from another game still shows its card without a picture of this game', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'red', shiny: JSON.stringify({ hunt: { g: 'white', i: 25, n: 'Pikachu', c: 3 }, found: [] }) } });
+  await page.click('#open-shiny');
+  const hero = page.locator('#view-shiny .sh-hero');
+  assert.match(await hero.textContent(), /Pikachu/);
+  assert.match(await hero.textContent(), /White/);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
 test('shiny: reset asks first and can be undone; − stops at 0', async browser => {
   const { ctx, page } = await open(browser, { storage: { game: 'white', shiny: JSON.stringify({ hunt: { g: 'white', i: 495, n: 'Snivy', c: 1284 }, found: [] }) } });
   await page.click('#open-shiny');
