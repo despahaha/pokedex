@@ -398,6 +398,10 @@ html[data-look="dark"] .lens, html[data-look="dark"] .dots { display: none; }
 .trow[data-k="x4"] em, .trow[data-k="x2"] em { color: var(--bad); }
 .trow[data-k="hit"] em { color: var(--good); }
 .trow .tys { display: flex; flex-wrap: wrap; gap: 5px; }
+.ab-if { margin: 14px 0 8px; }
+.trow[data-k="ab"] em { color: inherit; }
+.trow .abx { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
+.trow .abx b { font-size: 14px; font-weight: 800; }
 
 /* Shiny counter */
 #view-shiny { display: flex; flex-direction: column; gap: 12px; }

@@ -1912,6 +1912,33 @@ test('backup QR: a broken link says the code cannot be read and keeps the app wo
   await ctx.close();
 });
 
+/* Types on the Pokémon page: an ability that changes a matchup gets its own row, with the new multiplier */
+const abRows = async (page, id) => {
+  await page.evaluate(i => { location.hash = 'p' + i; }, id);
+  await page.waitForSelector(`#view-detail[data-mon="${id}"] #s-types, #s-types`);
+  return page.$$eval('#s-types .trow[data-k="ab"]', rs => rs.map(r => r.textContent.replace(/\s+/g, ' ').trim()));
+};
+test('types: Levitate shows Ground ×0, Wonder Guard says only super-effective moves hit', async browser => {
+  const { ctx, page } = await open(browser);
+  const gengar = await abRows(page, 94);
+  assert.ok(gengar.some(r => /Levitate/.test(r) && /Ground\s*×0/.test(r)), JSON.stringify(gengar));
+  const shed = await abRows(page, 292);
+  assert.ok(shed.some(r => /Wonder Guard/.test(r) && /super-effective/.test(r)), JSON.stringify(shed));
+  assert.deepStrictEqual(await abRows(page, 495), [], 'Snivy: no ability changes a matchup');
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('types: ability rows follow the game (Lightning Rod blocks Electric from Gen V; none before Gen III)', async browser => {
+  const { ctx, page } = await open(browser);
+  assert.ok((await abRows(page, 309)).some(r => /Lightning Rod/.test(r) && /Electric\s*×0/.test(r)), 'White Electrike');
+  await pick(page, 'emerald');
+  assert.deepStrictEqual(await abRows(page, 309), [], 'Emerald: Lightning Rod only draws moves');
+  assert.ok((await abRows(page, 94)).some(r => /Levitate/.test(r)), 'Emerald Gengar still has Levitate');
+  await pick(page, 'red');
+  assert.deepStrictEqual(await abRows(page, 94), [], 'Red has no abilities');
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

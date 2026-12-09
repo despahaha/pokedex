@@ -359,6 +359,7 @@ function renderDetail(m) {
     <section class="box" id="s-types">
       <h2><span class="ico">▶</span>${t('detail.jTypes')}</h2>
       <div class="trows">${typeRows(m.t)}</div>
+      ${(ab => ab && `<p class="note ab-if">${t('detail.abilIf')}</p><div class="trows">${ab}</div>`)(abilRows(m))}
     </section>
     <section class="box" id="s-evo">
       <h2><span class="ico">▶</span>${t('detail.evolution')}</h2>
@@ -549,6 +550,26 @@ function takeImport() {
   try { const g = decodeCode(importCode).g; return gameOf(g) ? g : null; } catch (e) { return null; }
 }
 
+/* abilities that change what hits the Pokémon: [first generation with this effect, type → damage factor].
+   Lightning Rod and Storm Drain only draw moves before Gen V. Wonder Guard lets only super-effective moves hit. */
+const ABIL_DEF = {
+  'Levitate': [3, { Ground: 0 }], 'Flash Fire': [3, { Fire: 0 }], 'Water Absorb': [3, { Water: 0 }], 'Volt Absorb': [3, { Electric: 0 }],
+  'Motor Drive': [4, { Electric: 0 }], 'Lightning Rod': [5, { Electric: 0 }], 'Storm Drain': [5, { Water: 0 }], 'Sap Sipper': [5, { Grass: 0 }],
+  'Dry Skin': [4, { Water: 0, Fire: 1.25 }], 'Thick Fat': [3, { Fire: .5, Ice: .5 }], 'Heatproof': [4, { Fire: .5 }], 'Water Bubble': [7, { Fire: .5 }],
+  'Wonder Guard': [3, null]
+};
+const mulText = x => '×' + ({ 0.25: '¼', 0.5: '½' }[x] || x.toLocaleString(inVi() ? 'vi-VN' : 'en-US'));
+function abilRows(m) {
+  if (DATA.gen < 3) return '';
+  const mult = defMult(m.t), hidden = t(DATA.gen === 5 ? 'detail.hiddenDW' : 'detail.hidden');
+  return m.a.map(([a, h]) => {
+    const name = DATA.abil[a], def = ABIL_DEF[name];
+    if (!def || DATA.gen < def[0]) return '';
+    const what = def[1] ? Object.entries(def[1]).filter(([ty]) => T.includes(ty)).map(([ty, f]) => { const i = T.indexOf(ty); return `<span class="abx">${badge(i)}<b>${mulText(mult[i] * f)}</b></span>`; }).join('')
+      : `<span class="note">${t('detail.wonderGuard')}</span>`;
+    return what && `<div class="trow" data-k="ab"><em>${esc(name)}${h ? ` <small>(${hidden})</small>` : ''}</em><span class="tys">${what}</span></div>`;
+  }).join('');
+}
 function typeRows(ts) {
   const m = defMult(ts), pick = v => m.map((x, i) => x === v ? i : -1).filter(i => i >= 0);
   const hit = T.map((_, d) => d).filter(d => ts.some(a => C[a][d] === 200));
