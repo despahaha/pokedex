@@ -465,6 +465,23 @@ html[data-look="light"] .sheet-btn { color: var(--ink); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + var(--safe-b)); z-index: 50; display: flex; align-items: center; gap: 14px; background: var(--ink); color: var(--bg); border-radius: 999px; padding: 6px 6px 6px 18px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .toast button { background: var(--lv-bg); color: var(--lv-ink); border: 0; border-radius: 999px; font: inherit; font-weight: 800; min-height: 36px; padding: 0 14px; }
 
+/* Look up → Items */
+.look-switch { margin-bottom: 12px; }
+.look-switch .chip { flex: 1; text-align: center; }
+#look-items { display: flex; flex-direction: column; gap: 12px; }
+#look-items[hidden] { display: none; }
+#item-kinds { gap: 6px; }
+#item-list { display: flex; flex-direction: column; gap: 6px; }
+.ihead { margin: 10px 2px 2px; font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); }
+.irow { width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; background: var(--surface); border: var(--card-border); border-radius: 14px; box-shadow: var(--card-shadow); padding: 10px 14px; min-height: 52px; align-content: center; }
+.irow:active { transform: scale(.985); }
+.irow .in { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+.irow .id { color: var(--mute); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.irow.mach { grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
+.irow.mach .in { color: var(--link); }
+.irow.mach .id { color: var(--ink); font-size: 16px; font-weight: 600; }
+.irow[aria-expanded="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+
 </style>
 <!-- the Ask tab's photo reader: its glue (assistant/ocr-glue.js) imports these two by name -->
 <script type="importmap">{"imports": {
@@ -511,9 +528,21 @@ html[data-look="light"] .sheet-btn { color: var(--ink); }
   <main id="view-dock" hidden></main>
   <main id="view-games" hidden></main>
   <main id="view-types" hidden>
-    <section class="box">
+    <div class="seg look-switch" id="look-switch" role="group">
+      <button class="chip" data-looktab="types" aria-pressed="true" data-i18n="look.types">Types</button>
+      <button class="chip" data-looktab="items" aria-pressed="false" data-i18n="look.items">Items</button>
+    </div>
+    <section class="box" id="look-types">
       <div class="picker" id="type-pick"></div>
       <div class="look-out" id="type-out"></div>
+    </section>
+    <section id="look-items" hidden>
+      <div class="searchbar">
+        <span class="mag" aria-hidden="true"></span>
+        <input id="item-q" type="search" placeholder="Search item, TM or move" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search item, TM or move" data-i18n-attr="placeholder:items.ph;aria-label:items.ph">
+      </div>
+      <div class="seg" id="item-kinds"></div>
+      <div id="item-list"></div>
     </section>
   </main>
 </div>
@@ -623,6 +652,17 @@ const I18n = (() => {
     "list.none": "No Pokémon match. Try “All {n}”, or clear the type and Uncaught filters.",
     "list.paths": "{n} paths",
     "common.none": "none",
+    "look.types": "Types",
+    "look.items": "Items",
+    "items.ph": "Search item, TM or move",
+    "items.all": "All",
+    "items.evolution": "Evolution",
+    "items.held": "Held",
+    "items.key": "Key",
+    "items.bag": "Other",
+    "items.none": "No item matches “{q}”.",
+    "items.failed": "Couldn't load items. Try again.",
+    "items.retry": "Try again",
     "look.pick": "Pick one or two types of a Pokémon",
     "look.x4": "Weak ×4",
     "look.x2": "Weak ×2",
@@ -857,6 +897,17 @@ const I18n = (() => {
     "list.none": "Không có Pokémon nào khớp. Thử “Tất cả {n}”, hoặc bỏ lọc hệ và Chưa bắt.",
     "list.paths": "{n} nhánh",
     "common.none": "không có",
+    "look.types": "Hệ",
+    "look.items": "Item",
+    "items.ph": "Tìm item, TM hoặc chiêu",
+    "items.all": "Tất cả",
+    "items.evolution": "Tiến hoá",
+    "items.held": "Cầm",
+    "items.key": "Quan trọng",
+    "items.bag": "Khác",
+    "items.none": "Không có item nào khớp “{q}”.",
+    "items.failed": "Không tải được item. Thử lại.",
+    "items.retry": "Thử lại",
     "look.pick": "Chọn 1–2 hệ của Pokémon",
     "look.x4": "Yếu ×4",
     "look.x2": "Yếu ×2",
@@ -1093,7 +1144,7 @@ const saveParty = () => { store('party:' + DATA.key, party); $('team-n').textCon
 const saveCaught = () => store('caught:' + DATA.key, caught);
 
 const qEl = $('q'), bottomEl = $('bottom');
-const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false };
+const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false, lookTab: 'types', itemQ: '', itemKind: 'all', itemOpen: null };
 
 /* Pixel icons of our own (16x16, one letter per pixel, '.' is empty). icon(name) draws one as inline SVG rectangles. */
 const ICON_PAL = { k:'#16161d', w:'#ffffff', g:'#c3c3cc', G:'#7c7c8a', r:'#e8402a', R:'#a5241a', y:'#ffd23f', Y:'#d39a12', b:'#46a3ff', B:'#1f63c2', c:'#8fe3ff', n:'#5cbf4a', m:'#efe0b0', M:'#c7ad6e', o:'#ef8a3c', O:'#b05a1c' };
@@ -1723,8 +1774,71 @@ function typeRows(ts) {
     `<div class="trow" data-k="${k}"><em>${t('look.' + k)}</em><span class="tys">${l.map(x => badge(x)).join('')}</span></div>`).join('');
 }
 function renderTypes() {
+  const items = state.lookTab === 'items';
+  document.querySelectorAll('[data-looktab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.looktab === state.lookTab));
+  $('look-types').hidden = items; $('look-items').hidden = !items;
+  if (items) return renderItems();
   $('type-pick').innerHTML = T.map((_, i) => badge(i, 'button', ` data-t="${i}" aria-pressed="${state.pickTypes.includes(i)}"`)).join('');
   $('type-out').innerHTML = state.pickTypes.length ? typeRows(state.pickTypes) : `<p class="note">${t('look.pick')}</p>`;
+}
+/* ---- Look up → Items ---- */
+const ITEM_KINDS = ['machine', 'evolution', 'held', 'key', 'bag'];
+const itemFold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.'’\-]/g, '').replace(/\s+/g, ' ').trim();
+let itemsLoad = { key: null, st: 'loading', file: null };
+function fetchItems() {
+  const key = DATA.key;
+  itemsLoad = { key, st: 'loading', file: null };
+  Promise.race([loadItems(), new Promise(r => setTimeout(() => r(null), 3000))]).then(f => {
+    if (!DATA || DATA.key !== key) return;
+    itemsLoad = { key, st: f && Array.isArray(f.list) ? 'ok' : 'fail', file: f };
+    if (currentView === 'types' && state.lookTab === 'items') renderItems();
+  });
+}
+/* machines from the game's own list, then the file's items */
+function itemRows() {
+  const rows = TMS.map(([label, move]) => ({ n: label, k: label.slice(0, 2).toLowerCase(), label, move }));
+  return itemsLoad.file && itemsLoad.key === DATA.key ? rows.concat(itemsLoad.file.list) : rows;
+}
+const itemKindOf = r => r.move !== undefined ? 'machine' : r.k;
+const itemSentence = r => (inVi() ? r.vi : r.en) || '';
+function itemMatch(r, q) {
+  const label = r.label ? r.label.toLowerCase() : '';
+  const num = label.replace(/^\D+/, '').replace(/^0+/, '');
+  const name = itemFold(r.n), mv = r.move !== undefined ? itemFold(MOVES[r.move][0]) : '';
+  return q.replace(/\b(tm|hm|tr)\s*0*(\d+)\b/g, '$1$2').split(' ').every(w => {
+    if (/^\d+$/.test(w)) return !!label && num === w.replace(/^0+/, '');
+    if (/^(tm|hm|tr)\d+$/.test(w)) return !!label && label.slice(0, 2) + num === w;
+    return name.includes(w) || mv.includes(w);
+  });
+}
+function itemRowHTML(r) {
+  const open = state.itemOpen === r.n, k = itemKindOf(r);
+  const body = r.move !== undefined
+    ? `<span class="in">${esc(r.label)}</span><span class="id">${esc(MOVES[r.move][0])}</span>${badge(MOVES[r.move][1])}`
+    : `<span class="in">${esc(r.n)}</span><span class="id">${esc(itemSentence(r))}</span>`;
+  return `<button class="irow${r.move !== undefined ? ' mach' : ''}" data-item="${esc(r.n)}" data-kind="${k}" aria-expanded="${open}">${body}</button>`;
+}
+function renderItems() {
+  if (itemsLoad.key !== DATA.key) fetchItems();
+  const q = itemFold(state.itemQ), all = itemRows();
+  const have = k => all.some(r => itemKindOf(r) === k);
+  if (state.itemKind !== 'all' && !have(state.itemKind)) state.itemKind = 'all';
+  const kinds = ['all', ...ITEM_KINDS.filter(have)];
+  $('item-kinds').innerHTML = kinds.map(k => `<button class="chip" data-kind="${k}" aria-pressed="${state.itemKind === k}">${k === 'all' ? t('items.all') : k === 'machine' ? machineWord() : t('items.' + k)}</button>`).join('');
+  if (document.activeElement !== $('item-q')) $('item-q').value = state.itemQ;
+  const rows = all.filter(r => (state.itemKind === 'all' || itemKindOf(r) === state.itemKind) && (!q || itemMatch(r, q)));
+  let html = '';
+  ITEM_KINDS.forEach(k => {
+    let g = rows.filter(r => itemKindOf(r) === k);
+    if (!g.length) return;
+    if (k === 'machine') g = g.slice().sort((a, b) => (a.label.slice(0, 2) === b.label.slice(0, 2) ? 0 : a.label < b.label ? -1 : 1) || parseInt(a.label.slice(2)) - parseInt(b.label.slice(2)));
+    else g = g.slice().sort((a, b) => a.n.localeCompare(b.n));
+    html += `<h3 class="ihead" data-kind="${k}">${k === 'machine' ? machineWord() : t('items.' + k)}</h3>${g.map(itemRowHTML).join('')}`;
+  });
+  if (itemsLoad.st === 'loading' && state.itemKind !== 'machine') html += `<p class="note" id="item-loading">…</p>`;
+  if (itemsLoad.st === 'fail') html += `<p class="note">${t('items.failed')} <button class="btn flat" id="item-retry">${t('items.retry')}</button></p>`;
+  if (!rows.length && itemsLoad.st !== 'loading' && itemsLoad.st !== 'fail') html = `<p class="note">${esc(t('items.none', { q: state.itemQ.trim() }))}</p>`;
+  $('item-list').innerHTML = html;
 }
 /* ---- routing: '', pN, types, places, lN, bosses, team, more ---- */
 /* ---- dock ---- */
@@ -1791,6 +1905,7 @@ function setGame(data) {
   M.forEach(m => (m.e || []).forEach(e => { if (!atPlace.has(e[0])) atPlace.set(e[0], []); atPlace.get(e[0]).push([m, e]); }));
   party = load('party:' + data.key); caught = load('caught:' + data.key);
   state.q = ''; qEl.value = ''; state.type = -1; state.pickTypes = [];
+  state.itemQ = ''; state.itemKind = 'all'; state.itemOpen = null; $('item-q').value = '';
   store('game', data.key);
   const g = gameOf(data.key);
   $('game-label').innerHTML = label(g, 'small');
@@ -4212,8 +4327,9 @@ let currentHash = '', currentView = 'list', routed = false, shinyFrom = null, pi
 function route() {
   const h = location.hash.replace('#', '');
   const pm = /^p(\d+)$/.exec(h), lm = /^l(\d+)$/.exec(h);
-  const view = !DATA ? 'games' : h === 'shiny-pick' ? 'shiny' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
+  const view = !DATA ? 'games' : h === 'shiny-pick' ? 'shiny' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : h === 'items' ? 'types' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
   scrolls[currentHash] = window.scrollY;
+  if (h === 'items' || h === 'types') state.lookTab = h;
   closeSheet();
   if (view === 'shiny' && currentView !== 'shiny') shinyFrom = routed ? currentHash : null;
   if (view !== 'shiny') clearUndo();
@@ -4532,6 +4648,22 @@ $('type-pick').onclick = e => {
   const x = +b.dataset.t, i = state.pickTypes.indexOf(x);
   if (i >= 0) state.pickTypes.splice(i, 1); else { state.pickTypes.push(x); if (state.pickTypes.length > 2) state.pickTypes.shift(); }
   renderTypes();
+};
+$('look-switch').onclick = e => {
+  const b = e.target.closest('[data-looktab]'); if (!b) return;
+  if (location.hash === '#' + b.dataset.looktab) return;
+  location.hash = b.dataset.looktab;
+};
+$('item-q').addEventListener('input', e => { state.itemQ = e.target.value; state.itemOpen = null; renderItems(); });
+$('item-kinds').onclick = e => {
+  const b = e.target.closest('[data-kind]'); if (!b) return;
+  state.itemKind = b.dataset.kind; renderItems();
+};
+$('item-list').onclick = e => {
+  if (e.target.closest('#item-retry')) { itemsLoad = { key: null, st: 'loading', file: null }; return renderItems(); }
+  const r = e.target.closest('.irow'); if (!r) return;
+  state.itemOpen = state.itemOpen === r.dataset.item ? null : r.dataset.item;   // Task 4 draws the card under the open row
+  renderItems();
 };
 window.addEventListener('hashchange', route);
 wideMq.addEventListener('change', () => { if (DATA) route(); });

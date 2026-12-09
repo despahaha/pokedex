@@ -1453,6 +1453,66 @@ test('shiny: Undo only restores the hunt it was made for', async browser => {
   await ctx.close();
 });
 
+test('Look up: Types | Items switch, #items opens Items', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-types');
+  await page.waitForSelector('#type-pick button');
+  await page.click('[data-looktab="items"]');
+  await page.waitForSelector('#item-list .irow');
+  assert.ok(await page.isVisible('#item-list'));
+  assert.ok(!(await page.isVisible('#type-pick')));
+  await page.reload();
+  await page.waitForSelector('#item-list .irow');
+  await page.evaluate(() => { location.hash = 'types'; });
+  await page.waitForSelector('#type-pick', { state: 'visible' });
+  await page.evaluate(() => { location.hash = 'items'; });
+  await page.waitForSelector('#item-list .irow');
+  await page.click('[data-looktab="types"]');
+  await page.waitForSelector('#type-pick', { state: 'visible' });
+  assert.ok(!(await page.isVisible('#item-list')));
+  await ctx.close();
+});
+test('Items: search finds a TM by move name, label and number', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.evaluate(() => { location.hash = 'items'; });
+  await page.waitForSelector('#item-list .irow');
+  for (const q of ['earthquake', 'tm26', 'tm 26', 'TM026', '26']) {
+    await page.fill('#item-q', q);
+    assert.strictEqual(await page.locator('#item-list .irow').first().getAttribute('data-item'), 'TM26', q);
+  }
+  await page.fill('#item-q', 'zzzz');
+  assert.match(await page.textContent('#item-list'), /No item matches “zzzz”/);
+  await ctx.close();
+});
+test('Items: kind chips filter, and chips with nothing in this game are hidden', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.evaluate(() => { location.hash = 'items'; });
+  await page.waitForSelector('#item-list .irow');
+  await page.waitForSelector('#item-kinds [data-kind="evolution"]');
+  await page.click('[data-kind="evolution"]');
+  const names = await page.$$eval('#item-list .irow', rs => rs.map(r => r.dataset.item));
+  assert.ok(names.includes('Leaf Stone') && !names.includes('TM01'));
+  assert.ok(await page.$$eval('#item-list .irow', rs => rs.every(r => r.dataset.kind === 'evolution')));
+  await pick(page, 'red'); await page.evaluate(() => { location.hash = 'items'; });
+  await page.waitForSelector('#item-list .irow');
+  await page.waitForSelector('#item-kinds [data-kind="evolution"]');
+  assert.strictEqual(await page.locator('#item-kinds [data-kind="held"]').count(), 0);
+  await ctx.close();
+});
+test('Items: switching game clears the search and redraws the list', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.evaluate(() => { location.hash = 'items'; });
+  await page.waitForSelector('#item-list .irow');
+  await page.fill('#item-q', 'surf');
+  await pick(page, 'red');
+  await page.evaluate(() => { location.hash = 'items'; });
+  await page.waitForSelector('#item-list .irow');
+  assert.strictEqual(await page.inputValue('#item-q'), '');
+  assert.ok(await page.locator('#item-list [data-item="HM03"]').count());
+  assert.strictEqual(await page.locator('#item-list [data-item="TM95"]').count(), 0);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));
