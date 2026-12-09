@@ -1499,6 +1499,29 @@ test('shiny hero: on a wide screen − and + sit under the card, not over it, wi
   assert.ok(await page.locator('.sh-keys').isVisible(), 'key hint shown');
   await ctx.close();
 });
+test('shiny hero: a real iPhone (notch, home bar, Large text) still shows the count and odds above −/+', async browser => {
+  const { ctx, page } = await open(browser, { viewport: { width: 430, height: 932 }, storage: { ...shinySeed({ g: 'white', i: 622, n: 'Golett', c: 150 }, 0), zoom: '1.15' } });
+  await page.addStyleTag({ content: ':root { --safe-t: 59px !important; --safe-b: 34px !important; }' });
+  await page.click('#open-shiny'); await page.waitForTimeout(300);
+  const r = await page.evaluate(() => {
+    const b = s => document.querySelector(s).getBoundingClientRect();
+    return { odds: b('.sh-chance'), count: b('#shiny-count'), pm: b('.pm'), plus: b('#shiny-plus'), tabs: b('.bottom .tabs') };
+  });
+  assert.ok(r.odds.bottom <= r.pm.top + 1, `odds ${r.odds.bottom} above −/+ ${r.pm.top}`);
+  assert.ok(r.count.top >= 0, 'count on screen');
+  assert.ok(r.plus.bottom <= r.tabs.top + 1, '+ above the tabs');
+  await ctx.close();
+});
+test('Dex: a ✦ marks the Pokémon you found shiny in this game', async browser => {
+  const s = { hunt: null, found: [{ g: 'white', i: 495, n: 'Snivy', c: 800, d: '2026-12-01' }, { g: 'black', i: 498, n: 'Tepig', c: 5, d: '2026-12-02' }] };
+  const { ctx, page } = await open(browser, { storage: { game: 'white', shiny: JSON.stringify(s) } });
+  await page.fill('#q', 'snivy'); await page.waitForTimeout(150);
+  assert.strictEqual(await page.locator('#list .shy').count(), 1, 'Snivy has the mark');
+  await page.fill('#q', 'tepig'); await page.waitForTimeout(150);
+  assert.strictEqual(await page.locator('#list .row').count(), 1, 'Tepig listed');
+  assert.strictEqual(await page.locator('#list .shy').count(), 0, 'Tepig was found in another game');
+  await ctx.close();
+});
 test('shiny hero: a hunt from another game still shows its card without a picture of this game', async browser => {
   const { ctx, page } = await open(browser, { storage: { game: 'red', shiny: JSON.stringify({ hunt: { g: 'white', i: 25, n: 'Pikachu', c: 3 }, found: [] }) } });
   await page.click('#open-shiny');

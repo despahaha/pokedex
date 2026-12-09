@@ -124,6 +124,8 @@ button.ty[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px
 .row .ev i { font-style: normal; color: var(--mute); }
 .star { color: var(--bad); }
 .got { color: var(--good); }
+.shy { color: #a87a00; font-weight: 800; }
+html[data-look="dark"] .shy, html[data-look="navy"] .shy { color: #ffd34d; }
 .empty { text-align: center; color: var(--mute); padding: 20px 0; font-size: 14px; }
 .prow { grid-template-columns: minmax(0, 1fr) auto; padding: 14px 16px; font-size: 17px; font-weight: 600; }
 .prow span:last-child { color: var(--mute); font-size: 14px; font-weight: 400; }

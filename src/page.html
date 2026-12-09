@@ -168,7 +168,16 @@ const badge = (t, tag = 'span', extra = '') => t < 0
 /* number in the game's own Pokédex (with a short tag where a game has several, like Kalos), else the national one */
 const regional = m => (DATA.dexes[m.ud] || '') + pad(m.u);
 const num = m => state.dex === 'unova' && m.u !== undefined ? regional(m) : pad(m.i);
-const marks = m => (party.has(m.i) ? ' <span class="star">★</span>' : '') + (caught.has(m.i) ? ' <span class="got">✔</span>' : '');
+/* Pokémon found shiny in this game (from the shiny hunt's Found list), read once per change of the saved value */
+var shinyMemo = { raw: undefined, key: null, set: new Set() };   // var: the list can draw before this line runs
+function shinyFoundHere() {
+  let raw = null; try { raw = localStorage.getItem('shiny'); } catch (e) {}
+  if (raw !== shinyMemo.raw || DATA.key !== shinyMemo.key)
+    shinyMemo = { raw, key: DATA.key, set: new Set(readShiny().found.filter(f => f.g === DATA.key).map(f => f.i)) };
+  return shinyMemo.set;
+}
+const marks = m => (party.has(m.i) ? ' <span class="star">★</span>' : '') + (caught.has(m.i) ? ' <span class="got">✔</span>' : '')
+  + (shinyFoundHere().has(m.i) ? ` <span class="shy" title="${t('list.shiny')}" aria-label="${t('list.shiny')}">✦</span>` : '');
 
 function hint(m) {
   const k = kids.get(m.i);
@@ -1012,7 +1021,22 @@ function renderShiny() {
   $('view-shiny').innerHTML = `<div class="dnav sh-nav"><button class="btn" id="shiny-back">‹ ${t('shiny.back')}</button><h2 class="sh-ttl">${t('shiny.title')}</h2></div>
     <div class="sh-top">${head}</div>
     <section class="sh-found"><h3 class="lbl">${t('shiny.found')}</h3>${list}</section>${hunt ? `<div class="pm"><button id="shiny-minus" aria-label="${t('shiny.minus')}">−</button><button id="shiny-plus" aria-label="${t('shiny.plus')}">+</button></div><p class="sh-keys">${t('shiny.keys')}</p>` : ''}`;
+  fitShinyHero();
 }
+/* the count, odds and Found it! must sit above − and + on the first screen: CSS guesses the picture size from the screen
+   height, but a notch, the home bar and Large text (zoom) take more room on a real iPhone, so measure and shrink it */
+function fitShinyHero() {
+  const hero = document.querySelector('#view-shiny .sh-hero'), pm = document.querySelector('#view-shiny .pm');
+  const disc = hero && hero.querySelector('.disc'), tabs = document.querySelector('.bottom .tabs');
+  if (!hero || !pm || !disc || !tabs || wideMq.matches) return;
+  hero.style.removeProperty('--pic');
+  const pr = pm.getBoundingClientRect(), limit = Math.min(pr.top, tabs.getBoundingClientRect().top - pr.height) - 4;   // where − and + rest
+  const over = hero.getBoundingClientRect().bottom - limit;
+  if (over <= 0) return;
+  const css = parseFloat(getComputedStyle(disc).width), scale = disc.getBoundingClientRect().width / css || 1;
+  hero.style.setProperty('--pic', Math.max(64, css - over / scale) + 'px');
+}
+window.addEventListener('resize', () => { if (currentView === 'shiny') fitShinyHero(); });
 function drawShinyPick() {
   const q = ($('shiny-q') ? $('shiny-q').value : '').trim().toLowerCase();
   const all = [...M].sort((a, b) => (a.u === undefined) - (b.u === undefined) || (a.ud ?? 0) - (b.ud ?? 0) || (a.u ?? a.i) - (b.u ?? b.i));

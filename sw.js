@@ -1,5 +1,5 @@
 /* Offline cache. The version changes whenever the page changes, so an update replaces the old copy. */
-const CACHE = 'pokedex-dc6f1ab796';
+const CACHE = 'pokedex-14752e46f5';
 const ASSETS = ["./", "index.html", "fonts.css", "manifest.webmanifest", "widget.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "fonts/BeVietnamPro-400-latin-ext.woff2", "fonts/BeVietnamPro-400-latin.woff2", "fonts/BeVietnamPro-400-vietnamese.woff2", "fonts/BeVietnamPro-700-latin-ext.woff2", "fonts/BeVietnamPro-700-latin.woff2", "fonts/BeVietnamPro-700-vietnamese.woff2", "fonts/BeVietnamPro-800-latin-ext.woff2", "fonts/BeVietnamPro-800-latin.woff2", "fonts/BeVietnamPro-800-vietnamese.woff2", "assistant/ocr-glue.js"];
 /* Pokémon sprites are kept as you view them, in their own cache that survives app updates. */
 const SPRITES = 'pokedex-sprites-v1';
