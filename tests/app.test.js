@@ -2066,6 +2066,46 @@ test('panel follows the visible area when the on-screen keyboard shrinks it', as
   await ctx.close();
 });
 
+/* reported on an iPhone with Large text 2026-12-09: "Seismitoa / d" broke inside the name; the team rows had too much text */
+const nameLines = (page, sel) => page.$$eval(sel, els => els.map(e => {
+  const r = e.getBoundingClientRect(), row = e.closest('.row'), ev = row.querySelector('.ev');
+  const v = ev && ev.getBoundingClientRect(), hit = v && v.width && r.right > v.left + 1 && v.right > r.left + 1 && r.bottom > v.top + 1 && v.bottom > r.top + 1;
+  return { n: e.textContent, lines: e.getClientRects().length, over: hit || r.right > row.getBoundingClientRect().right };
+}));
+test('names never break inside a word, even at the largest text size', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', zoom: '1.3', 'party:white': '[537,500,610,604,612,553]', 'caught:white': '[537,500,610,604,612,553]' } });
+  await page.waitForSelector('#list .row');
+  for (const r of await nameLines(page, '#list .row .nmt')) assert.ok(r.lines === 1 && !r.over, JSON.stringify(r));
+  await page.evaluate(() => { location.hash = 'team'; }); await page.waitForSelector('#view-team .set-row');
+  for (const r of await nameLines(page, '#view-team .row .nmt')) assert.ok(r.lines === 1 && !r.over, JSON.stringify(r));
+  await ctx.close();
+});
+test('places list: at the largest text size the place name and its count never overlap', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', zoom: '1.3' } });
+  await page.evaluate(() => { location.hash = 'places'; }); await page.waitForSelector('#view-places .prow');
+  const bad = await page.$$eval('#view-places .prow', rs => rs.map(r => { const [a, b] = [...r.children].map(s => { const g = document.createRange(); g.selectNodeContents(s); return [...g.getClientRects()].reduce((m, x) => ({ left: Math.min(m.left, x.left), right: Math.max(m.right, x.right) }), { left: 1e9, right: -1e9 }); }); return { n: r.firstElementChild.textContent, gap: b.left - a.right }; }).filter(x => x.gap < 0));
+  assert.deepStrictEqual(bad.slice(0, 3), []);
+  await ctx.close();
+});
+test('places list: each place shows caught/total, nothing wordier', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', 'caught:white': '[495]' } });
+  await page.evaluate(() => { location.hash = 'places'; }); await page.waitForSelector('#view-places .prow');
+  const counts = await page.$$eval('#view-places .prow span:last-child', s => s.map(x => x.textContent));
+  assert.ok(counts.every(c => /^(✔ )?\d+\/\d+$/.test(c)), counts.slice(0, 5).join(' | '));
+  assert.ok(counts.some(c => /^[1-9]\d*\/\d+$/.test(c)), 'a place with Snivy caught shows its count');
+  await ctx.close();
+});
+test('team rows stay short: no per-row hint or move count until moves are chosen', async browser => {
+  const { ctx, page } = await withTeam(browser, [537, 530]);
+  await page.evaluate(() => { location.hash = 'team'; }); await page.waitForSelector('#view-team .set-row');
+  const txt = await page.textContent('#view-team [data-set="537"]');
+  assert.ok(!/Tap|0\/4|moves/i.test(txt), txt);
+  assert.strictEqual(await page.locator('#view-team .set-hint').count(), 1, 'one short hint while nothing is set');
+  await openSet(page, 530); await addMove(page, 'Earthquake'); await page.click('.panel [data-done]');
+  assert.strictEqual(await page.locator('#view-team .set-hint').count(), 0, 'no hint once the player knows');
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

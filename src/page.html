@@ -177,8 +177,8 @@ function shinyFoundHere() {
     shinyMemo = { raw, key: DATA.key, set: new Set(readShiny().found.filter(f => f.g === DATA.key).map(f => f.i)) };
   return shinyMemo.set;
 }
-const marks = m => (party.has(m.i) ? ' <span class="star">★</span>' : '') + (caught.has(m.i) ? ' <span class="got">✔</span>' : '')
-  + (shinyFoundHere().has(m.i) ? ` <span class="shy" title="${t('list.shiny')}" aria-label="${t('list.shiny')}">✦</span>` : '');
+const shyMark = m => shinyFoundHere().has(m.i) ? ` <span class="shy" title="${t('list.shiny')}" aria-label="${t('list.shiny')}">✦</span>` : '';
+const marks = m => (party.has(m.i) ? ' <span class="star">★</span>' : '') + (caught.has(m.i) ? ' <span class="got">✔</span>' : '') + shyMark(m);
 
 function hint(m) {
   const k = kids.get(m.i);
@@ -188,7 +188,7 @@ function hint(m) {
 }
 const rowHTML = m => `<li><button class="row" data-id="${m.i}">
     ${tile(m)}
-    <span class="nm"><span class="no">#${num(m)}</span>${esc(m.n)}${marks(m)}</span>
+    <span class="nm"><span class="no">#${num(m)}</span><span class="nmt">${esc(m.n)}</span>${marks(m)}</span>
     <span class="tys">${m.t.map(t => badge(t)).join('')}</span>
     <span class="ev">${hint(m)}</span></button></li>`;
 
@@ -383,10 +383,9 @@ function renderDetail(m) {
 /* ---- places ---- */
 const speciesAt = li => new Set((atPlace.get(li) || []).map(x => x[0].i));
 function renderPlaces() {
-  $('view-places').innerHTML = `<p class="note">${esc(t('places.note', { game: DATA.name }))}</p>
-    <ul class="list">${LOCS.map((n, li) => {
-      const s = [...speciesAt(li)], left = s.filter(i => !caught.has(i)).length;
-      return `<li><button class="row prow" data-loc="${li}"><span>${esc(n)}</span><span>${left ? t('places.left', { n: left }) : t('places.all')} · ${s.length}</span></button></li>`;
+  $('view-places').innerHTML = `    <ul class="list">${LOCS.map((n, li) => {
+      const s = [...speciesAt(li)], c = s.filter(i => caught.has(i)).length;
+      return `<li><button class="row prow" data-loc="${li}"><span>${esc(n)}</span><span>${c === s.length ? '✔ ' : ''}${c}/${s.length}</span></button></li>`;
     }).join('')}</ul>`;
 }
 function renderPlace(li) {
@@ -432,20 +431,18 @@ function renderTeam() {
       <button class="btn" id="team-go">${t('team.open')}</button></section>`;
     return;
   }
-  const byMoves = team.some(m => setHits(m) !== m.t);
+  const anySet = team.some(m => readSets(DATA.key)[m.i]);
   const cover = T.map((_, d) => team.filter(m => setHits(m).some(a => C[a][d] === 200)));
   const weak = T.map((_, a) => [a, team.filter(m => defMult(m.t)[a] >= 2)]).filter(x => x[1].length >= Math.min(2, team.length)).sort((x, y) => y[1].length - x[1].length);
   $('view-team').innerHTML = `
     <section class="box"><h2><span class="ico">▶</span>${t('team.titleN', { n: team.length })}</h2>
       <ul class="list">${team.map(teamRow).join('')}</ul>
-      <p class="note">${t('set.hint')}</p>
+      ${anySet ? '' : `<p class="note set-hint">${t('set.hint')}</p>`}
       <button class="btn flat wide" id="dock-go">${t('team.dock')}</button></section>
     <section class="box"><h2><span class="ico">▶</span>${t('team.who')}</h2>
-      <p class="note">${t(byMoves ? 'team.whoNoteMoves' : 'team.whoNote')}</p>
       <div class="cover">${cover.map((l, d) => `${badge(d)}<span class="who${l.length ? '' : ' no'}">${l.length ? l.map(m => esc(m.n)).join(', ') : t('team.nobody')}</span>`).join('')}</div></section>
     <section class="box"><h2><span class="ico">▶</span>${t('team.shared')}</h2>
-      ${weak.length ? `<p class="note">${t(team.length > 1 ? 'team.sharedMany' : 'team.sharedOne')}</p>
-      <div class="cover">${weak.map(([a, l]) => `${badge(a)}<span class="who">${l.map(m => esc(m.n)).join(', ')}</span>`).join('')}</div>`
+      ${weak.length ? `<div class="cover">${weak.map(([a, l]) => `${badge(a)}<span class="who">${l.map(m => esc(m.n)).join(', ')}</span>`).join('')}</div>`
       : `<p class="note">${t('team.sharedNone')}</p>`}</section>`;
 }
 
@@ -486,10 +483,9 @@ const teamRow = m => {
   const mv = getSet(m.i).m;
   return `<li><button class="row set-row" data-set="${m.i}" aria-label="${esc(t('set.edit', { name: m.n }))}">
     ${tile(m)}
-    <span class="nm"><span class="no">#${num(m)}</span>${esc(m.n)}${marks(m)}</span>
+    <span class="nm"><span class="no">#${num(m)}</span><span class="nmt">${esc(m.n)}</span>${shyMark(m)}</span>
     <span class="tys">${m.t.map(x => badge(x)).join('')}</span>
-    <span class="ev"><span class="cnt">${t('set.count', { n: mv.length })}</span></span>
-    <span class="mvs">${mv.length ? mv.map(i => esc(MOVES[i][0])).join(' · ') : t('set.tapHint')}</span></button></li>`;
+    ${mv.length ? `<span class="mvs">${mv.map(i => esc(MOVES[i][0])).join(' · ')}</span>` : ''}</button></li>`;
 };
 let setOpen = null;   // { id, pick: false, q: '' }
 function openSet(id) {
@@ -590,7 +586,7 @@ document.addEventListener('change', e => { if (setOpen && e.target.id === 'set-i
 const ZOOMS = [['zoom.small', .9], ['zoom.normal', 1], ['zoom.large', 1.15], ['zoom.largest', 1.3]];
 let zoom = 1;
 try { zoom = +localStorage.getItem('zoom') || 1; } catch (e) {}
-const applyZoom = () => { document.body.style.zoom = zoom === 1 ? '' : zoom; document.documentElement.style.setProperty('--zoom', zoom); };   // the desktop panes divide 100dvh/100vw by it
+const applyZoom = () => { document.body.style.zoom = zoom === 1 ? '' : zoom; document.documentElement.style.setProperty('--zoom', zoom); document.documentElement.classList.toggle('big', zoom > 1); };   // big: Large text, the number goes above the name   // the desktop panes divide 100dvh/100vw by it
 const WIDGET_SCRIPT = /*WIDGET*/;
 /* team code: the game it belongs to, the team and the caught list. Codes from before games existed belong to White. */
 /* the Options backup also carries the shiny hunt and Found list (s); the team code you share does not */
