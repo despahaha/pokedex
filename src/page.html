@@ -528,11 +528,14 @@ let itemsLoad = { key: null, st: 'loading', file: null };
 function fetchItems() {
   const key = DATA.key;
   itemsLoad = { key, st: 'loading', file: null };
-  Promise.race([loadItems(), new Promise(r => setTimeout(() => r(null), 3000))]).then(f => {
-    if (!DATA || DATA.key !== key) return;
+  const done = f => {
+    if (!DATA || DATA.key !== key || itemsLoad.key !== key) return;
     itemsLoad = { key, st: f && Array.isArray(f.list) ? 'ok' : 'fail', file: f };
     if (currentView === 'types' && state.lookTab === 'items') renderItems();
-  });
+  };
+  Promise.race([loadItems(), new Promise(r => setTimeout(() => r(null), 3000))]).then(done);
+  // a slow file that arrives after the 3 s give-up still fills the list (only for this game, only if we showed "failed")
+  loadItems().then(f => { if (f && Array.isArray(f.list) && itemsLoad.key === key && itemsLoad.st === 'fail') done(f); });
 }
 /* machines from the game's own list, then the file's items */
 function itemRows() {
@@ -589,7 +592,7 @@ function itemCard(r) {
     if (r.evo && r.evo.length) {
       const lines = r.evo.map(([f, to]) => {
         const a = byId.get(f), b = byId.get(to); if (!a || !b) return '';
-        const more = (b.m || []).map(c => c[1]).filter(c => c.includes(r.n) && c !== 'Use ' + r.n);
+        const more = (b.m || []).map(c => c[1]).filter(c => itemFold(c).includes(itemFold(r.n)) && c !== 'Use ' + r.n);
         return `<li><b>${esc(a.n)} → ${esc(b.n)}</b>${more.length ? ': ' + more.map(c => esc(evoLong(c))).join(t('evo.or')) : ''}</li>`;
       }).filter(Boolean);
       if (lines.length) h += itemHead('items.evolves') + `<ul class="evolist">${lines.join('')}</ul>`;
@@ -753,7 +756,7 @@ function route() {
   const left = view === 'detail' ? leftOf(lastList) : view;
   VIEWS.forEach(v => { $('view-' + v).hidden = v !== view && !(two && (v === left || v === 'detail')); });
   document.body.classList.toggle('two', two);
-  const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : lastList || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
+  const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : (lastList === 'items' ? 'types' : lastList) || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
   ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   document.body.classList.toggle('asking', view === 'ask');
   if (typeof ride === 'function') ride();
@@ -1068,6 +1071,7 @@ $('look-switch').onclick = e => {
   if (location.hash === '#' + b.dataset.looktab) return;
   location.hash = b.dataset.looktab;
 };
+$('item-q').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); });
 $('item-q').addEventListener('input', e => { state.itemQ = e.target.value; state.itemOpen = null; renderItems(); });
 $('item-kinds').onclick = e => {
   const b = e.target.closest('[data-kind]'); if (!b) return;

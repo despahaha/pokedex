@@ -1619,6 +1619,59 @@ test('Items: Sword TM00 and TR00 can be found by number', async browser => {
   await ctx.close();
 });
 
+/* ---- Final review fixes ---- */
+test('final fix 1: an open item card clears the tab bar', async browser => {
+  const { ctx, page } = await open(browser, { serviceWorkers: 'block' });
+  await itemsTab(page);
+  const names = await page.$$eval('#item-list .irow', rs => rs.map(r => r.dataset.item));
+  await page.click(`#item-list [data-item="${names[names.length - 1].replace(/"/g, '\\"')}"]`);
+  await page.waitForSelector('#item-list .icard');
+  await page.waitForTimeout(700);
+  const r = await page.evaluate(() => ({ cardBottom: document.querySelector('#item-list .icard').getBoundingClientRect().bottom, barTop: document.querySelector('.bottom nav, .bottom').getBoundingClientRect().top, sm: parseFloat(getComputedStyle(document.querySelector('#item-list .icard')).scrollMarginBottom) }));
+  assert.ok(r.sm >= 110, 'scroll-margin-bottom ' + r.sm);
+  assert.ok(r.cardBottom <= r.barTop + 1, `card bottom ${r.cardBottom} vs bar top ${r.barTop}`);
+  await ctx.close();
+});
+test('final fix 2: Enter in the item search dismisses the keyboard', async browser => {
+  const { ctx, page } = await open(browser);
+  await itemsTab(page);
+  await page.focus('#item-q');
+  await page.keyboard.press('Enter');
+  assert.strictEqual(await page.evaluate(() => document.activeElement.id), '', 'item-q blurred');
+  await ctx.close();
+});
+test('final fix 3: a slow items file still fills the list without Retry', async browser => {
+  const { ctx, page } = await open(browser, { serviceWorkers: 'block' });
+  await page.route('**/data/items-white-*.json', async r => { await new Promise(x => setTimeout(x, 4500)); r.continue(); });
+  await page.evaluate(() => { location.hash = 'items'; });
+  await page.waitForSelector('#item-retry', { timeout: 6000 });
+  await page.waitForSelector('#item-list [data-item="Rare Candy"]', { timeout: 8000 });
+  assert.strictEqual(await page.locator('#item-retry').count(), 0, 'retry line gone');
+  await ctx.close();
+});
+test('final fix 4: King’s Rock and Up-Grade cards show their evolution condition', async browser => {
+  const { ctx, page } = await open(browser);
+  await itemsTab(page);
+  let card = await openItem(page, "King's Rock");
+  let t = await card.textContent();
+  assert.match(t, /Poliwhirl → Politoed: Trade · holding/, t);
+  assert.match(t, /Slowpoke → Slowking: Trade · holding/, t);
+  await page.click('#item-list .irow[data-item="King\'s Rock"]');
+  card = await openItem(page, 'Up-Grade');
+  t = await card.textContent();
+  assert.match(t, /Porygon → Porygon2: Trade · holding/, t);
+  await ctx.close();
+});
+test('final fix 5: a Pokémon page opened from an item card highlights Look up', async browser => {
+  const { ctx, page } = await withTeam(browser, [530, 495]);
+  await itemsTab(page);
+  const card = await openItem(page, 'TM26');
+  await card.locator('.iteam .mon', { hasText: 'Excadrill' }).click();
+  await page.waitForSelector('#back');
+  assert.strictEqual(await page.getAttribute('#tab-types', 'aria-selected'), 'true');
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));
