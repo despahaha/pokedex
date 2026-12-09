@@ -1,6 +1,6 @@
 """Checks the per-game Items list in data/items-<game>-<hash>.json (built by src/build.py).
 Plain asserts; prints PASS / FAIL / SKIP per test and exits non-zero on any FAIL.
-A test that needs the sentences Task 2 writes calls need_task2() and is SKIPped until then."""
+"""
 import glob, json, os, re, sys, traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -9,9 +9,6 @@ sys.dont_write_bytecode = True
 
 
 class Skip(Exception): pass
-
-
-def need_task2(): raise Skip('needs Task 2 sentences')
 
 
 FILES = {}
@@ -45,14 +42,12 @@ def test_every_entry_has_both_languages():
             if 'held' in e: assert e['held'].get('en') and e['held'].get('vi'), (k, e)
 
 
-def test_bag_items_present():                       # Rare Candy has no sentence before Task 2
-    need_task2()
+def test_bag_items_present():
     for k in games(): assert entry(k, 'Rare Candy')['k'] == 'bag', k
     assert entry('white', 'Ability Capsule') is None and entry('x', 'Ability Capsule')
 
 
 def test_exp_share_kind_by_generation():
-    need_task2()
     assert entry('black', 'Exp. Share')['k'] == 'held'
     assert entry('x', 'Exp. Share')['k'] == 'key'
     assert entry('red', 'Exp. All')['k'] == 'key'
@@ -61,7 +56,9 @@ def test_exp_share_kind_by_generation():
 def test_kind_and_text_by_generation_mechanism():  # the resolver Task 2's table relies on, with a made-up table
     from items import resolve
     t = {'X': dict(kind='held', since=2, en='a', vi='A', kind_by_gen=[(6, 'key')], gens=[(5, 'b', 'B')]),
-         'Y': dict(kind='bag', since=3, until=5, en='c', vi='C')}
+         'Y': dict(kind='bag', since=3, until=5, en='c', vi='C'),
+         'Z': dict(kind='evolution', since=2, en='z', vi='Z', held=('h', 'H'), held_until=2)}
+    assert resolve('Z', 2, t)['held'] == ('h', 'H') and 'held' not in resolve('Z', 3, t)
     assert resolve('X', 1, t) is None
     assert resolve('X', 4, t) == {'kind': 'held', 'en': 'a', 'vi': 'A'}
     assert resolve('X', 5, t) == {'kind': 'held', 'en': 'b', 'vi': 'B'}
@@ -144,6 +141,76 @@ def test_places_unchanged():
 def test_items_only_where_they_exist():
     assert entry('red', 'Metal Coat') is None and entry('gold', 'Eviolite') is None
     assert entry('white', 'Eviolite') and entry('white', 'Pixie Plate') is None
+
+
+def _texts():
+    """(item, where, en, vi) for every sentence in LOOKUP: the base one, each generation variant and the held part."""
+    from items import LOOKUP
+    for name, e in LOOKUP.items():
+        if e.get('en'): yield name, 'base', e['en'], e['vi']
+        for g, en, vi in e.get('gens', []): yield name, 'gen %d' % g, en, vi
+        if e.get('held'): yield name, 'held', e['held'][0], e['held'][1]
+
+
+def test_sentences_are_short():
+    n = 0
+    for name, where, en, vi in _texts():
+        n += 1
+        assert en and vi and '\n' not in en + vi, (name, where)
+        assert len(en) <= 110, (name, where, len(en), en)
+        assert len(vi) <= 130, (name, where, len(vi), vi)
+    assert n > 150, n
+
+
+def test_no_copied_prose():
+    import csv
+    from items import pokeapi_name
+    d = os.path.join(ROOT, 'src', 'data')
+    ids, _ = _ids()
+    prose = {}
+    for r in csv.DictReader(open(os.path.join(d, 'item_prose.csv'), encoding='utf-8')):
+        if r['local_language_id'] == '9':
+            prose[r['item_id']] = [' '.join(x.lower().split()) for x in (r['short_effect'], r['effect']) if x]
+    alias = {'Up-Grade': 'Upgrade'}
+    checked = 0
+    for name, where, en, _ in _texts():
+        pid = ids.get(alias.get(name, pokeapi_name(name))) or ids.get(name.replace("'", '\u2019'))
+        if pid is None or pid not in prose: continue
+        checked += 1
+        low = ' '.join(en.lower().split())
+        for p in prose[pid]:
+            assert low != p, (name, where, en)
+            for i in range(max(0, len(low) - 24)):
+                assert low[i:i + 25] not in p, (name, where, en, low[i:i + 25])
+    assert checked > 150, checked
+
+
+def test_gen_variants_differ():
+    assert entry('black', 'Exp. Share')['en'] != entry('x', 'Exp. Share')['en']
+    assert entry('ruby', 'HP Up')['en'] != entry('sword', 'HP Up')['en'] != entry('red', 'HP Up')['en']
+    assert entry('gold', 'Dragon Fang')['en'] != entry('ruby', 'Dragon Fang')['en']
+    assert entry('ruby', 'Escape Rope')['k'] == 'bag' and entry('sword', 'Escape Rope')['k'] == 'key'
+    assert entry('ruby', 'Escape Rope')['en'] != entry('sword', 'Escape Rope')['en']
+    assert entry('ruby', 'Mental Herb')['en'] != entry('white', 'Mental Herb')['en']
+
+
+def test_game_specific_rules():
+    assert entry('red', 'Exp. Share') is None and entry('sword', 'Exp. Share') is None
+    assert entry('gold', 'Dragon Scale').get('held') and 'held' not in entry('ruby', 'Dragon Scale')
+    assert entry('heartgold', 'Itemfinder') is None and entry('heartgold', 'Dowsing Machine')
+    assert entry('crystal', 'Itemfinder') and entry('crystal', 'Dowsing Machine') is None
+    assert entry('red', 'Helix Fossil') and entry('ruby', 'Helix Fossil') is None and entry('sword', 'Helix Fossil') is None
+    assert entry('ruby', 'Root Fossil') and entry('firered', 'Root Fossil') is None
+    for k in ('lets-go-pikachu', 'lets-go-eevee'):
+        names = {e['n'] for e in load(k)['list'] if e['k'] in ('bag', 'key')}
+        assert 'Rare Candy' in names and 'HP Up' not in names and 'Old Amber' in names, (k, names)
+    assert entry('platinum', 'Red Shard')['en'] != entry('emerald', 'Red Shard')['en']
+
+
+def test_every_listed_item_has_text():           # machines are not in the list; every other item has both texts
+    for k in games():
+        bad = [e['n'] for e in load(k)['list'] if not (e.get('en') and e.get('vi'))]
+        assert not bad, (k, bad)
 
 
 if __name__ == '__main__':
