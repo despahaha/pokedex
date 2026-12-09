@@ -65,6 +65,6 @@ const ItemWhere = (() => {
     return card(decision, reasons);
   }
 
-  return { answer, label };
+  return { answer, label, short };
 })();
 if (typeof module === 'object' && module.exports) module.exports = ItemWhere;

@@ -93,9 +93,9 @@ body.dock .top, body.dock .bottom { display: none; }
 .searchbar:focus-within, .composer:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .mag { width: 14px; height: 14px; border: 2.5px solid var(--mute); border-radius: 50%; position: relative; flex: none; }
 .mag::after { content: ""; position: absolute; width: 7px; height: 2.5px; background: var(--mute); right: -6px; bottom: -3px; transform: rotate(45deg); border-radius: 2px; }
-#q, #shiny-q { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 17px; height: 100%; -webkit-appearance: none; appearance: none; }
-#q::-webkit-search-cancel-button, #shiny-q::-webkit-search-cancel-button { display: none; }
-#q::placeholder, #shiny-q::placeholder { color: var(--mute); }
+#q, #shiny-q, #item-q { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 17px; height: 100%; -webkit-appearance: none; appearance: none; }
+#q::-webkit-search-cancel-button, #shiny-q::-webkit-search-cancel-button, #item-q::-webkit-search-cancel-button { display: none; }
+#q::placeholder, #shiny-q::placeholder, #item-q::placeholder { color: var(--mute); }
 #q-clear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface2); font-size: 15px; flex: none; }
 .tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 18px; box-shadow: var(--card-shadow); padding: 5px; }
 .tabs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 54px; border: 0; background: none; border-radius: 14px; padding: 4px 0 3px; color: var(--mute); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
@@ -465,6 +465,38 @@ html[data-look="light"] .sheet-btn { color: var(--ink); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + var(--safe-b)); z-index: 50; display: flex; align-items: center; gap: 14px; background: var(--ink); color: var(--bg); border-radius: 999px; padding: 6px 6px 6px 18px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .toast button { background: var(--lv-bg); color: var(--lv-ink); border: 0; border-radius: 999px; font: inherit; font-weight: 800; min-height: 36px; padding: 0 14px; }
 
+/* Look up → Items */
+.look-switch { margin-bottom: 12px; }
+.look-switch .chip { flex: 1; text-align: center; }
+#look-items { display: flex; flex-direction: column; gap: 12px; }
+#look-items[hidden] { display: none; }
+#item-kinds { gap: 6px; }
+#item-list { display: flex; flex-direction: column; gap: 6px; }
+.ihead { margin: 10px 2px 2px; font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); }
+.irow { width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; background: var(--surface); border: var(--card-border); border-radius: 14px; box-shadow: var(--card-shadow); padding: 10px 14px; min-height: 52px; align-content: center; }
+.irow:active { transform: scale(.985); }
+.irow .in { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+.irow .id { color: var(--mute); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.irow.mach { grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
+.irow.mach .in { color: var(--link); }
+.irow.mach .id { color: var(--ink); font-size: 16px; font-weight: 600; }
+.irow:not(.mach)[aria-expanded="true"] .id { display: none; }
+.irow[aria-expanded="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Item card: opens under its row */
+.icard { background: var(--surface); border: var(--card-border); border-radius: 14px; box-shadow: var(--card-shadow); padding: 12px 14px 14px; margin: -2px 0 6px; scroll-margin-bottom: calc(110px + var(--safe-b)); display: flex; flex-direction: column; gap: 8px; }
+.icard .ih { margin: 6px 0 0; font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); }
+.icard .isent { margin: 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.icard .note { margin: 0; }
+.icard .imv .mv { padding: 0; border-top: 0; }
+.icard .iteam { display: flex; flex-direction: column; gap: 6px; }
+.icard .ibuddy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.icard .istab { font-size: 13px; color: var(--good); font-weight: 600; }
+.icard #item-all { align-self: flex-start; }
+.ilearn-all { display: flex; flex-wrap: wrap; gap: 6px; }
+.iwhere { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.iwhere .mute { color: var(--mute); }
+
 </style>
 <!-- the Ask tab's photo reader: its glue (assistant/ocr-glue.js) imports these two by name -->
 <script type="importmap">{"imports": {
@@ -511,9 +543,21 @@ html[data-look="light"] .sheet-btn { color: var(--ink); }
   <main id="view-dock" hidden></main>
   <main id="view-games" hidden></main>
   <main id="view-types" hidden>
-    <section class="box">
+    <div class="seg look-switch" id="look-switch" role="group">
+      <button class="chip" data-looktab="types" aria-pressed="true" data-i18n="look.types">Types</button>
+      <button class="chip" data-looktab="items" aria-pressed="false" data-i18n="look.items">Items</button>
+    </div>
+    <section class="box" id="look-types">
       <div class="picker" id="type-pick"></div>
       <div class="look-out" id="type-out"></div>
+    </section>
+    <section id="look-items" hidden>
+      <div class="searchbar">
+        <span class="mag" aria-hidden="true"></span>
+        <input id="item-q" type="search" placeholder="Search item, TM or move" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search item, TM or move" data-i18n-attr="placeholder:items.ph;aria-label:items.ph">
+      </div>
+      <div class="seg" id="item-kinds"></div>
+      <div id="item-list"></div>
     </section>
   </main>
 </div>
@@ -623,6 +667,38 @@ const I18n = (() => {
     "list.none": "No Pokémon match. Try “All {n}”, or clear the type and Uncaught filters.",
     "list.paths": "{n} paths",
     "common.none": "none",
+    "look.types": "Types",
+    "look.items": "Items",
+    "items.ph": "Search item, TM or move",
+    "items.all": "All",
+    "items.evolution": "Evolution",
+    "items.held": "Held",
+    "items.key": "Key",
+    "items.bag": "Other",
+    "items.none": "No item matches “{q}”.",
+    "items.failed": "Couldn't load items. Try again.",
+    "items.retry": "Try again",
+    "items.team": "Your team",
+    "items.stab": "same type: hits 1.5× harder",
+    "items.noTeam": "No one in your team can learn it.",
+    "items.emptyTeam": "Add Pokémon to your team (★) to see who can learn it.",
+    "items.learnAll": "All {n} that can learn it",
+    "items.where": "Where",
+    "items.more": "+{n} more",
+    "items.evolves": "Evolves",
+    "items.usedUp": "Used up when taught.",
+    "items.reusable": "Can be used again.",
+    "items.field.Cut": "Cuts down small trees in your way.",
+    "items.field.Fly": "Takes you to a town you've already visited.",
+    "items.field.Surf": "Lets you cross water.",
+    "items.field.Strength": "Pushes heavy boulders out of the way.",
+    "items.field.Flash": "Lights up dark caves.",
+    "items.field.Whirlpool": "Lets you cross whirlpools.",
+    "items.field.Waterfall": "Lets you climb up waterfalls.",
+    "items.field.Rock Smash": "Breaks cracked rocks.",
+    "items.field.Dive": "Lets you dive underwater.",
+    "items.field.Defog": "Clears away thick fog.",
+    "items.field.Rock Climb": "Lets you climb rock walls.",
     "look.pick": "Pick one or two types of a Pokémon",
     "look.x4": "Weak ×4",
     "look.x2": "Weak ×2",
@@ -857,6 +933,38 @@ const I18n = (() => {
     "list.none": "Không có Pokémon nào khớp. Thử “Tất cả {n}”, hoặc bỏ lọc hệ và Chưa bắt.",
     "list.paths": "{n} nhánh",
     "common.none": "không có",
+    "look.types": "Hệ",
+    "look.items": "Item",
+    "items.ph": "Tìm item, TM hoặc chiêu",
+    "items.all": "Tất cả",
+    "items.evolution": "Tiến hoá",
+    "items.held": "Cầm",
+    "items.key": "Quan trọng",
+    "items.bag": "Khác",
+    "items.none": "Không có item nào khớp “{q}”.",
+    "items.failed": "Không tải được item. Thử lại.",
+    "items.retry": "Thử lại",
+    "items.team": "Đội của bạn",
+    "items.stab": "cùng hệ: đánh mạnh hơn 1,5 lần",
+    "items.noTeam": "Không con nào trong đội học được.",
+    "items.emptyTeam": "Thêm Pokémon vào đội (★) để xem con nào học được.",
+    "items.learnAll": "Xem cả {n} con học được",
+    "items.where": "Lấy ở đâu",
+    "items.more": "+{n} chỗ khác",
+    "items.evolves": "Tiến hoá",
+    "items.usedUp": "Dùng một lần là hết.",
+    "items.reusable": "Dùng lại được.",
+    "items.field.Cut": "Chặt cây nhỏ chắn đường.",
+    "items.field.Fly": "Bay đến thị trấn bạn đã từng ghé.",
+    "items.field.Surf": "Giúp bạn băng qua mặt nước.",
+    "items.field.Strength": "Đẩy những tảng đá nặng ra khỏi đường.",
+    "items.field.Flash": "Soi sáng hang tối.",
+    "items.field.Whirlpool": "Giúp bạn vượt qua xoáy nước.",
+    "items.field.Waterfall": "Giúp bạn leo lên thác nước.",
+    "items.field.Rock Smash": "Đập vỡ những tảng đá nứt.",
+    "items.field.Dive": "Giúp bạn lặn xuống nước.",
+    "items.field.Defog": "Xua tan sương mù dày.",
+    "items.field.Rock Climb": "Giúp bạn leo vách đá.",
     "look.pick": "Chọn 1–2 hệ của Pokémon",
     "look.x4": "Yếu ×4",
     "look.x2": "Yếu ×2",
@@ -1047,7 +1155,7 @@ else {
 const t = I18n.t;
 
 /* Every supported game, oldest first, and (claude.ai copy only) one game's data built into the page. */
-const GAMES = [{"k":"red","n":"Red","gen":1,"genName":"Generation I","region":"Kanto","file":"red-118a58abfa.json","bg":"#d8312a","fg":"#ffffff","ol":"#5a0a06","count":151,"items":"items-red-a3e26011e5.json"},{"k":"blue","n":"Blue","gen":1,"genName":"Generation I","region":"Kanto","file":"blue-1e8a13c503.json","bg":"#2f5fc4","fg":"#ffffff","ol":"#0b1f52","count":151,"items":"items-blue-73df9b18b5.json"},{"k":"yellow","n":"Yellow","gen":1,"genName":"Generation I","region":"Kanto","file":"yellow-e817d9c119.json","bg":"#f8d030","fg":"#1d1a10","ol":"#ffffff","count":151,"items":"items-yellow-0081c2546c.json"},{"k":"gold","n":"Gold","gen":2,"genName":"Generation II","region":"Johto","file":"gold-08b5a58585.json","bg":"#c99a2e","fg":"#fff6d6","ol":"#4a3300","count":251,"items":"items-gold-49339a192f.json"},{"k":"silver","n":"Silver","gen":2,"genName":"Generation II","region":"Johto","file":"silver-ad60e75ed1.json","bg":"#c5cbd6","fg":"#1c2230","ol":"#ffffff","count":251,"items":"items-silver-4b3aed1e6b.json"},{"k":"crystal","n":"Crystal","gen":2,"genName":"Generation II","region":"Johto","file":"crystal-ca3b716951.json","bg":"#6fcbe0","fg":"#0d2a3a","ol":"#ffffff","count":251,"items":"items-crystal-8a40fd2f83.json"},{"k":"ruby","n":"Ruby","gen":3,"genName":"Generation III","region":"Hoenn","file":"ruby-1075698b2a.json","bg":"#b5122e","fg":"#ffffff","ol":"#3f0410","count":386,"items":"items-ruby-74b532429b.json"},{"k":"sapphire","n":"Sapphire","gen":3,"genName":"Generation III","region":"Hoenn","file":"sapphire-0f244db01f.json","bg":"#1f4fb3","fg":"#ffffff","ol":"#081a45","count":386,"items":"items-sapphire-9393b60e51.json"},{"k":"emerald","n":"Emerald","gen":3,"genName":"Generation III","region":"Hoenn","file":"emerald-341ea66bd7.json","bg":"#13a05a","fg":"#ffffff","ol":"#043a1e","count":386,"items":"items-emerald-7eb6882919.json"},{"k":"firered","n":"FireRed","gen":3,"genName":"Generation III","region":"Kanto","file":"firered-02c71a444e.json","bg":"#f06a1f","fg":"#fff3c4","ol":"#6e1b00","count":386,"items":"items-firered-e529a87cb8.json"},{"k":"leafgreen","n":"LeafGreen","gen":3,"genName":"Generation III","region":"Kanto","file":"leafgreen-6a86e42709.json","bg":"#5bb83a","fg":"#ffffff","ol":"#1d4a0c","count":386,"items":"items-leafgreen-c201cb87af.json"},{"k":"diamond","n":"Diamond","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"diamond-ad5885b7d9.json","bg":"#a9cdea","fg":"#10294a","ol":"#ffffff","count":493,"items":"items-diamond-61f63b22ed.json"},{"k":"pearl","n":"Pearl","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"pearl-e32cabeed8.json","bg":"#efc0d2","fg":"#4a1530","ol":"#ffffff","count":493,"items":"items-pearl-d91e48bc4a.json"},{"k":"platinum","n":"Platinum","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"platinum-7ab5d2cf98.json","bg":"#8d93a3","fg":"#ffffff","ol":"#262a35","count":493,"items":"items-platinum-173a21a889.json"},{"k":"heartgold","n":"HeartGold","gen":4,"genName":"Generation IV","region":"Johto","file":"heartgold-e6123b3e6f.json","bg":"#d7a21e","fg":"#fff6d6","ol":"#4a3300","count":493,"items":"items-heartgold-70a84fab60.json"},{"k":"soulsilver","n":"SoulSilver","gen":4,"genName":"Generation IV","region":"Johto","file":"soulsilver-3c354c1e62.json","bg":"#b9c3d0","fg":"#18202e","ol":"#ffffff","count":493,"items":"items-soulsilver-2a083e4e8c.json"},{"k":"black","n":"Black","gen":5,"genName":"Generation V","region":"Unova","file":"black-ae36abdc79.json","bg":"#16181d","fg":"#ffffff","ol":"#000000","count":649,"items":"items-black-77ccc2670a.json"},{"k":"white","n":"White","gen":5,"genName":"Generation V","region":"Unova","file":"white-bf472d65f4.json","bg":"#f4f5f7","fg":"#111318","ol":"#ffffff","count":649,"items":"items-white-79d29dff3c.json"},{"k":"black-2","n":"Black 2","gen":5,"genName":"Generation V","region":"Unova","file":"black-2-5a9809e1de.json","bg":"#1b1e26","fg":"#7fc4ff","ol":"#000000","count":649,"items":"items-black-2-54b9997b05.json"},{"k":"white-2","n":"White 2","gen":5,"genName":"Generation V","region":"Unova","file":"white-2-b82952ef21.json","bg":"#f2f2f4","fg":"#e0452b","ol":"#ffffff","count":649,"items":"items-white-2-70dbf8ed84.json"},{"k":"x","n":"X","gen":6,"genName":"Generation VI","region":"Kalos","file":"x-e212a5b8d8.json","bg":"#1867b5","fg":"#ffffff","ol":"#062446","count":721,"items":"items-x-1e7a22481c.json"},{"k":"y","n":"Y","gen":6,"genName":"Generation VI","region":"Kalos","file":"y-0350794e78.json","bg":"#c81e34","fg":"#ffffff","ol":"#470610","count":721,"items":"items-y-2936921de4.json"},{"k":"omega-ruby","n":"Omega Ruby","gen":6,"genName":"Generation VI","region":"Hoenn","file":"omega-ruby-013c3ba8ee.json","bg":"#a40f27","fg":"#ffd9a0","ol":"#3a020c","count":721,"items":"items-omega-ruby-8c10ba36b8.json"},{"k":"alpha-sapphire","n":"Alpha Sapphire","gen":6,"genName":"Generation VI","region":"Hoenn","file":"alpha-sapphire-f7fcaa500b.json","bg":"#1844a6","fg":"#bfe4ff","ol":"#061642","count":721,"items":"items-alpha-sapphire-deeb1931a5.json"},{"k":"sun","n":"Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"sun-7ce2e4e620.json","bg":"#f39a1c","fg":"#ffffff","ol":"#6b3500","count":802,"items":"items-sun-363ab055d5.json"},{"k":"moon","n":"Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"moon-1e15b4ebd5.json","bg":"#5b48b5","fg":"#ffffff","ol":"#1d1450","count":802,"items":"items-moon-502881ccb9.json"},{"k":"ultra-sun","n":"Ultra Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-sun-035b456c33.json","bg":"#f2612a","fg":"#ffffff","ol":"#5e1800","count":807,"items":"items-ultra-sun-f94921d116.json"},{"k":"ultra-moon","n":"Ultra Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-moon-ef012efc2f.json","bg":"#3346b6","fg":"#ffffff","ol":"#0c1550","count":807,"items":"items-ultra-moon-d17b418ff8.json"},{"k":"lets-go-pikachu","n":"Let’s Go, Pikachu!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-pikachu-8d3a652099.json","bg":"#f7d334","fg":"#2a1d05","ol":"#ffffff","count":153,"items":"items-lets-go-pikachu-41c731cdc6.json"},{"k":"lets-go-eevee","n":"Let’s Go, Eevee!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-eevee-8f478f0ef4.json","bg":"#b57a3e","fg":"#fff4e0","ol":"#3d2208","count":153,"items":"items-lets-go-eevee-01989f509d.json"},{"k":"sword","n":"Sword","gen":8,"genName":"Generation VIII","region":"Galar","file":"sword-c407b1140d.json","bg":"#2a79d6","fg":"#ffffff","ol":"#08254d","count":664,"items":"items-sword-9d87c3af7d.json"},{"k":"shield","n":"Shield","gen":8,"genName":"Generation VIII","region":"Galar","file":"shield-efc6230107.json","bg":"#c4174a","fg":"#ffffff","ol":"#460518","count":664,"items":"items-shield-e77871839d.json"}];
+const GAMES = [{"k":"red","n":"Red","gen":1,"genName":"Generation I","region":"Kanto","file":"red-118a58abfa.json","bg":"#d8312a","fg":"#ffffff","ol":"#5a0a06","count":151,"items":"items-red-7cc120f8ab.json"},{"k":"blue","n":"Blue","gen":1,"genName":"Generation I","region":"Kanto","file":"blue-1e8a13c503.json","bg":"#2f5fc4","fg":"#ffffff","ol":"#0b1f52","count":151,"items":"items-blue-c08c4e30c2.json"},{"k":"yellow","n":"Yellow","gen":1,"genName":"Generation I","region":"Kanto","file":"yellow-e817d9c119.json","bg":"#f8d030","fg":"#1d1a10","ol":"#ffffff","count":151,"items":"items-yellow-c70b64edeb.json"},{"k":"gold","n":"Gold","gen":2,"genName":"Generation II","region":"Johto","file":"gold-08b5a58585.json","bg":"#c99a2e","fg":"#fff6d6","ol":"#4a3300","count":251,"items":"items-gold-5853dd9a0d.json"},{"k":"silver","n":"Silver","gen":2,"genName":"Generation II","region":"Johto","file":"silver-ad60e75ed1.json","bg":"#c5cbd6","fg":"#1c2230","ol":"#ffffff","count":251,"items":"items-silver-56b054f02f.json"},{"k":"crystal","n":"Crystal","gen":2,"genName":"Generation II","region":"Johto","file":"crystal-ca3b716951.json","bg":"#6fcbe0","fg":"#0d2a3a","ol":"#ffffff","count":251,"items":"items-crystal-2f7b2f4781.json"},{"k":"ruby","n":"Ruby","gen":3,"genName":"Generation III","region":"Hoenn","file":"ruby-1075698b2a.json","bg":"#b5122e","fg":"#ffffff","ol":"#3f0410","count":386,"items":"items-ruby-87f4c6bd5e.json"},{"k":"sapphire","n":"Sapphire","gen":3,"genName":"Generation III","region":"Hoenn","file":"sapphire-0f244db01f.json","bg":"#1f4fb3","fg":"#ffffff","ol":"#081a45","count":386,"items":"items-sapphire-60bf2a8415.json"},{"k":"emerald","n":"Emerald","gen":3,"genName":"Generation III","region":"Hoenn","file":"emerald-341ea66bd7.json","bg":"#13a05a","fg":"#ffffff","ol":"#043a1e","count":386,"items":"items-emerald-2074896c5c.json"},{"k":"firered","n":"FireRed","gen":3,"genName":"Generation III","region":"Kanto","file":"firered-02c71a444e.json","bg":"#f06a1f","fg":"#fff3c4","ol":"#6e1b00","count":386,"items":"items-firered-4140ac87e8.json"},{"k":"leafgreen","n":"LeafGreen","gen":3,"genName":"Generation III","region":"Kanto","file":"leafgreen-6a86e42709.json","bg":"#5bb83a","fg":"#ffffff","ol":"#1d4a0c","count":386,"items":"items-leafgreen-d1141e5665.json"},{"k":"diamond","n":"Diamond","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"diamond-ad5885b7d9.json","bg":"#a9cdea","fg":"#10294a","ol":"#ffffff","count":493,"items":"items-diamond-68b9f4289e.json"},{"k":"pearl","n":"Pearl","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"pearl-e32cabeed8.json","bg":"#efc0d2","fg":"#4a1530","ol":"#ffffff","count":493,"items":"items-pearl-7ac99fbbf4.json"},{"k":"platinum","n":"Platinum","gen":4,"genName":"Generation IV","region":"Sinnoh","file":"platinum-7ab5d2cf98.json","bg":"#8d93a3","fg":"#ffffff","ol":"#262a35","count":493,"items":"items-platinum-f74aeac80c.json"},{"k":"heartgold","n":"HeartGold","gen":4,"genName":"Generation IV","region":"Johto","file":"heartgold-e6123b3e6f.json","bg":"#d7a21e","fg":"#fff6d6","ol":"#4a3300","count":493,"items":"items-heartgold-b67aa9481d.json"},{"k":"soulsilver","n":"SoulSilver","gen":4,"genName":"Generation IV","region":"Johto","file":"soulsilver-3c354c1e62.json","bg":"#b9c3d0","fg":"#18202e","ol":"#ffffff","count":493,"items":"items-soulsilver-843ae73971.json"},{"k":"black","n":"Black","gen":5,"genName":"Generation V","region":"Unova","file":"black-ae36abdc79.json","bg":"#16181d","fg":"#ffffff","ol":"#000000","count":649,"items":"items-black-6302d7be96.json"},{"k":"white","n":"White","gen":5,"genName":"Generation V","region":"Unova","file":"white-bf472d65f4.json","bg":"#f4f5f7","fg":"#111318","ol":"#ffffff","count":649,"items":"items-white-05b379aa00.json"},{"k":"black-2","n":"Black 2","gen":5,"genName":"Generation V","region":"Unova","file":"black-2-5a9809e1de.json","bg":"#1b1e26","fg":"#7fc4ff","ol":"#000000","count":649,"items":"items-black-2-10704c79e0.json"},{"k":"white-2","n":"White 2","gen":5,"genName":"Generation V","region":"Unova","file":"white-2-b82952ef21.json","bg":"#f2f2f4","fg":"#e0452b","ol":"#ffffff","count":649,"items":"items-white-2-d3eeec920d.json"},{"k":"x","n":"X","gen":6,"genName":"Generation VI","region":"Kalos","file":"x-e212a5b8d8.json","bg":"#1867b5","fg":"#ffffff","ol":"#062446","count":721,"items":"items-x-c5c8054ce1.json"},{"k":"y","n":"Y","gen":6,"genName":"Generation VI","region":"Kalos","file":"y-0350794e78.json","bg":"#c81e34","fg":"#ffffff","ol":"#470610","count":721,"items":"items-y-da87db9630.json"},{"k":"omega-ruby","n":"Omega Ruby","gen":6,"genName":"Generation VI","region":"Hoenn","file":"omega-ruby-013c3ba8ee.json","bg":"#a40f27","fg":"#ffd9a0","ol":"#3a020c","count":721,"items":"items-omega-ruby-6b6be25d4e.json"},{"k":"alpha-sapphire","n":"Alpha Sapphire","gen":6,"genName":"Generation VI","region":"Hoenn","file":"alpha-sapphire-f7fcaa500b.json","bg":"#1844a6","fg":"#bfe4ff","ol":"#061642","count":721,"items":"items-alpha-sapphire-d7e26b5eb9.json"},{"k":"sun","n":"Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"sun-7ce2e4e620.json","bg":"#f39a1c","fg":"#ffffff","ol":"#6b3500","count":802,"items":"items-sun-46ad83dea9.json"},{"k":"moon","n":"Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"moon-1e15b4ebd5.json","bg":"#5b48b5","fg":"#ffffff","ol":"#1d1450","count":802,"items":"items-moon-920c48e369.json"},{"k":"ultra-sun","n":"Ultra Sun","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-sun-035b456c33.json","bg":"#f2612a","fg":"#ffffff","ol":"#5e1800","count":807,"items":"items-ultra-sun-4824a2d7c6.json"},{"k":"ultra-moon","n":"Ultra Moon","gen":7,"genName":"Generation VII","region":"Alola","file":"ultra-moon-ef012efc2f.json","bg":"#3346b6","fg":"#ffffff","ol":"#0c1550","count":807,"items":"items-ultra-moon-204944f059.json"},{"k":"lets-go-pikachu","n":"Let’s Go, Pikachu!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-pikachu-8d3a652099.json","bg":"#f7d334","fg":"#2a1d05","ol":"#ffffff","count":153,"items":"items-lets-go-pikachu-d85b837781.json"},{"k":"lets-go-eevee","n":"Let’s Go, Eevee!","gen":7,"genName":"Generation VII","region":"Kanto","file":"lets-go-eevee-8f478f0ef4.json","bg":"#b57a3e","fg":"#fff4e0","ol":"#3d2208","count":153,"items":"items-lets-go-eevee-fb8e40a2a4.json"},{"k":"sword","n":"Sword","gen":8,"genName":"Generation VIII","region":"Galar","file":"sword-c407b1140d.json","bg":"#2a79d6","fg":"#ffffff","ol":"#08254d","count":664,"items":"items-sword-e4e7ba06b8.json"},{"k":"shield","n":"Shield","gen":8,"genName":"Generation VIII","region":"Galar","file":"shield-efc6230107.json","bg":"#c4174a","fg":"#ffffff","ol":"#460518","count":664,"items":"items-shield-86b71a3db9.json"}];
 /* the cross-game table ("bring it from another game"): its file, or the table itself in the claude.ai copy */
 const WHERE_FILE = "data/where-a044a9958a.json", WHERE_INLINE = null;
 /* where to get the important items: the claude.ai copy has its one game's places here; the web app loads data/items-*.json */
@@ -1093,7 +1201,7 @@ const saveParty = () => { store('party:' + DATA.key, party); $('team-n').textCon
 const saveCaught = () => store('caught:' + DATA.key, caught);
 
 const qEl = $('q'), bottomEl = $('bottom');
-const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false };
+const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false, lookTab: 'types', itemQ: '', itemKind: 'all', itemOpen: null, itemAll: false };
 
 /* Pixel icons of our own (16x16, one letter per pixel, '.' is empty). icon(name) draws one as inline SVG rectangles. */
 const ICON_PAL = { k:'#16161d', w:'#ffffff', g:'#c3c3cc', G:'#7c7c8a', r:'#e8402a', R:'#a5241a', y:'#ffd23f', Y:'#d39a12', b:'#46a3ff', B:'#1f63c2', c:'#8fe3ff', n:'#5cbf4a', m:'#efe0b0', M:'#c7ad6e', o:'#ef8a3c', O:'#b05a1c' };
@@ -1723,8 +1831,117 @@ function typeRows(ts) {
     `<div class="trow" data-k="${k}"><em>${t('look.' + k)}</em><span class="tys">${l.map(x => badge(x)).join('')}</span></div>`).join('');
 }
 function renderTypes() {
+  const items = state.lookTab === 'items';
+  document.querySelectorAll('[data-looktab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.looktab === state.lookTab));
+  $('look-types').hidden = items; $('look-items').hidden = !items;
+  if (items) return renderItems();
   $('type-pick').innerHTML = T.map((_, i) => badge(i, 'button', ` data-t="${i}" aria-pressed="${state.pickTypes.includes(i)}"`)).join('');
   $('type-out').innerHTML = state.pickTypes.length ? typeRows(state.pickTypes) : `<p class="note">${t('look.pick')}</p>`;
+}
+/* ---- Look up → Items ---- */
+const ITEM_KINDS = ['machine', 'evolution', 'held', 'key', 'bag'];
+const itemFold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.'’\-]/g, '').replace(/\s+/g, ' ').trim();
+let itemsLoad = { key: null, st: 'loading', file: null };
+function fetchItems() {
+  const key = DATA.key;
+  itemsLoad = { key, st: 'loading', file: null };
+  const done = f => {
+    if (!DATA || DATA.key !== key || itemsLoad.key !== key) return;
+    itemsLoad = { key, st: f && Array.isArray(f.list) ? 'ok' : 'fail', file: f };
+    if (currentView === 'types' && state.lookTab === 'items') renderItems();
+  };
+  Promise.race([loadItems(), new Promise(r => setTimeout(() => r(null), 3000))]).then(done);
+  // a slow file that arrives after the 3 s give-up still fills the list (only for this game, only if we showed "failed")
+  loadItems().then(f => { if (f && Array.isArray(f.list) && itemsLoad.key === key && itemsLoad.st === 'fail') done(f); });
+}
+/* machines from the game's own list, then the file's items */
+function itemRows() {
+  const rows = TMS.map(([label, move]) => ({ n: label, k: label.slice(0, 2).toLowerCase(), label, move }));
+  return itemsLoad.file && itemsLoad.key === DATA.key ? rows.concat(itemsLoad.file.list) : rows;
+}
+const itemKindOf = r => r.move !== undefined ? 'machine' : r.k;
+const itemSentence = r => (inVi() ? r.vi : r.en) || '';
+function itemMatch(r, q) {
+  const label = r.label ? r.label.toLowerCase() : '';
+  const digits = label.replace(/^\D+/, ''), num = digits ? +digits : NaN;   // compared as numbers, so TM00 and "tm 026" work
+  const name = itemFold(r.n), mv = r.move !== undefined ? itemFold(MOVES[r.move][0]) : '';
+  return q.replace(/\b(tm|hm|tr)\s*(\d+)\b/g, '$1$2').split(' ').every(w => {
+    if (/^\d+$/.test(w)) return !!label && num === +w;
+    const tn = /^(tm|hm|tr)(\d+)$/.exec(w);
+    if (tn) return !!label && label.slice(0, 2) === tn[1] && num === +tn[2];
+    return name.includes(w) || mv.includes(w);
+  });
+}
+function itemRowHTML(r) {
+  const open = state.itemOpen === r.n, k = itemKindOf(r);
+  const body = r.move !== undefined
+    ? `<span class="in">${esc(r.label)}</span><span class="id">${esc(MOVES[r.move][0])}</span>${badge(MOVES[r.move][1])}`
+    : `<span class="in">${esc(r.n)}</span><span class="id">${esc(itemSentence(r))}</span>`;
+  return `<button class="irow${r.move !== undefined ? ' mach' : ''}" data-item="${esc(r.n)}" data-kind="${k}" aria-expanded="${open}">${body}</button>`;
+}
+/* the card under an open row: machines show their move and who can learn it; the rest their sentence, evolutions and places */
+const ITEM_FIELD = ['Cut', 'Fly', 'Surf', 'Strength', 'Flash', 'Whirlpool', 'Waterfall', 'Rock Smash', 'Dive', 'Defog', 'Rock Climb'];
+const itemHead = k => `<h4 class="ih">${t(k)}</h4>`;
+function itemCard(r) {
+  const mach = r.move !== undefined, file = itemsLoad.file && itemsLoad.key === DATA.key ? itemsLoad.file : null;
+  let h = '';
+  if (mach) {
+    const [mvName, ty, cls] = MOVES[r.move], kind = r.label.slice(0, 2);
+    h += `<div class="imv">${moveLine(esc(r.label), r.move, { t: [] })}</div>`;
+    if (kind === 'HM' && ITEM_FIELD.includes(mvName)) h += `<p class="isent">${t('items.field.' + mvName)}</p>`;
+    else if (kind === 'TR' || (kind === 'TM' && DATA.gen <= 4)) h += `<p class="isent">${t('items.usedUp')}</p>`;
+    else if (kind === 'TM') h += `<p class="isent">${t('items.reusable')}</p>`;
+    const learns = m => tmList(m).some(x => x[0] === r.label);
+    const team = [...party].map(i => byId.get(i)).filter(Boolean);
+    h += itemHead('items.team');
+    if (!team.length) h += `<p class="note">${t('items.emptyTeam')}</p>`;
+    else {
+      const can = team.filter(learns);
+      h += can.length ? `<div class="iteam">${can.map(m => `<div class="ibuddy">${monBtn(m)}${cls > 1 && m.t.includes(ty) ? `<span class="istab">${t('items.stab')}</span>` : ''}</div>`).join('')}</div>`
+        : `<p class="note">${t('items.noTeam')}</p>`;
+    }
+    const all = M.filter(learns);
+    if (all.length) h += `<button class="btn flat" id="item-all" aria-expanded="${state.itemAll}">${t('items.learnAll', { n: all.length })}</button>`
+      + (state.itemAll ? `<div class="ilearn-all">${all.map(m => monBtn(m)).join('')}</div>` : '');
+  } else {
+    const sent = itemSentence(r);
+    if (sent) h += `<p class="isent">${esc(sent)}</p>`;
+    if (r.evo && r.evo.length) {
+      const lines = r.evo.map(([f, to]) => {
+        const a = byId.get(f), b = byId.get(to); if (!a || !b) return '';
+        const more = (b.m || []).map(c => c[1]).filter(c => itemFold(c).includes(itemFold(r.n)) && c !== 'Use ' + r.n);
+        return `<li><b>${esc(a.n)} → ${esc(b.n)}</b>${more.length ? ': ' + more.map(c => esc(evoLong(c))).join(t('evo.or')) : ''}</li>`;
+      }).filter(Boolean);
+      if (lines.length) h += itemHead('items.evolves') + `<ul class="evolist">${lines.join('')}</ul>`;
+    }
+    const held = r.held && (inVi() ? r.held.vi : r.held.en);
+    if (held) h += `<p class="isent">${esc(held)}</p>`;
+  }
+  const at = file && file.items && file.items[r.n] || [];
+  if (at.length) h += itemHead('items.where') + `<ul class="iwhere">${at.slice(0, 3).map(p => `<li>${esc(ItemWhere.short(DATA, p))}</li>`).join('')}${at.length > 3 ? `<li class="mute">${t('items.more', { n: at.length - 3 })}</li>` : ''}</ul>`;
+  return `<div class="icard">${h}</div>`;
+}
+function renderItems() {
+  if (itemsLoad.key !== DATA.key) fetchItems();
+  const q = itemFold(state.itemQ), all = itemRows();
+  const have = k => all.some(r => itemKindOf(r) === k);
+  if (state.itemKind !== 'all' && !have(state.itemKind)) state.itemKind = 'all';
+  const kinds = ['all', ...ITEM_KINDS.filter(have)];
+  $('item-kinds').innerHTML = kinds.map(k => `<button class="chip" data-kind="${k}" aria-pressed="${state.itemKind === k}">${k === 'all' ? t('items.all') : k === 'machine' ? machineWord() : t('items.' + k)}</button>`).join('');
+  if (document.activeElement !== $('item-q')) $('item-q').value = state.itemQ;
+  const rows = all.filter(r => (state.itemKind === 'all' || itemKindOf(r) === state.itemKind) && (!q || itemMatch(r, q)));
+  let html = '';
+  ITEM_KINDS.forEach(k => {
+    let g = rows.filter(r => itemKindOf(r) === k);
+    if (!g.length) return;
+    if (k === 'machine') g = g.slice().sort((a, b) => (a.label.slice(0, 2) === b.label.slice(0, 2) ? 0 : a.label < b.label ? -1 : 1) || parseInt(a.label.slice(2)) - parseInt(b.label.slice(2)));
+    else g = g.slice().sort((a, b) => a.n.localeCompare(b.n));
+    html += `<h3 class="ihead" data-kind="${k}">${k === 'machine' ? machineWord() : t('items.' + k)}</h3>${g.map(r => itemRowHTML(r) + (state.itemOpen === r.n ? itemCard(r) : '')).join('')}`;
+  });
+  if (itemsLoad.st === 'loading' && state.itemKind !== 'machine') html += `<p class="note" id="item-loading">…</p>`;
+  if (itemsLoad.st === 'fail') html += `<p class="note">${t('items.failed')} <button class="btn flat" id="item-retry">${t('items.retry')}</button></p>`;
+  if (!rows.length && itemsLoad.st !== 'loading' && itemsLoad.st !== 'fail') html = `<p class="note">${esc(t('items.none', { q: state.itemQ.trim() }))}</p>`;
+  $('item-list').innerHTML = html;
 }
 /* ---- routing: '', pN, types, places, lN, bosses, team, more ---- */
 /* ---- dock ---- */
@@ -1791,6 +2008,7 @@ function setGame(data) {
   M.forEach(m => (m.e || []).forEach(e => { if (!atPlace.has(e[0])) atPlace.set(e[0], []); atPlace.get(e[0]).push([m, e]); }));
   party = load('party:' + data.key); caught = load('caught:' + data.key);
   state.q = ''; qEl.value = ''; state.type = -1; state.pickTypes = [];
+  state.itemQ = ''; state.itemKind = 'all'; state.itemOpen = null; state.itemAll = false; $('item-q').value = '';
   store('game', data.key);
   const g = gameOf(data.key);
   $('game-label').innerHTML = label(g, 'small');
@@ -3116,7 +3334,7 @@ const ItemWhere = (() => {
     return card(decision, reasons);
   }
 
-  return { answer, label };
+  return { answer, label, short };
 })();
 if (typeof module === 'object' && module.exports) module.exports = ItemWhere;
 
@@ -4212,8 +4430,9 @@ let currentHash = '', currentView = 'list', routed = false, shinyFrom = null, pi
 function route() {
   const h = location.hash.replace('#', '');
   const pm = /^p(\d+)$/.exec(h), lm = /^l(\d+)$/.exec(h);
-  const view = !DATA ? 'games' : h === 'shiny-pick' ? 'shiny' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
+  const view = !DATA ? 'games' : h === 'shiny-pick' ? 'shiny' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : h === 'items' ? 'types' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
   scrolls[currentHash] = window.scrollY;
+  if (h === 'items' || h === 'types') state.lookTab = h;
   closeSheet();
   if (view === 'shiny' && currentView !== 'shiny') shinyFrom = routed ? currentHash : null;
   if (view !== 'shiny') clearUndo();
@@ -4223,7 +4442,7 @@ function route() {
   const left = view === 'detail' ? leftOf(lastList) : view;
   VIEWS.forEach(v => { $('view-' + v).hidden = v !== view && !(two && (v === left || v === 'detail')); });
   document.body.classList.toggle('two', two);
-  const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : lastList || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
+  const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : (lastList === 'items' ? 'types' : lastList) || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
   ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   document.body.classList.toggle('asking', view === 'ask');
   if (typeof ride === 'function') ride();
@@ -4305,7 +4524,7 @@ $('type-toggle').onclick = () => {
 };
 $('typebar').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.type = +b.dataset.t; showTypes(false); syncFilters(); window.scrollTo(0, 0); };
 $('tab-dex').onclick = () => go('');
-['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
+['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t === 'types' ? state.lookTab : t); });   // Look up reopens on the sub-tab last chosen
 /* drawn at once, so the screen is there as soon as the tap returns; the hashchange that follows draws it once more */
 $('open-shiny').onclick = () => { location.hash = 'shiny'; route(); };
 $('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
@@ -4532,6 +4751,25 @@ $('type-pick').onclick = e => {
   const x = +b.dataset.t, i = state.pickTypes.indexOf(x);
   if (i >= 0) state.pickTypes.splice(i, 1); else { state.pickTypes.push(x); if (state.pickTypes.length > 2) state.pickTypes.shift(); }
   renderTypes();
+};
+$('look-switch').onclick = e => {
+  const b = e.target.closest('[data-looktab]'); if (!b) return;
+  if (location.hash === '#' + b.dataset.looktab) return;
+  location.hash = b.dataset.looktab;
+};
+$('item-q').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); });
+$('item-q').addEventListener('input', e => { state.itemQ = e.target.value; state.itemOpen = null; renderItems(); });
+$('item-kinds').onclick = e => {
+  const b = e.target.closest('[data-kind]'); if (!b) return;
+  state.itemKind = b.dataset.kind; renderItems();
+};
+$('item-list').onclick = e => {
+  if (e.target.closest('#item-retry')) { itemsLoad = { key: null, st: 'loading', file: null }; return renderItems(); }
+  if (e.target.closest('#item-all')) { state.itemAll = !state.itemAll; return renderItems(); }
+  const r = e.target.closest('.irow'); if (!r) return;
+  state.itemOpen = state.itemOpen === r.dataset.item ? null : r.dataset.item; state.itemAll = false;
+  renderItems();
+  const c = $('item-list').querySelector('.icard'); if (c) c.scrollIntoView({ block: 'nearest' });
 };
 window.addEventListener('hashchange', route);
 wideMq.addEventListener('change', () => { if (DATA) route(); });

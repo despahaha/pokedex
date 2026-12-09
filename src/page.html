@@ -51,9 +51,21 @@ try { var l = localStorage.getItem('look'); document.documentElement.dataset.loo
   <main id="view-dock" hidden></main>
   <main id="view-games" hidden></main>
   <main id="view-types" hidden>
-    <section class="box">
+    <div class="seg look-switch" id="look-switch" role="group">
+      <button class="chip" data-looktab="types" aria-pressed="true" data-i18n="look.types">Types</button>
+      <button class="chip" data-looktab="items" aria-pressed="false" data-i18n="look.items">Items</button>
+    </div>
+    <section class="box" id="look-types">
       <div class="picker" id="type-pick"></div>
       <div class="look-out" id="type-out"></div>
+    </section>
+    <section id="look-items" hidden>
+      <div class="searchbar">
+        <span class="mag" aria-hidden="true"></span>
+        <input id="item-q" type="search" placeholder="Search item, TM or move" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search item, TM or move" data-i18n-attr="placeholder:items.ph;aria-label:items.ph">
+      </div>
+      <div class="seg" id="item-kinds"></div>
+      <div id="item-list"></div>
     </section>
   </main>
 </div>
@@ -125,7 +137,7 @@ const saveParty = () => { store('party:' + DATA.key, party); $('team-n').textCon
 const saveCaught = () => store('caught:' + DATA.key, caught);
 
 const qEl = $('q'), bottomEl = $('bottom');
-const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false };
+const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false, lookTab: 'types', itemQ: '', itemKind: 'all', itemOpen: null, itemAll: false };
 
 /*ICONS*/
 document.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = icon(el.dataset.icon); });
@@ -502,8 +514,117 @@ function typeRows(ts) {
     `<div class="trow" data-k="${k}"><em>${t('look.' + k)}</em><span class="tys">${l.map(x => badge(x)).join('')}</span></div>`).join('');
 }
 function renderTypes() {
+  const items = state.lookTab === 'items';
+  document.querySelectorAll('[data-looktab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.looktab === state.lookTab));
+  $('look-types').hidden = items; $('look-items').hidden = !items;
+  if (items) return renderItems();
   $('type-pick').innerHTML = T.map((_, i) => badge(i, 'button', ` data-t="${i}" aria-pressed="${state.pickTypes.includes(i)}"`)).join('');
   $('type-out').innerHTML = state.pickTypes.length ? typeRows(state.pickTypes) : `<p class="note">${t('look.pick')}</p>`;
+}
+/* ---- Look up → Items ---- */
+const ITEM_KINDS = ['machine', 'evolution', 'held', 'key', 'bag'];
+const itemFold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.'’\-]/g, '').replace(/\s+/g, ' ').trim();
+let itemsLoad = { key: null, st: 'loading', file: null };
+function fetchItems() {
+  const key = DATA.key;
+  itemsLoad = { key, st: 'loading', file: null };
+  const done = f => {
+    if (!DATA || DATA.key !== key || itemsLoad.key !== key) return;
+    itemsLoad = { key, st: f && Array.isArray(f.list) ? 'ok' : 'fail', file: f };
+    if (currentView === 'types' && state.lookTab === 'items') renderItems();
+  };
+  Promise.race([loadItems(), new Promise(r => setTimeout(() => r(null), 3000))]).then(done);
+  // a slow file that arrives after the 3 s give-up still fills the list (only for this game, only if we showed "failed")
+  loadItems().then(f => { if (f && Array.isArray(f.list) && itemsLoad.key === key && itemsLoad.st === 'fail') done(f); });
+}
+/* machines from the game's own list, then the file's items */
+function itemRows() {
+  const rows = TMS.map(([label, move]) => ({ n: label, k: label.slice(0, 2).toLowerCase(), label, move }));
+  return itemsLoad.file && itemsLoad.key === DATA.key ? rows.concat(itemsLoad.file.list) : rows;
+}
+const itemKindOf = r => r.move !== undefined ? 'machine' : r.k;
+const itemSentence = r => (inVi() ? r.vi : r.en) || '';
+function itemMatch(r, q) {
+  const label = r.label ? r.label.toLowerCase() : '';
+  const digits = label.replace(/^\D+/, ''), num = digits ? +digits : NaN;   // compared as numbers, so TM00 and "tm 026" work
+  const name = itemFold(r.n), mv = r.move !== undefined ? itemFold(MOVES[r.move][0]) : '';
+  return q.replace(/\b(tm|hm|tr)\s*(\d+)\b/g, '$1$2').split(' ').every(w => {
+    if (/^\d+$/.test(w)) return !!label && num === +w;
+    const tn = /^(tm|hm|tr)(\d+)$/.exec(w);
+    if (tn) return !!label && label.slice(0, 2) === tn[1] && num === +tn[2];
+    return name.includes(w) || mv.includes(w);
+  });
+}
+function itemRowHTML(r) {
+  const open = state.itemOpen === r.n, k = itemKindOf(r);
+  const body = r.move !== undefined
+    ? `<span class="in">${esc(r.label)}</span><span class="id">${esc(MOVES[r.move][0])}</span>${badge(MOVES[r.move][1])}`
+    : `<span class="in">${esc(r.n)}</span><span class="id">${esc(itemSentence(r))}</span>`;
+  return `<button class="irow${r.move !== undefined ? ' mach' : ''}" data-item="${esc(r.n)}" data-kind="${k}" aria-expanded="${open}">${body}</button>`;
+}
+/* the card under an open row: machines show their move and who can learn it; the rest their sentence, evolutions and places */
+const ITEM_FIELD = ['Cut', 'Fly', 'Surf', 'Strength', 'Flash', 'Whirlpool', 'Waterfall', 'Rock Smash', 'Dive', 'Defog', 'Rock Climb'];
+const itemHead = k => `<h4 class="ih">${t(k)}</h4>`;
+function itemCard(r) {
+  const mach = r.move !== undefined, file = itemsLoad.file && itemsLoad.key === DATA.key ? itemsLoad.file : null;
+  let h = '';
+  if (mach) {
+    const [mvName, ty, cls] = MOVES[r.move], kind = r.label.slice(0, 2);
+    h += `<div class="imv">${moveLine(esc(r.label), r.move, { t: [] })}</div>`;
+    if (kind === 'HM' && ITEM_FIELD.includes(mvName)) h += `<p class="isent">${t('items.field.' + mvName)}</p>`;
+    else if (kind === 'TR' || (kind === 'TM' && DATA.gen <= 4)) h += `<p class="isent">${t('items.usedUp')}</p>`;
+    else if (kind === 'TM') h += `<p class="isent">${t('items.reusable')}</p>`;
+    const learns = m => tmList(m).some(x => x[0] === r.label);
+    const team = [...party].map(i => byId.get(i)).filter(Boolean);
+    h += itemHead('items.team');
+    if (!team.length) h += `<p class="note">${t('items.emptyTeam')}</p>`;
+    else {
+      const can = team.filter(learns);
+      h += can.length ? `<div class="iteam">${can.map(m => `<div class="ibuddy">${monBtn(m)}${cls > 1 && m.t.includes(ty) ? `<span class="istab">${t('items.stab')}</span>` : ''}</div>`).join('')}</div>`
+        : `<p class="note">${t('items.noTeam')}</p>`;
+    }
+    const all = M.filter(learns);
+    if (all.length) h += `<button class="btn flat" id="item-all" aria-expanded="${state.itemAll}">${t('items.learnAll', { n: all.length })}</button>`
+      + (state.itemAll ? `<div class="ilearn-all">${all.map(m => monBtn(m)).join('')}</div>` : '');
+  } else {
+    const sent = itemSentence(r);
+    if (sent) h += `<p class="isent">${esc(sent)}</p>`;
+    if (r.evo && r.evo.length) {
+      const lines = r.evo.map(([f, to]) => {
+        const a = byId.get(f), b = byId.get(to); if (!a || !b) return '';
+        const more = (b.m || []).map(c => c[1]).filter(c => itemFold(c).includes(itemFold(r.n)) && c !== 'Use ' + r.n);
+        return `<li><b>${esc(a.n)} → ${esc(b.n)}</b>${more.length ? ': ' + more.map(c => esc(evoLong(c))).join(t('evo.or')) : ''}</li>`;
+      }).filter(Boolean);
+      if (lines.length) h += itemHead('items.evolves') + `<ul class="evolist">${lines.join('')}</ul>`;
+    }
+    const held = r.held && (inVi() ? r.held.vi : r.held.en);
+    if (held) h += `<p class="isent">${esc(held)}</p>`;
+  }
+  const at = file && file.items && file.items[r.n] || [];
+  if (at.length) h += itemHead('items.where') + `<ul class="iwhere">${at.slice(0, 3).map(p => `<li>${esc(ItemWhere.short(DATA, p))}</li>`).join('')}${at.length > 3 ? `<li class="mute">${t('items.more', { n: at.length - 3 })}</li>` : ''}</ul>`;
+  return `<div class="icard">${h}</div>`;
+}
+function renderItems() {
+  if (itemsLoad.key !== DATA.key) fetchItems();
+  const q = itemFold(state.itemQ), all = itemRows();
+  const have = k => all.some(r => itemKindOf(r) === k);
+  if (state.itemKind !== 'all' && !have(state.itemKind)) state.itemKind = 'all';
+  const kinds = ['all', ...ITEM_KINDS.filter(have)];
+  $('item-kinds').innerHTML = kinds.map(k => `<button class="chip" data-kind="${k}" aria-pressed="${state.itemKind === k}">${k === 'all' ? t('items.all') : k === 'machine' ? machineWord() : t('items.' + k)}</button>`).join('');
+  if (document.activeElement !== $('item-q')) $('item-q').value = state.itemQ;
+  const rows = all.filter(r => (state.itemKind === 'all' || itemKindOf(r) === state.itemKind) && (!q || itemMatch(r, q)));
+  let html = '';
+  ITEM_KINDS.forEach(k => {
+    let g = rows.filter(r => itemKindOf(r) === k);
+    if (!g.length) return;
+    if (k === 'machine') g = g.slice().sort((a, b) => (a.label.slice(0, 2) === b.label.slice(0, 2) ? 0 : a.label < b.label ? -1 : 1) || parseInt(a.label.slice(2)) - parseInt(b.label.slice(2)));
+    else g = g.slice().sort((a, b) => a.n.localeCompare(b.n));
+    html += `<h3 class="ihead" data-kind="${k}">${k === 'machine' ? machineWord() : t('items.' + k)}</h3>${g.map(r => itemRowHTML(r) + (state.itemOpen === r.n ? itemCard(r) : '')).join('')}`;
+  });
+  if (itemsLoad.st === 'loading' && state.itemKind !== 'machine') html += `<p class="note" id="item-loading">…</p>`;
+  if (itemsLoad.st === 'fail') html += `<p class="note">${t('items.failed')} <button class="btn flat" id="item-retry">${t('items.retry')}</button></p>`;
+  if (!rows.length && itemsLoad.st !== 'loading' && itemsLoad.st !== 'fail') html = `<p class="note">${esc(t('items.none', { q: state.itemQ.trim() }))}</p>`;
+  $('item-list').innerHTML = html;
 }
 /* ---- routing: '', pN, types, places, lN, bosses, team, more ---- */
 /* ---- dock ---- */
@@ -570,6 +691,7 @@ function setGame(data) {
   M.forEach(m => (m.e || []).forEach(e => { if (!atPlace.has(e[0])) atPlace.set(e[0], []); atPlace.get(e[0]).push([m, e]); }));
   party = load('party:' + data.key); caught = load('caught:' + data.key);
   state.q = ''; qEl.value = ''; state.type = -1; state.pickTypes = [];
+  state.itemQ = ''; state.itemKind = 'all'; state.itemOpen = null; state.itemAll = false; $('item-q').value = '';
   store('game', data.key);
   const g = gameOf(data.key);
   $('game-label').innerHTML = label(g, 'small');
@@ -622,8 +744,9 @@ let currentHash = '', currentView = 'list', routed = false, shinyFrom = null, pi
 function route() {
   const h = location.hash.replace('#', '');
   const pm = /^p(\d+)$/.exec(h), lm = /^l(\d+)$/.exec(h);
-  const view = !DATA ? 'games' : h === 'shiny-pick' ? 'shiny' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
+  const view = !DATA ? 'games' : h === 'shiny-pick' ? 'shiny' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : h === 'items' ? 'types' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
   scrolls[currentHash] = window.scrollY;
+  if (h === 'items' || h === 'types') state.lookTab = h;
   closeSheet();
   if (view === 'shiny' && currentView !== 'shiny') shinyFrom = routed ? currentHash : null;
   if (view !== 'shiny') clearUndo();
@@ -633,7 +756,7 @@ function route() {
   const left = view === 'detail' ? leftOf(lastList) : view;
   VIEWS.forEach(v => { $('view-' + v).hidden = v !== view && !(two && (v === left || v === 'detail')); });
   document.body.classList.toggle('two', two);
-  const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : lastList || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
+  const root = view === 'detail' ? (/^l\d+$/.test(lastList) ? 'places' : (lastList === 'items' ? 'types' : lastList) || 'dex') : view === 'place' ? 'places' : view === 'list' ? 'dex' : view;
   ['dex', 'types', 'places', 'bosses', 'team', 'ask'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === root));
   document.body.classList.toggle('asking', view === 'ask');
   if (typeof ride === 'function') ride();
@@ -715,7 +838,7 @@ $('type-toggle').onclick = () => {
 };
 $('typebar').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.type = +b.dataset.t; showTypes(false); syncFilters(); window.scrollTo(0, 0); };
 $('tab-dex').onclick = () => go('');
-['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
+['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t === 'types' ? state.lookTab : t); });   // Look up reopens on the sub-tab last chosen
 /* drawn at once, so the screen is there as soon as the tap returns; the hashchange that follows draws it once more */
 $('open-shiny').onclick = () => { location.hash = 'shiny'; route(); };
 $('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
@@ -942,6 +1065,25 @@ $('type-pick').onclick = e => {
   const x = +b.dataset.t, i = state.pickTypes.indexOf(x);
   if (i >= 0) state.pickTypes.splice(i, 1); else { state.pickTypes.push(x); if (state.pickTypes.length > 2) state.pickTypes.shift(); }
   renderTypes();
+};
+$('look-switch').onclick = e => {
+  const b = e.target.closest('[data-looktab]'); if (!b) return;
+  if (location.hash === '#' + b.dataset.looktab) return;
+  location.hash = b.dataset.looktab;
+};
+$('item-q').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); });
+$('item-q').addEventListener('input', e => { state.itemQ = e.target.value; state.itemOpen = null; renderItems(); });
+$('item-kinds').onclick = e => {
+  const b = e.target.closest('[data-kind]'); if (!b) return;
+  state.itemKind = b.dataset.kind; renderItems();
+};
+$('item-list').onclick = e => {
+  if (e.target.closest('#item-retry')) { itemsLoad = { key: null, st: 'loading', file: null }; return renderItems(); }
+  if (e.target.closest('#item-all')) { state.itemAll = !state.itemAll; return renderItems(); }
+  const r = e.target.closest('.irow'); if (!r) return;
+  state.itemOpen = state.itemOpen === r.dataset.item ? null : r.dataset.item; state.itemAll = false;
+  renderItems();
+  const c = $('item-list').querySelector('.icard'); if (c) c.scrollIntoView({ block: 'nearest' });
 };
 window.addEventListener('hashchange', route);
 wideMq.addEventListener('change', () => { if (DATA) route(); });
