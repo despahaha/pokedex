@@ -452,3 +452,17 @@ html[data-look="light"] .sheet-btn { color: var(--ink); }
 .irow.mach .in { color: var(--link); }
 .irow.mach .id { color: var(--ink); font-size: 16px; font-weight: 600; }
 .irow[aria-expanded="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Item card: opens under its row */
+.icard { background: var(--surface); border: var(--card-border); border-radius: 14px; box-shadow: var(--card-shadow); padding: 12px 14px 14px; margin: -2px 0 6px; scroll-margin-bottom: 96px; display: flex; flex-direction: column; gap: 8px; }
+.icard .ih { margin: 6px 0 0; font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); }
+.icard .isent { margin: 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.icard .note { margin: 0; }
+.icard .imv .mv { padding: 0; border-top: 0; }
+.icard .iteam { display: flex; flex-direction: column; gap: 6px; }
+.icard .ibuddy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.icard .istab { font-size: 13px; color: var(--good); font-weight: 600; }
+.icard #item-all { align-self: flex-start; }
+.ilearn-all { display: flex; flex-wrap: wrap; gap: 6px; }
+.iwhere { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.iwhere .mute { color: var(--mute); }

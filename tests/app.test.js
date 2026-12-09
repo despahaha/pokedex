@@ -1513,6 +1513,112 @@ test('Items: switching game clears the search and redraws the list', async brows
   await ctx.close();
 });
 
+/* ---- Item card ---- */
+const itemsTab = async page => { await page.evaluate(() => { location.hash = 'items'; }); await page.waitForSelector('#item-list .irow'); await page.waitForSelector('#item-kinds [data-kind="evolution"]'); };
+const openItem = async (page, name) => { await page.click(`#item-list [data-item="${name}"]`); await page.waitForSelector('#item-list .icard'); return page.locator('#item-list .icard'); };
+test('Item card: a TM shows the move and who in the team can learn it', async browser => {
+  const { ctx, page } = await withTeam(browser, [530, 495]);
+  await itemsTab(page);
+  const card = await openItem(page, 'TM26');
+  const text = await card.textContent();
+  assert.ok(text.includes('Earthquake'), 'move name');
+  assert.match(await card.locator('.ty').first().textContent(), /Ground/i);
+  assert.strictEqual(await page.locator('#item-list .icard').count(), 1);
+  assert.ok(await card.locator('.iteam .mon', { hasText: 'Excadrill' }).count(), 'Excadrill listed');
+  assert.match(await card.locator('.iteam').textContent(), /same type/);
+  assert.strictEqual(await card.locator('.iteam .mon', { hasText: 'Snivy' }).count(), 0, 'Snivy cannot learn it');
+  assert.match(text, /Relic Castle/, 'a place line');
+  await page.click('#item-all');
+  await page.waitForSelector('.ilearn-all .mon');
+  assert.ok(await page.locator('.ilearn-all .mon').count() > 20);
+  assert.ok(await page.locator('.ilearn-all .mon', { hasText: 'Excadrill' }).count());
+  await page.locator('.ilearn-all .mon').first().click();
+  await page.waitForSelector('#view-detail', { state: 'visible' });
+  assert.ok(await page.isVisible('#view-detail'));
+  await ctx.close();
+});
+test('Item card: empty team, evolution item, bag item', async browser => {
+  const { ctx, page } = await open(browser);
+  await itemsTab(page);
+  let card = await openItem(page, 'TM26');
+  assert.match(await card.textContent(), /Add Pokémon to your team/);
+  card = await openItem(page, 'Leaf Stone');
+  assert.strictEqual(await page.locator('#item-list .icard').count(), 1, 'one card at a time');
+  assert.ok((await card.textContent()).includes('Pansage → Simisage'));
+  card = await openItem(page, 'Rare Candy');
+  const t = await card.textContent();
+  assert.match(t, /one more level/);
+  assert.ok(!/Where/.test(t), 'no Where heading');
+  await page.click('#item-list [data-item="Rare Candy"]');
+  assert.strictEqual(await page.locator('#item-list .icard').count(), 0, 'tapping again closes');
+  await ctx.close();
+});
+test('Item card: HM field use, TR used up, TM reusable by generation', async browser => {
+  const { ctx, page } = await open(browser);
+  await pick(page, 'firered'); await itemsTab(page);
+  let t = await (await openItem(page, 'HM01')).textContent();
+  assert.ok(!/Used up|Can be used again/.test(t));
+  assert.match(t, /small trees/);
+  t = await (await openItem(page, 'TM01')).textContent();
+  assert.match(t, /Used up when taught/);
+  await pick(page, 'white'); await itemsTab(page);
+  t = await (await openItem(page, 'TM26')).textContent();
+  assert.match(t, /Can be used again/);
+  await pick(page, 'sword'); await itemsTab(page);
+  await page.fill('#item-q', 'TR01');
+  t = await (await openItem(page, 'TR01')).textContent();
+  assert.match(t, /Used up when taught/);
+  await ctx.close();
+});
+test('Item card: language switch redraws the open card', async browser => {
+  const { ctx, page } = await open(browser);
+  await itemsTab(page);
+  await page.fill('#item-q', 'rare candy');
+  await openItem(page, 'Rare Candy');
+  await page.click('#open-more');
+  await page.click('[data-lang="vi"]');
+  await page.click('#tab-types');
+  await page.waitForSelector('#item-list .icard');
+  const t = await page.textContent('#item-list .icard');
+  assert.match(t, /lên ngay một level/);
+  assert.ok((await page.textContent('#item-list .irow')).includes('Rare Candy'));
+  await ctx.close();
+});
+test('Item card: items file fails → machines still open, retry loads the rest', async browser => {
+  const { ctx, page } = await open(browser, { serviceWorkers: 'block' });
+  const block = r => r.abort();
+  await page.route('**/data/items-white-*.json', block);
+  await page.evaluate(() => { location.hash = 'items'; });
+  await page.waitForSelector('#item-retry', { timeout: 6000 });
+  const card = await openItem(page, 'TM26');
+  assert.ok((await card.textContent()).includes('Earthquake'));
+  await page.unroute('**/data/items-white-*.json', block);
+  await page.click('#item-retry');
+  await page.waitForSelector('#item-list [data-item="Rare Candy"]');
+  await ctx.close();
+});
+test('Look up remembers Types or Items for the session', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.click('#tab-types');
+  await page.click('[data-looktab="items"]');
+  await page.waitForSelector('#item-list .irow');
+  await page.click('#tab-dex');
+  await page.waitForSelector('#list .row');
+  await page.click('#tab-types');
+  await page.waitForSelector('#item-list .irow');
+  assert.ok(!(await page.isVisible('#type-pick')));
+  await ctx.close();
+});
+test('Items: Sword TM00 and TR00 can be found by number', async browser => {
+  const { ctx, page } = await open(browser);
+  await pick(page, 'sword'); await itemsTab(page);
+  await page.fill('#item-q', 'tm00');
+  assert.deepStrictEqual(await page.$$eval('#item-list .irow', rs => rs.map(r => r.dataset.item)), ['TM00']);
+  await page.fill('#item-q', 'tr 000');
+  assert.deepStrictEqual(await page.$$eval('#item-list .irow', rs => rs.map(r => r.dataset.item)), ['TR00']);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));

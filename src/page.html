@@ -137,7 +137,7 @@ const saveParty = () => { store('party:' + DATA.key, party); $('team-n').textCon
 const saveCaught = () => store('caught:' + DATA.key, caught);
 
 const qEl = $('q'), bottomEl = $('bottom');
-const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false, lookTab: 'types', itemQ: '', itemKind: 'all', itemOpen: null };
+const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false, lookTab: 'types', itemQ: '', itemKind: 'all', itemOpen: null, itemAll: false };
 
 /*ICONS*/
 document.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = icon(el.dataset.icon); });
@@ -543,11 +543,12 @@ const itemKindOf = r => r.move !== undefined ? 'machine' : r.k;
 const itemSentence = r => (inVi() ? r.vi : r.en) || '';
 function itemMatch(r, q) {
   const label = r.label ? r.label.toLowerCase() : '';
-  const num = label.replace(/^\D+/, '').replace(/^0+/, '');
+  const digits = label.replace(/^\D+/, ''), num = digits ? +digits : NaN;   // compared as numbers, so TM00 and "tm 026" work
   const name = itemFold(r.n), mv = r.move !== undefined ? itemFold(MOVES[r.move][0]) : '';
-  return q.replace(/\b(tm|hm|tr)\s*0*(\d+)\b/g, '$1$2').split(' ').every(w => {
-    if (/^\d+$/.test(w)) return !!label && num === w.replace(/^0+/, '');
-    if (/^(tm|hm|tr)\d+$/.test(w)) return !!label && label.slice(0, 2) + num === w;
+  return q.replace(/\b(tm|hm|tr)\s*(\d+)\b/g, '$1$2').split(' ').every(w => {
+    if (/^\d+$/.test(w)) return !!label && num === +w;
+    const tn = /^(tm|hm|tr)(\d+)$/.exec(w);
+    if (tn) return !!label && label.slice(0, 2) === tn[1] && num === +tn[2];
     return name.includes(w) || mv.includes(w);
   });
 }
@@ -557,6 +558,48 @@ function itemRowHTML(r) {
     ? `<span class="in">${esc(r.label)}</span><span class="id">${esc(MOVES[r.move][0])}</span>${badge(MOVES[r.move][1])}`
     : `<span class="in">${esc(r.n)}</span><span class="id">${esc(itemSentence(r))}</span>`;
   return `<button class="irow${r.move !== undefined ? ' mach' : ''}" data-item="${esc(r.n)}" data-kind="${k}" aria-expanded="${open}">${body}</button>`;
+}
+/* the card under an open row: machines show their move and who can learn it; the rest their sentence, evolutions and places */
+const ITEM_FIELD = ['Cut', 'Fly', 'Surf', 'Strength', 'Flash', 'Whirlpool', 'Waterfall', 'Rock Smash', 'Dive', 'Defog', 'Rock Climb'];
+const itemHead = k => `<h4 class="ih">${t(k)}</h4>`;
+function itemCard(r) {
+  const mach = r.move !== undefined, file = itemsLoad.file && itemsLoad.key === DATA.key ? itemsLoad.file : null;
+  let h = '';
+  if (mach) {
+    const [mvName, ty, cls] = MOVES[r.move], kind = r.label.slice(0, 2);
+    h += `<div class="imv">${moveLine(esc(r.label), r.move, { t: [] })}</div>`;
+    if (kind === 'HM' && ITEM_FIELD.includes(mvName)) h += `<p class="isent">${t('items.field.' + mvName)}</p>`;
+    else if (kind === 'TR' || (kind === 'TM' && DATA.gen <= 4)) h += `<p class="isent">${t('items.usedUp')}</p>`;
+    else if (kind === 'TM') h += `<p class="isent">${t('items.reusable')}</p>`;
+    const learns = m => tmList(m).some(x => x[0] === r.label);
+    const team = [...party].map(i => byId.get(i)).filter(Boolean);
+    h += itemHead('items.team');
+    if (!team.length) h += `<p class="note">${t('items.emptyTeam')}</p>`;
+    else {
+      const can = team.filter(learns);
+      h += can.length ? `<div class="iteam">${can.map(m => `<div class="ibuddy">${monBtn(m)}${cls > 1 && m.t.includes(ty) ? `<span class="istab">${t('items.stab')}</span>` : ''}</div>`).join('')}</div>`
+        : `<p class="note">${t('items.noTeam')}</p>`;
+    }
+    const all = M.filter(learns);
+    if (all.length) h += `<button class="btn flat" id="item-all" aria-expanded="${state.itemAll}">${t('items.learnAll', { n: all.length })}</button>`
+      + (state.itemAll ? `<div class="ilearn-all">${all.map(m => monBtn(m)).join('')}</div>` : '');
+  } else {
+    const sent = itemSentence(r);
+    if (sent) h += `<p class="isent">${esc(sent)}</p>`;
+    if (r.evo && r.evo.length) {
+      const lines = r.evo.map(([f, to]) => {
+        const a = byId.get(f), b = byId.get(to); if (!a || !b) return '';
+        const more = (b.m || []).map(c => c[1]).filter(c => c.includes(r.n) && c !== 'Use ' + r.n);
+        return `<li><b>${esc(a.n)} → ${esc(b.n)}</b>${more.length ? ': ' + more.map(c => esc(evoLong(c))).join(t('evo.or')) : ''}</li>`;
+      }).filter(Boolean);
+      if (lines.length) h += itemHead('items.evolves') + `<ul class="evolist">${lines.join('')}</ul>`;
+    }
+    const held = r.held && (inVi() ? r.held.vi : r.held.en);
+    if (held) h += `<p class="isent">${esc(held)}</p>`;
+  }
+  const at = file && file.items && file.items[r.n] || [];
+  if (at.length) h += itemHead('items.where') + `<ul class="iwhere">${at.slice(0, 3).map(p => `<li>${esc(ItemWhere.short(DATA, p))}</li>`).join('')}${at.length > 3 ? `<li class="mute">${t('items.more', { n: at.length - 3 })}</li>` : ''}</ul>`;
+  return `<div class="icard">${h}</div>`;
 }
 function renderItems() {
   if (itemsLoad.key !== DATA.key) fetchItems();
@@ -573,7 +616,7 @@ function renderItems() {
     if (!g.length) return;
     if (k === 'machine') g = g.slice().sort((a, b) => (a.label.slice(0, 2) === b.label.slice(0, 2) ? 0 : a.label < b.label ? -1 : 1) || parseInt(a.label.slice(2)) - parseInt(b.label.slice(2)));
     else g = g.slice().sort((a, b) => a.n.localeCompare(b.n));
-    html += `<h3 class="ihead" data-kind="${k}">${k === 'machine' ? machineWord() : t('items.' + k)}</h3>${g.map(itemRowHTML).join('')}`;
+    html += `<h3 class="ihead" data-kind="${k}">${k === 'machine' ? machineWord() : t('items.' + k)}</h3>${g.map(r => itemRowHTML(r) + (state.itemOpen === r.n ? itemCard(r) : '')).join('')}`;
   });
   if (itemsLoad.st === 'loading' && state.itemKind !== 'machine') html += `<p class="note" id="item-loading">…</p>`;
   if (itemsLoad.st === 'fail') html += `<p class="note">${t('items.failed')} <button class="btn flat" id="item-retry">${t('items.retry')}</button></p>`;
@@ -645,7 +688,7 @@ function setGame(data) {
   M.forEach(m => (m.e || []).forEach(e => { if (!atPlace.has(e[0])) atPlace.set(e[0], []); atPlace.get(e[0]).push([m, e]); }));
   party = load('party:' + data.key); caught = load('caught:' + data.key);
   state.q = ''; qEl.value = ''; state.type = -1; state.pickTypes = [];
-  state.itemQ = ''; state.itemKind = 'all'; state.itemOpen = null; $('item-q').value = '';
+  state.itemQ = ''; state.itemKind = 'all'; state.itemOpen = null; state.itemAll = false; $('item-q').value = '';
   store('game', data.key);
   const g = gameOf(data.key);
   $('game-label').innerHTML = label(g, 'small');
@@ -792,7 +835,7 @@ $('type-toggle').onclick = () => {
 };
 $('typebar').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.type = +b.dataset.t; showTypes(false); syncFilters(); window.scrollTo(0, 0); };
 $('tab-dex').onclick = () => go('');
-['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
+['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t === 'types' ? state.lookTab : t); });   // Look up reopens on the sub-tab last chosen
 /* drawn at once, so the screen is there as soon as the tap returns; the hashchange that follows draws it once more */
 $('open-shiny').onclick = () => { location.hash = 'shiny'; route(); };
 $('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
@@ -1032,9 +1075,11 @@ $('item-kinds').onclick = e => {
 };
 $('item-list').onclick = e => {
   if (e.target.closest('#item-retry')) { itemsLoad = { key: null, st: 'loading', file: null }; return renderItems(); }
+  if (e.target.closest('#item-all')) { state.itemAll = !state.itemAll; return renderItems(); }
   const r = e.target.closest('.irow'); if (!r) return;
-  state.itemOpen = state.itemOpen === r.dataset.item ? null : r.dataset.item;   // Task 4 draws the card under the open row
+  state.itemOpen = state.itemOpen === r.dataset.item ? null : r.dataset.item; state.itemAll = false;
   renderItems();
+  const c = $('item-list').querySelector('.icard'); if (c) c.scrollIntoView({ block: 'nearest' });
 };
 window.addEventListener('hashchange', route);
 wideMq.addEventListener('change', () => { if (DATA) route(); });

@@ -482,6 +482,20 @@ html[data-look="light"] .sheet-btn { color: var(--ink); }
 .irow.mach .id { color: var(--ink); font-size: 16px; font-weight: 600; }
 .irow[aria-expanded="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
 
+/* Item card: opens under its row */
+.icard { background: var(--surface); border: var(--card-border); border-radius: 14px; box-shadow: var(--card-shadow); padding: 12px 14px 14px; margin: -2px 0 6px; scroll-margin-bottom: 96px; display: flex; flex-direction: column; gap: 8px; }
+.icard .ih { margin: 6px 0 0; font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); }
+.icard .isent { margin: 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.icard .note { margin: 0; }
+.icard .imv .mv { padding: 0; border-top: 0; }
+.icard .iteam { display: flex; flex-direction: column; gap: 6px; }
+.icard .ibuddy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.icard .istab { font-size: 13px; color: var(--good); font-weight: 600; }
+.icard #item-all { align-self: flex-start; }
+.ilearn-all { display: flex; flex-wrap: wrap; gap: 6px; }
+.iwhere { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.iwhere .mute { color: var(--mute); }
+
 </style>
 <!-- the Ask tab's photo reader: its glue (assistant/ocr-glue.js) imports these two by name -->
 <script type="importmap">{"imports": {
@@ -663,6 +677,27 @@ const I18n = (() => {
     "items.none": "No item matches “{q}”.",
     "items.failed": "Couldn't load items. Try again.",
     "items.retry": "Try again",
+    "items.team": "Your team",
+    "items.stab": "same type: hits 1.5× harder",
+    "items.noTeam": "No one in your team can learn it.",
+    "items.emptyTeam": "Add Pokémon to your team (★) to see who can learn it.",
+    "items.learnAll": "All {n} that can learn it",
+    "items.where": "Where",
+    "items.more": "+{n} more",
+    "items.evolves": "Evolves",
+    "items.usedUp": "Used up when taught.",
+    "items.reusable": "Can be used again.",
+    "items.field.Cut": "Cuts down small trees in your way.",
+    "items.field.Fly": "Takes you to a town you've already visited.",
+    "items.field.Surf": "Lets you cross water.",
+    "items.field.Strength": "Pushes heavy boulders out of the way.",
+    "items.field.Flash": "Lights up dark caves.",
+    "items.field.Whirlpool": "Lets you cross whirlpools.",
+    "items.field.Waterfall": "Lets you climb up waterfalls.",
+    "items.field.Rock Smash": "Breaks cracked rocks.",
+    "items.field.Dive": "Lets you dive underwater.",
+    "items.field.Defog": "Clears away thick fog.",
+    "items.field.Rock Climb": "Lets you climb rock walls.",
     "look.pick": "Pick one or two types of a Pokémon",
     "look.x4": "Weak ×4",
     "look.x2": "Weak ×2",
@@ -908,6 +943,27 @@ const I18n = (() => {
     "items.none": "Không có item nào khớp “{q}”.",
     "items.failed": "Không tải được item. Thử lại.",
     "items.retry": "Thử lại",
+    "items.team": "Đội của bạn",
+    "items.stab": "cùng hệ: đánh mạnh hơn 1,5 lần",
+    "items.noTeam": "Không con nào trong đội học được.",
+    "items.emptyTeam": "Thêm Pokémon vào đội (★) để xem con nào học được.",
+    "items.learnAll": "Xem cả {n} con học được",
+    "items.where": "Lấy ở đâu",
+    "items.more": "+{n} chỗ khác",
+    "items.evolves": "Tiến hoá",
+    "items.usedUp": "Dùng một lần là hết.",
+    "items.reusable": "Dùng lại được.",
+    "items.field.Cut": "Chặt cây nhỏ chắn đường.",
+    "items.field.Fly": "Bay đến thị trấn bạn đã từng ghé.",
+    "items.field.Surf": "Giúp bạn băng qua mặt nước.",
+    "items.field.Strength": "Đẩy những tảng đá nặng ra khỏi đường.",
+    "items.field.Flash": "Soi sáng hang tối.",
+    "items.field.Whirlpool": "Giúp bạn vượt qua xoáy nước.",
+    "items.field.Waterfall": "Giúp bạn leo lên thác nước.",
+    "items.field.Rock Smash": "Đập vỡ những tảng đá nứt.",
+    "items.field.Dive": "Giúp bạn lặn xuống nước.",
+    "items.field.Defog": "Xua tan sương mù dày.",
+    "items.field.Rock Climb": "Giúp bạn leo vách đá.",
     "look.pick": "Chọn 1–2 hệ của Pokémon",
     "look.x4": "Yếu ×4",
     "look.x2": "Yếu ×2",
@@ -1144,7 +1200,7 @@ const saveParty = () => { store('party:' + DATA.key, party); $('team-n').textCon
 const saveCaught = () => store('caught:' + DATA.key, caught);
 
 const qEl = $('q'), bottomEl = $('bottom');
-const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false, lookTab: 'types', itemQ: '', itemKind: 'all', itemOpen: null };
+const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false, lookTab: 'types', itemQ: '', itemKind: 'all', itemOpen: null, itemAll: false };
 
 /* Pixel icons of our own (16x16, one letter per pixel, '.' is empty). icon(name) draws one as inline SVG rectangles. */
 const ICON_PAL = { k:'#16161d', w:'#ffffff', g:'#c3c3cc', G:'#7c7c8a', r:'#e8402a', R:'#a5241a', y:'#ffd23f', Y:'#d39a12', b:'#46a3ff', B:'#1f63c2', c:'#8fe3ff', n:'#5cbf4a', m:'#efe0b0', M:'#c7ad6e', o:'#ef8a3c', O:'#b05a1c' };
@@ -1803,11 +1859,12 @@ const itemKindOf = r => r.move !== undefined ? 'machine' : r.k;
 const itemSentence = r => (inVi() ? r.vi : r.en) || '';
 function itemMatch(r, q) {
   const label = r.label ? r.label.toLowerCase() : '';
-  const num = label.replace(/^\D+/, '').replace(/^0+/, '');
+  const digits = label.replace(/^\D+/, ''), num = digits ? +digits : NaN;   // compared as numbers, so TM00 and "tm 026" work
   const name = itemFold(r.n), mv = r.move !== undefined ? itemFold(MOVES[r.move][0]) : '';
-  return q.replace(/\b(tm|hm|tr)\s*0*(\d+)\b/g, '$1$2').split(' ').every(w => {
-    if (/^\d+$/.test(w)) return !!label && num === w.replace(/^0+/, '');
-    if (/^(tm|hm|tr)\d+$/.test(w)) return !!label && label.slice(0, 2) + num === w;
+  return q.replace(/\b(tm|hm|tr)\s*(\d+)\b/g, '$1$2').split(' ').every(w => {
+    if (/^\d+$/.test(w)) return !!label && num === +w;
+    const tn = /^(tm|hm|tr)(\d+)$/.exec(w);
+    if (tn) return !!label && label.slice(0, 2) === tn[1] && num === +tn[2];
     return name.includes(w) || mv.includes(w);
   });
 }
@@ -1817,6 +1874,48 @@ function itemRowHTML(r) {
     ? `<span class="in">${esc(r.label)}</span><span class="id">${esc(MOVES[r.move][0])}</span>${badge(MOVES[r.move][1])}`
     : `<span class="in">${esc(r.n)}</span><span class="id">${esc(itemSentence(r))}</span>`;
   return `<button class="irow${r.move !== undefined ? ' mach' : ''}" data-item="${esc(r.n)}" data-kind="${k}" aria-expanded="${open}">${body}</button>`;
+}
+/* the card under an open row: machines show their move and who can learn it; the rest their sentence, evolutions and places */
+const ITEM_FIELD = ['Cut', 'Fly', 'Surf', 'Strength', 'Flash', 'Whirlpool', 'Waterfall', 'Rock Smash', 'Dive', 'Defog', 'Rock Climb'];
+const itemHead = k => `<h4 class="ih">${t(k)}</h4>`;
+function itemCard(r) {
+  const mach = r.move !== undefined, file = itemsLoad.file && itemsLoad.key === DATA.key ? itemsLoad.file : null;
+  let h = '';
+  if (mach) {
+    const [mvName, ty, cls] = MOVES[r.move], kind = r.label.slice(0, 2);
+    h += `<div class="imv">${moveLine(esc(r.label), r.move, { t: [] })}</div>`;
+    if (kind === 'HM' && ITEM_FIELD.includes(mvName)) h += `<p class="isent">${t('items.field.' + mvName)}</p>`;
+    else if (kind === 'TR' || (kind === 'TM' && DATA.gen <= 4)) h += `<p class="isent">${t('items.usedUp')}</p>`;
+    else if (kind === 'TM') h += `<p class="isent">${t('items.reusable')}</p>`;
+    const learns = m => tmList(m).some(x => x[0] === r.label);
+    const team = [...party].map(i => byId.get(i)).filter(Boolean);
+    h += itemHead('items.team');
+    if (!team.length) h += `<p class="note">${t('items.emptyTeam')}</p>`;
+    else {
+      const can = team.filter(learns);
+      h += can.length ? `<div class="iteam">${can.map(m => `<div class="ibuddy">${monBtn(m)}${cls > 1 && m.t.includes(ty) ? `<span class="istab">${t('items.stab')}</span>` : ''}</div>`).join('')}</div>`
+        : `<p class="note">${t('items.noTeam')}</p>`;
+    }
+    const all = M.filter(learns);
+    if (all.length) h += `<button class="btn flat" id="item-all" aria-expanded="${state.itemAll}">${t('items.learnAll', { n: all.length })}</button>`
+      + (state.itemAll ? `<div class="ilearn-all">${all.map(m => monBtn(m)).join('')}</div>` : '');
+  } else {
+    const sent = itemSentence(r);
+    if (sent) h += `<p class="isent">${esc(sent)}</p>`;
+    if (r.evo && r.evo.length) {
+      const lines = r.evo.map(([f, to]) => {
+        const a = byId.get(f), b = byId.get(to); if (!a || !b) return '';
+        const more = (b.m || []).map(c => c[1]).filter(c => c.includes(r.n) && c !== 'Use ' + r.n);
+        return `<li><b>${esc(a.n)} → ${esc(b.n)}</b>${more.length ? ': ' + more.map(c => esc(evoLong(c))).join(t('evo.or')) : ''}</li>`;
+      }).filter(Boolean);
+      if (lines.length) h += itemHead('items.evolves') + `<ul class="evolist">${lines.join('')}</ul>`;
+    }
+    const held = r.held && (inVi() ? r.held.vi : r.held.en);
+    if (held) h += `<p class="isent">${esc(held)}</p>`;
+  }
+  const at = file && file.items && file.items[r.n] || [];
+  if (at.length) h += itemHead('items.where') + `<ul class="iwhere">${at.slice(0, 3).map(p => `<li>${esc(ItemWhere.short(DATA, p))}</li>`).join('')}${at.length > 3 ? `<li class="mute">${t('items.more', { n: at.length - 3 })}</li>` : ''}</ul>`;
+  return `<div class="icard">${h}</div>`;
 }
 function renderItems() {
   if (itemsLoad.key !== DATA.key) fetchItems();
@@ -1833,7 +1932,7 @@ function renderItems() {
     if (!g.length) return;
     if (k === 'machine') g = g.slice().sort((a, b) => (a.label.slice(0, 2) === b.label.slice(0, 2) ? 0 : a.label < b.label ? -1 : 1) || parseInt(a.label.slice(2)) - parseInt(b.label.slice(2)));
     else g = g.slice().sort((a, b) => a.n.localeCompare(b.n));
-    html += `<h3 class="ihead" data-kind="${k}">${k === 'machine' ? machineWord() : t('items.' + k)}</h3>${g.map(itemRowHTML).join('')}`;
+    html += `<h3 class="ihead" data-kind="${k}">${k === 'machine' ? machineWord() : t('items.' + k)}</h3>${g.map(r => itemRowHTML(r) + (state.itemOpen === r.n ? itemCard(r) : '')).join('')}`;
   });
   if (itemsLoad.st === 'loading' && state.itemKind !== 'machine') html += `<p class="note" id="item-loading">…</p>`;
   if (itemsLoad.st === 'fail') html += `<p class="note">${t('items.failed')} <button class="btn flat" id="item-retry">${t('items.retry')}</button></p>`;
@@ -1905,7 +2004,7 @@ function setGame(data) {
   M.forEach(m => (m.e || []).forEach(e => { if (!atPlace.has(e[0])) atPlace.set(e[0], []); atPlace.get(e[0]).push([m, e]); }));
   party = load('party:' + data.key); caught = load('caught:' + data.key);
   state.q = ''; qEl.value = ''; state.type = -1; state.pickTypes = [];
-  state.itemQ = ''; state.itemKind = 'all'; state.itemOpen = null; $('item-q').value = '';
+  state.itemQ = ''; state.itemKind = 'all'; state.itemOpen = null; state.itemAll = false; $('item-q').value = '';
   store('game', data.key);
   const g = gameOf(data.key);
   $('game-label').innerHTML = label(g, 'small');
@@ -3231,7 +3330,7 @@ const ItemWhere = (() => {
     return card(decision, reasons);
   }
 
-  return { answer, label };
+  return { answer, label, short };
 })();
 if (typeof module === 'object' && module.exports) module.exports = ItemWhere;
 
@@ -4421,7 +4520,7 @@ $('type-toggle').onclick = () => {
 };
 $('typebar').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.type = +b.dataset.t; showTypes(false); syncFilters(); window.scrollTo(0, 0); };
 $('tab-dex').onclick = () => go('');
-['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t); });
+['types', 'places', 'bosses', 'team', 'ask'].forEach(t => { $('tab-' + t).onclick = () => go(t === 'types' ? state.lookTab : t); });   // Look up reopens on the sub-tab last chosen
 /* drawn at once, so the screen is there as soon as the tap returns; the hashchange that follows draws it once more */
 $('open-shiny').onclick = () => { location.hash = 'shiny'; route(); };
 $('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
@@ -4661,9 +4760,11 @@ $('item-kinds').onclick = e => {
 };
 $('item-list').onclick = e => {
   if (e.target.closest('#item-retry')) { itemsLoad = { key: null, st: 'loading', file: null }; return renderItems(); }
+  if (e.target.closest('#item-all')) { state.itemAll = !state.itemAll; return renderItems(); }
   const r = e.target.closest('.irow'); if (!r) return;
-  state.itemOpen = state.itemOpen === r.dataset.item ? null : r.dataset.item;   // Task 4 draws the card under the open row
+  state.itemOpen = state.itemOpen === r.dataset.item ? null : r.dataset.item; state.itemAll = false;
   renderItems();
+  const c = $('item-list').querySelector('.icard'); if (c) c.scrollIntoView({ block: 'nearest' });
 };
 window.addEventListener('hashchange', route);
 wideMq.addEventListener('change', () => { if (DATA) route(); });
