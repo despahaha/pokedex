@@ -93,9 +93,9 @@ body.dock .top, body.dock .bottom { display: none; }
 .searchbar:focus-within, .composer:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .mag { width: 14px; height: 14px; border: 2.5px solid var(--mute); border-radius: 50%; position: relative; flex: none; }
 .mag::after { content: ""; position: absolute; width: 7px; height: 2.5px; background: var(--mute); right: -6px; bottom: -3px; transform: rotate(45deg); border-radius: 2px; }
-#q, #shiny-q, #item-q { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 17px; height: 100%; -webkit-appearance: none; appearance: none; }
-#q::-webkit-search-cancel-button, #shiny-q::-webkit-search-cancel-button, #item-q::-webkit-search-cancel-button { display: none; }
-#q::placeholder, #shiny-q::placeholder, #item-q::placeholder { color: var(--mute); }
+#q, #shiny-q, #item-q, #set-mq { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 17px; height: 100%; -webkit-appearance: none; appearance: none; }
+#q::-webkit-search-cancel-button, #shiny-q::-webkit-search-cancel-button, #item-q::-webkit-search-cancel-button, #set-mq::-webkit-search-cancel-button { display: none; }
+#q::placeholder, #shiny-q::placeholder, #item-q::placeholder, #set-mq::placeholder { color: var(--mute); }
 #q-clear { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface2); font-size: 15px; flex: none; }
 .tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 18px; box-shadow: var(--card-shadow); padding: 5px; }
 .tabs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 54px; border: 0; background: none; border-radius: 14px; padding: 4px 0 3px; color: var(--mute); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
@@ -487,6 +487,45 @@ html[data-look="light"] .sheet-btn { color: var(--ink); }
 .sheet-btn.red { color: var(--bad); }
 .sheet-btn.good { color: var(--good); }
 .sheet-btn.cancel { border-radius: 16px; font-weight: 800; }
+/* Team details panel (Mockup B): a tall sheet from the bottom, its body scrolls */
+.panel { width: 100%; max-width: 520px; max-height: calc(100dvh - 40px - var(--safe-t, 0px)); display: flex; flex-direction: column; background: var(--bg); border-radius: 22px; border: var(--card-border); overflow: hidden; }
+.panel .p-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); }
+.panel .p-head .tile, .panel .p-head .disc { width: 56px; height: 56px; flex: none; }
+.panel .p-id { flex: 1; min-width: 0; }
+.panel .p-name { font-size: 20px; font-weight: 800; }
+.panel .p-id .tys { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.panel .p-body { overflow-y: auto; padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
+.panel .p-sec { background: var(--surface); border-radius: 16px; padding: 12px 14px; border: var(--card-border); }
+.panel .p-sec h3 { margin: 0 0 8px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; display: flex; justify-content: space-between; }
+.panel .p-sec h3 .n { color: var(--mute); }
+.panel .smv, .panel .pmv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 44px; }
+.panel .pmv { width: 100%; text-align: left; background: var(--surface); border: 0; border-radius: 12px; padding: 6px 10px; font: inherit; color: inherit; grid-template-columns: auto minmax(0, 1fr) auto; }
+.panel .smv .mn, .panel .pmv .mn { font-weight: 700; font-size: 16px; }
+.panel .smv .ms, .panel .pmv .ms { color: var(--mute); font-size: 13px; }
+.panel .smv .x { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--surface2); color: var(--mute); font-size: 20px; line-height: 1; }
+.panel .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.panel .p-sec .chip { background: var(--surface2); box-shadow: none; }
+.panel .p-sec .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.panel .p-sec .chips.nat .chip[data-up][aria-pressed="true"] { background: var(--good); color: #fff; }
+.panel .p-sec .chips.nat .chip[data-down][aria-pressed="true"] { background: var(--bad); color: #fff; }
+.panel .chips .chip small { color: var(--mute); }
+.panel .nat-name { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+.panel .nat-name small { font-size: 14px; }
+.panel .nat-name .up, .panel .nat-lbl.up { color: var(--good); }
+.panel .nat-name .down, .panel .nat-lbl.down { color: var(--bad); }
+.panel .nat-lbl { font-size: 13px; font-weight: 800; margin: 8px 0 6px; }
+.panel .chips.nat { gap: 6px; }
+.panel .chips.nat .chip { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; font-size: 14px; }
+.panel select { width: 100%; min-height: 44px; font: inherit; font-size: 16px; border-radius: 12px; padding: 0 10px; background: var(--bg); color: inherit; border: var(--card-border, 1px solid rgb(127 127 127 / .4)); }
+.panel .p-bar { display: flex; gap: 8px; align-items: center; }
+.panel .p-bar .btn { white-space: nowrap; flex: none; }
+.panel .p-bar .searchbar { flex: 1; min-width: 0; margin: 0; }
+.panel .p-bar .searchbar input { width: 100%; min-width: 0; }
+#set-ml { display: flex; flex-direction: column; gap: 6px; }
+.set-row { grid-template-rows: auto auto auto; }
+.set-row .mvs { grid-column: 2 / span 2; font-size: 13px; color: var(--mute); line-height: 1.3; }
+.set-row .ev { grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.set-row .ev .cnt { font-size: 13px; color: var(--mute); font-weight: 700; white-space: nowrap; }
 /* backup QR: always black on white with a wide quiet edge, so a camera reads it in any look */
 .sheet .q.solo { border-radius: 16px; }
 .sheet .qr { background: #fff; margin-top: -8px; padding: 24px; }
@@ -810,6 +849,32 @@ const I18n = (() => {
     "team.dock": "Dock view · or turn the phone sideways",
     "team.who": "Who to use against…",
     "team.whoNote": "Team members whose own-type moves hit that type for ×2.",
+    "team.whoNoteMoves": "Members with chosen moves count by their damaging moves; the others by their own types.",
+    "set.hint": "Tap a Pokémon to choose its moves, ability, nature and held item.",
+    "set.tapHint": "Tap to choose moves",
+    "set.count": "{n}/4 moves",
+    "set.edit": "Edit {name}",
+    "set.done": "Done",
+    "set.moves": "Moves",
+    "set.addMove": "Add a move",
+    "set.remove": "Remove {name}",
+    "set.back": "Back",
+    "set.searchMoves": "Search moves or a type",
+    "set.noMoves": "No move matches.",
+    "set.ability": "Ability",
+    "set.nature": "Nature",
+    "set.natureHint": "Pick the stat it raises and the stat it lowers.",
+    "set.neutral": "(no change)",
+    "set.up": "+ Raises",
+    "set.nat0": "Atk",
+    "set.nat1": "Def",
+    "set.nat2": "Spe",
+    "set.nat3": "SpA",
+    "set.nat4": "SpD",
+    "set.down": "− Lowers",
+    "set.item": "Held item",
+    "set.noItem": "None",
+    "set.openPage": "Open Pokémon page",
     "team.nobody": "nobody yet",
     "team.shared": "Shared weaknesses",
     "team.sharedMany": "Move types that hit two or more members for ×2 or more.",
@@ -1085,6 +1150,32 @@ const I18n = (() => {
     "team.dock": "Chế độ Dock · hoặc xoay ngang điện thoại",
     "team.who": "Dùng con nào để đấu…",
     "team.whoNote": "Thành viên có chiêu cùng hệ đánh hệ đó ×2.",
+    "team.whoNoteMoves": "Con đã chọn chiêu thì tính theo chiêu gây sát thương; con chưa chọn thì tính theo hệ của nó.",
+    "set.hint": "Chạm vào một Pokémon để chọn chiêu, đặc tính, tính cách và item cầm.",
+    "set.tapHint": "Chạm để chọn chiêu",
+    "set.count": "{n}/4 chiêu",
+    "set.edit": "Chỉnh {name}",
+    "set.done": "Xong",
+    "set.moves": "Chiêu",
+    "set.addMove": "Thêm chiêu",
+    "set.remove": "Bỏ {name}",
+    "set.back": "Quay lại",
+    "set.searchMoves": "Tìm chiêu hoặc hệ",
+    "set.noMoves": "Không có chiêu nào khớp.",
+    "set.ability": "Đặc tính",
+    "set.nature": "Tính cách (Nature)",
+    "set.natureHint": "Chọn chỉ số được tăng và chỉ số bị giảm.",
+    "set.neutral": "(không đổi)",
+    "set.up": "+ Tăng",
+    "set.nat0": "Công",
+    "set.nat1": "Thủ",
+    "set.nat2": "Tốc độ",
+    "set.nat3": "Công ĐB",
+    "set.nat4": "Thủ ĐB",
+    "set.down": "− Giảm",
+    "set.item": "Item cầm",
+    "set.noItem": "Không có",
+    "set.openPage": "Mở trang Pokémon",
     "team.nobody": "chưa có ai",
     "team.shared": "Điểm yếu chung",
     "team.sharedMany": "Hệ chiêu đánh từ hai thành viên trở lên ×2 hoặc hơn.",
@@ -1802,20 +1893,150 @@ function renderTeam() {
       <button class="btn" id="team-go">${t('team.open')}</button></section>`;
     return;
   }
-  const cover = T.map((_, d) => team.filter(m => m.t.some(a => C[a][d] === 200)));
+  const byMoves = team.some(m => setHits(m) !== m.t);
+  const cover = T.map((_, d) => team.filter(m => setHits(m).some(a => C[a][d] === 200)));
   const weak = T.map((_, a) => [a, team.filter(m => defMult(m.t)[a] >= 2)]).filter(x => x[1].length >= Math.min(2, team.length)).sort((x, y) => y[1].length - x[1].length);
   $('view-team').innerHTML = `
     <section class="box"><h2><span class="ico">▶</span>${t('team.titleN', { n: team.length })}</h2>
-      <ul class="list">${team.map(rowHTML).join('')}</ul>
+      <ul class="list">${team.map(teamRow).join('')}</ul>
+      <p class="note">${t('set.hint')}</p>
       <button class="btn flat wide" id="dock-go">${t('team.dock')}</button></section>
     <section class="box"><h2><span class="ico">▶</span>${t('team.who')}</h2>
-      <p class="note">${t('team.whoNote')}</p>
+      <p class="note">${t(byMoves ? 'team.whoNoteMoves' : 'team.whoNote')}</p>
       <div class="cover">${cover.map((l, d) => `${badge(d)}<span class="who${l.length ? '' : ' no'}">${l.length ? l.map(m => esc(m.n)).join(', ') : t('team.nobody')}</span>`).join('')}</div></section>
     <section class="box"><h2><span class="ico">▶</span>${t('team.shared')}</h2>
       ${weak.length ? `<p class="note">${t(team.length > 1 ? 'team.sharedMany' : 'team.sharedOne')}</p>
       <div class="cover">${weak.map(([a, l]) => `${badge(a)}<span class="who">${l.map(m => esc(m.n)).join(', ')}</span>`).join('')}</div>`
       : `<p class="note">${t('team.sharedNone')}</p>`}</section>`;
 }
+
+/* ---- Team details (the owner chose Mockup B on 2026-12-09): tap a team member to set its moves, ability, nature
+   and held item. Kept per game in localStorage 'set:<game>' as { id: { m: [move index ≤4], a: ability index, n: nature 0–24,
+   h: item name } }. Abilities and natures from Gen III, held items from Gen II (not in Let's Go). ---- */
+const NATURES = ['Hardy', 'Lonely', 'Brave', 'Adamant', 'Naughty', 'Bold', 'Docile', 'Relaxed', 'Impish', 'Lax', 'Timid', 'Hasty', 'Serious',
+  'Jolly', 'Naive', 'Modest', 'Mild', 'Quiet', 'Bashful', 'Rash', 'Calm', 'Gentle', 'Sassy', 'Careful', 'Quirky'];
+const NAT_STAT = [1, 2, 5, 3, 4];   // nature n raises NAT_STAT[n / 5] and lowers NAT_STAT[n % 5] (indices into STAT: Atk, Def, Spe, SpA, SpD)
+const NAT_SHOW = [0, 1, 3, 4, 2];
+const NAT_KEY = ['set.nat0', 'set.nat1', 'set.nat2', 'set.nat3', 'set.nat4'];   // short chip labels   // the chips read Attack, Defense, Sp. Atk, Sp. Def, Speed
+function readSets(key) {
+  try { const d = JSON.parse(localStorage.getItem('set:' + key)); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch (e) { return {}; }
+}
+/* what is stored, checked against this game: unknown moves, abilities and items are dropped */
+function getSet(id) {
+  const x = readSets(DATA.key)[id] || {}, m = byId.get(id);
+  const learn = m ? learnable(m) : [];
+  return {
+    m: Array.isArray(x.m) ? [...new Set(x.m)].filter(i => learn.includes(i)).slice(0, 4) : [],
+    a: DATA.gen >= 3 && m && m.a.some(([a]) => a === x.a) ? x.a : null,
+    n: DATA.gen >= 3 && Number.isInteger(x.n) && x.n >= 0 && x.n < 25 ? x.n : null,
+    h: typeof x.h === 'string' && (DATA.items || []).some(r => r[0] === x.h) ? x.h : null
+  };
+}
+function saveSet(id, x) {
+  const all = readSets(DATA.key);
+  if (!x.m.length && x.a === null && x.n === null && !x.h) delete all[id]; else all[id] = x;
+  store('set:' + DATA.key, JSON.stringify(all));
+}
+const learnable = m => [...new Set([...m.lm.map(x => x[1]), ...tmList(m).map(x => x[1])])];
+/* the types a member hits with: its chosen damaging moves, or its own types when none are chosen */
+function setHits(m) {
+  const mv = getSet(m.i).m.filter(i => MOVES[i][2] > 1);
+  return mv.length ? [...new Set(mv.map(i => MOVES[i][1]))] : m.t;
+}
+const teamRow = m => {
+  const mv = getSet(m.i).m;
+  return `<li><button class="row set-row" data-set="${m.i}" aria-label="${esc(t('set.edit', { name: m.n }))}">
+    ${tile(m)}
+    <span class="nm"><span class="no">#${num(m)}</span>${esc(m.n)}${marks(m)}</span>
+    <span class="tys">${m.t.map(x => badge(x)).join('')}</span>
+    <span class="ev"><span class="cnt">${t('set.count', { n: mv.length })}</span></span>
+    <span class="mvs">${mv.length ? mv.map(i => esc(MOVES[i][0])).join(' · ') : t('set.tapHint')}</span></button></li>`;
+};
+let setOpen = null;   // { id, pick: false, q: '' }
+function openSet(id) {
+  setOpen = { id, pick: false, q: '' };
+  closeSheet();
+  const el = document.createElement('div');
+  el.id = 'scrim'; el.className = 'scrim';
+  el.innerHTML = '<div class="panel" role="dialog" aria-modal="true"></div>';
+  el.addEventListener('click', e => { if (e.target === el) closeSet(); });
+  document.body.appendChild(el);
+  drawSet();
+}
+function closeSet() {
+  setOpen = null; closeSheet();
+  if (currentView === 'team') renderTeam();
+}
+function drawSet() {
+  const panel = document.querySelector('#scrim .panel');
+  if (!panel || !setOpen) return;
+  const m = byId.get(setOpen.id), x = getSet(m.i);
+  panel.setAttribute('aria-label', m.n);
+  const head = `<div class="p-head">${tile(m)}<div class="p-id"><div class="p-name">${esc(m.n)}</div><div class="tys">${m.t.map(y => badge(y)).join('')}</div></div>
+    <button class="btn" data-done>${t('set.done')}</button></div>`;
+  if (setOpen.pick) {
+    panel.innerHTML = `${head}<div class="p-body">
+      <div class="p-bar"><button class="btn flat" data-back>‹ ${t('set.back')}</button>
+        <div class="searchbar"><span class="mag" aria-hidden="true"></span><input id="set-mq" type="search" placeholder="${t('set.searchMoves')}" aria-label="${t('set.searchMoves')}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(setOpen.q)}"></div></div>
+      <ul class="list" id="set-ml"></ul></div>`;
+    drawMovePick();
+    return;
+  }
+  const hidden = t(DATA.gen === 5 ? 'detail.hiddenDW' : 'detail.hidden');
+  const mvRow = (i, k) => { const [name, ty, cls, pw] = MOVES[i]; return `<div class="smv">${badge(ty)}<span class="mn">${esc(name)}</span><span class="ms">${t(CLASS[cls])}${cls > 1 && pw > 1 ? ' · ' + pw : ''}</span><button class="x" data-dropmove="${k}" aria-label="${esc(t('set.remove', { name }))}">×</button></div>`; };
+  const natName = x.n === null ? '' : NATURES[x.n] + (Math.floor(x.n / 5) === x.n % 5 ? ` <small>${t('set.neutral')}</small>`
+    : ` <small class="up">+${esc(statName(STAT[NAT_STAT[Math.floor(x.n / 5)]], true))}</small> <small class="down">−${esc(statName(STAT[NAT_STAT[x.n % 5]], true))}</small>`);
+  const half = setOpen.half || {}, up = x.n === null ? half.up ?? -1 : Math.floor(x.n / 5), down = x.n === null ? half.down ?? -1 : x.n % 5;   // one side picked so far
+  const chips = (kind, on) => NAT_SHOW.map(k => `<button class="chip" data-${kind}="${k}" aria-pressed="${on === k}" aria-label="${esc((kind === 'up' ? '+' : '−') + statName(STAT[NAT_STAT[k]]))}">${t(NAT_KEY[k])}</button>`).join('');
+  const items = DATA.gen >= 2 ? DATA.items || [] : [];
+  panel.innerHTML = `${head}<div class="p-body">
+    <section class="p-sec"><h3>${t('set.moves')} <span class="n">${x.m.length}/4</span></h3>
+      ${x.m.map(mvRow).join('')}
+      ${x.m.length < 4 ? `<button class="btn flat wide" data-addmove>＋ ${t('set.addMove')}</button>` : ''}</section>
+    ${DATA.gen >= 3 ? `<section class="p-sec"><h3>${t('set.ability')}</h3><div class="chips">${m.a.map(([a, h]) =>
+      `<button class="chip" data-abil="${a}" aria-pressed="${x.a === a}">${esc(DATA.abil[a])}${h ? ` <small>(${hidden})</small>` : ''}</button>`).join('')}</div></section>
+    <section class="p-sec"><h3>${t('set.nature')}</h3>
+      <div class="nat-name">${natName || `<span class="note">${t('set.natureHint')}</span>`}</div>
+      <div class="nat-lbl up">${t('set.up')}</div><div class="chips nat">${chips('up', up)}</div>
+      <div class="nat-lbl down">${t('set.down')}</div><div class="chips nat">${chips('down', down)}</div></section>` : ''}
+    ${items.length ? `<section class="p-sec"><h3><label for="set-item">${t('set.item')}</label></h3>
+      <select id="set-item"><option value="">${t('set.noItem')}</option>${items.map(r => `<option value="${esc(r[0])}"${x.h === r[0] ? ' selected' : ''}>${esc(r[0])}</option>`).join('')}</select></section>` : ''}
+    <button class="btn flat wide" data-id="${m.i}">${t('set.openPage')}</button></div>`;
+}
+function drawMovePick() {
+  const m = byId.get(setOpen.id), have = getSet(m.i).m, q = setOpen.q.trim().toLowerCase();
+  const list = learnable(m).filter(i => !have.includes(i) && (!q || MOVES[i][0].toLowerCase().includes(q) || T[MOVES[i][1]].toLowerCase().startsWith(q) || typeName(T[MOVES[i][1]]).toLowerCase().startsWith(q)))
+    .sort((a, b) => MOVES[a][0].localeCompare(MOVES[b][0]));
+  $('set-ml').innerHTML = list.length ? list.map(i => { const [name, ty, cls, pw] = MOVES[i];
+    return `<li><button class="pmv" data-pickmove="${i}">${badge(ty)}<span class="mn">${esc(name)}</span><span class="ms">${t(CLASS[cls])}${cls > 1 && pw > 1 ? ' · ' + pw : ''}</span></button></li>`; }).join('')
+    : `<li class="note">${t('set.noMoves')}</li>`;
+}
+document.addEventListener('click', e => {
+  if (!setOpen || !e.target.closest('#scrim .panel')) return;
+  const x = getSet(setOpen.id), el = e.target;
+  if (el.closest('[data-done]')) return closeSet();
+  if (el.closest('[data-addmove]')) { setOpen.pick = true; setOpen.q = ''; drawSet(); const q = $('set-mq'); if (q && !matchMedia('(pointer: coarse)').matches) q.focus(); return; }
+  if (el.closest('[data-back]')) { setOpen.pick = false; return drawSet(); }
+  const pm = el.closest('[data-pickmove]');
+  if (pm) { if (x.m.length < 4) x.m.push(+pm.dataset.pickmove); saveSet(setOpen.id, x); setOpen.pick = false; return drawSet(); }
+  const dm = el.closest('[data-dropmove]');
+  if (dm) { x.m.splice(+dm.dataset.dropmove, 1); saveSet(setOpen.id, x); return drawSet(); }
+  const ab = el.closest('[data-abil]');
+  if (ab) { x.a = x.a === +ab.dataset.abil ? null : +ab.dataset.abil; saveSet(setOpen.id, x); return drawSet(); }
+  const nu = el.closest('[data-up]'), nd = el.closest('[data-down]');
+  if (nu || nd) {
+    const half = setOpen.half || {};
+    let up = x.n === null ? half.up ?? null : Math.floor(x.n / 5), down = x.n === null ? half.down ?? null : x.n % 5;
+    if (nu) up = up === +nu.dataset.up ? null : +nu.dataset.up;
+    if (nd) down = down === +nd.dataset.down ? null : +nd.dataset.down;
+    setOpen.half = { up, down };
+    x.n = up !== null && down !== null ? up * 5 + down : null;
+    saveSet(setOpen.id, x); return drawSet();
+  }
+  if (el.closest('[data-id]')) { setOpen = null; if (currentView === 'team') renderTeam(); }   // the Pokémon page opens and its route closes the panel
+});
+document.addEventListener('input', e => { if (setOpen && e.target.id === 'set-mq') { setOpen.q = e.target.value; drawMovePick(); } });
+document.addEventListener('change', e => { if (setOpen && e.target.id === 'set-item') { const x = getSet(setOpen.id); x.h = e.target.value || null; saveSet(setOpen.id, x); } });
 
 /* ---- options ---- */
 const ZOOMS = [['zoom.small', .9], ['zoom.normal', 1], ['zoom.large', 1.15], ['zoom.largest', 1.3]];
@@ -1828,7 +2049,9 @@ const WIDGET_SCRIPT = "// Pokédex team widget for the Scriptable app (iOS).\n//
 /* the QR link carries the caught list as a bit set (cb: bit n-1 for Pokémon n) so a long list still fits a QR a camera reads */
 const bitsOf = ids => { const b = new Uint8Array(Math.ceil(Math.max(0, ...ids) / 8)); ids.forEach(i => { b[(i - 1) >> 3] |= 1 << ((i - 1) & 7); }); return btoa(String.fromCharCode(...b)); };
 const idsOf = s => { const b = atob(s), out = []; for (let k = 0; k < b.length; k++) for (let j = 0; j < 8; j++) if (b.charCodeAt(k) >> j & 1) out.push(k * 8 + j + 1); return out; };
-const makeCode = (withShiny = false, short = false) => 'PDX1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ g: DATA.key, t: [...party], ...(short ? { cb: bitsOf([...caught]) } : { c: [...caught] }), ...(withShiny ? { s: readShiny() } : {}) }))));
+/* d: the team members' moves, ability, nature and item (Team details), when any are set */
+const teamSets = () => { const all = readSets(DATA.key), d = {}; party.forEach(i => { if (all[i]) d[i] = all[i]; }); return Object.keys(d).length ? { d } : {}; };
+const makeCode = (withShiny = false, short = false) => 'PDX1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ g: DATA.key, t: [...party], ...(short ? { cb: bitsOf([...caught]) } : { c: [...caught] }), ...teamSets(), ...(withShiny ? { s: readShiny() } : {}) }))));
 const decodeCode = text => JSON.parse(decodeURIComponent(escape(atob(text.trim().replace(/^PDX1\./, '')))));
 function readCode(text) {
   const d = decodeCode(text);
@@ -4650,7 +4873,10 @@ $('open-shiny').onclick = () => { location.hash = 'shiny'; route(); };
 $('open-more').onclick = () => go(currentView === 'more' || !DATA ? '' : 'more');
 $('game-btn').onclick = () => go(currentView === 'games' && DATA ? lastList : 'games');
 $('view-games').addEventListener('click', e => { const b = e.target.closest('[data-game]'); if (b) chooseGame(b.dataset.game); });
-$('view-team').addEventListener('click', e => { if (e.target.closest('#team-go')) go(''); if (e.target.closest('#dock-go')) go('dock'); });
+$('view-team').addEventListener('click', e => {
+  if (e.target.closest('#team-go')) go(''); if (e.target.closest('#dock-go')) go('dock');
+  const r = e.target.closest('[data-set]'); if (r) openSet(+r.dataset.set);
+});
 /* a phone turned sideways opens the dock; turning it upright goes back to where you were */
 let beforeDock = '';
 const sideways = matchMedia('(orientation: landscape) and (max-height: 500px)');
@@ -4713,6 +4939,7 @@ $('view-more').addEventListener('click', e => {
       const d = readCode($('code-in').value);
       store('party:' + d.g, new Set(d.t)); store('caught:' + d.g, new Set(d.c));
       if (d.s && typeof d.s === 'object') mergeShiny(d.s);
+      if (d.d && typeof d.d === 'object' && !Array.isArray(d.d)) store('set:' + d.g, JSON.stringify(Object.assign(readSets(d.g), d.d)));   // checked when read
       if (d.g === DATA.key) { party = new Set(d.t); caught = new Set(d.c); saveParty(); }
       optMsg = t('opt.restored', { t: d.t.length, c: d.c.length, game: gameOf(d.g).n });
       renderMore();

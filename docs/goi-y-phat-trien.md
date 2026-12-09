@@ -23,7 +23,7 @@ Ghi lại để chủ repo (hoặc phiên Claude sau) làm tiếp khi có thời
 - **Dấu ✦ trong Dex** cho con đã ra shiny ở game đang chơi.
 - **Sao lưu bằng mã QR**: Options → Sao lưu → Hiện mã QR. Máy kia quét bằng camera, app mở với mã đã điền sẵn, chỉ cần bấm Khôi phục.
 - **Ability trong khắc hệ**: trang Pokémon, mục Hệ, thêm hàng cho ability đổi khắc hệ (Levitate → Ground ×0…).
-- **Mẫu đội hình chi tiết**: `docs/mau-doi-hinh/` (Mẫu A gọn, Mẫu B chạm để mở). Chờ chủ repo chọn.
+- **Đội hình chi tiết (Mẫu B, chủ repo chọn)**: ở tab Đội, chạm một con để chọn 4 chiêu, đặc tính, tính cách và item cầm. Phần "Dùng con nào để đấu" tính theo chiêu đã chọn. Có trong mã sao lưu và mã QR. Bản vẽ ở `docs/mau-doi-hinh/`.
 - **Điều tra thêm game mới**: `docs/them-game-moi.md`.
 
 ## Tham khảo các app tương tự
@@ -64,7 +64,7 @@ App của mình đã có:
 3. **Nhiều lượt săn cùng lúc** (vừa). Chủ repo tạm gác lại.
    - Hiện chỉ có một `hunt`; đổi thành danh sách và có nút chuyển qua lại.
    - Phải giữ đọc được dữ liệu cũ: `hunt` đơn trở thành phần tử đầu của danh sách.
-4. **Chi tiết đội hình** (vừa–khó). Đã có mẫu ở `docs/mau-doi-hinh/`, chờ chủ repo chọn A hay B. Mỗi con trong đội ★ có 4 chiêu, nature và item cầm.
+4. ~~**Chi tiết đội hình**~~ (đã làm theo Mẫu B ngày 2026-12-09). Bước sau: tab Ask dùng chiêu đã chọn để gợi ý. Mỗi con trong đội ★ có 4 chiêu, nature và item cầm.
    - Dùng lại dữ liệu chiêu sẵn có.
    - Tab Ask có thể dựa vào đó để gợi ý tốt hơn.
 5. ~~**Danh sách đã bắt shiny theo game (shiny dex)**~~ (đã làm: dấu ✦).

@@ -702,11 +702,11 @@ test('desktop review: panes follow game, language, team and zoom; Ask scrolls; r
   // the team pane follows the ☆ Team button on the right
   await page.click('#game-btn'); await page.click('#view-games [data-game="white"]');
   await page.waitForFunction(() => DATA.key === 'white');
-  await page.click('#tab-team'); await page.waitForSelector('#view-team .row[data-id="561"]');
-  await page.click('#view-team .row[data-id="561"]');
+  await page.click('#tab-team'); await page.waitForSelector('#view-team .row[data-set="561"]');
+  await page.click('#view-team .row[data-set="561"]'); await page.click('.panel [data-id="561"]');   // a team member opens its details; they open the page
   await page.waitForSelector('#view-detail #party-btn');
   await page.click('#view-detail #party-btn');
-  await page.waitForFunction(() => !document.querySelector('#view-team .row[data-id="561"]'));
+  await page.waitForFunction(() => !document.querySelector('#view-team .row[data-set="561"]'));
   // the game picker uses the whole width
   await page.click('#game-btn');
   await page.waitForSelector('body.picking #view-games:not([hidden]) .gpick');   // the picker opens on the next hash change
@@ -768,7 +768,7 @@ test('desktop: list left, Pokémon right, sidebar tabs', async browser => {
   assert.ok((await box(page, '#view-detail .jump')).h >= 30, 'the jump chips keep their height in a pane');
   await page.click('#tab-team');
   await page.waitForSelector('#view-team:not([hidden]) .row');
-  await page.click('#view-team .row[data-id="561"]');
+  await page.click('#view-team .row[data-set="561"]'); await page.click('.panel [data-id="561"]');
   await page.waitForFunction(() => /Sigilyph/.test(document.querySelector('#view-detail .hero h2')?.textContent || ''));
   assert.ok(await page.isVisible('#view-team'), 'team stays on the left');
   await page.click('#tab-bosses');
@@ -1936,6 +1936,99 @@ test('types: ability rows follow the game (Lightning Rod blocks Electric from Ge
   assert.ok((await abRows(page, 94)).some(r => /Levitate/.test(r)), 'Emerald Gengar still has Levitate');
   await pick(page, 'red');
   assert.deepStrictEqual(await abRows(page, 94), [], 'Red has no abilities');
+  await ctx.close();
+});
+
+/* Team details (Mockup B, chosen by the owner 2026-12-09): tap a team member to set its moves, ability, nature and item */
+const openSet = async (page, id) => {
+  await page.evaluate(() => { location.hash = 'team'; });
+  await page.click(`#view-team [data-set="${id}"]`);
+  await page.waitForSelector('.panel');
+};
+const addMove = async (page, name) => {
+  await page.click('.panel [data-addmove]');
+  await page.fill('#set-mq', name);
+  await page.click(`#set-ml [data-pickmove]:has-text("${name}")`);
+  await page.waitForSelector('.panel [data-addmove], .panel .smv');
+};
+test('team details: tap a member, choose moves, ability, nature and item; the row shows the moves', async browser => {
+  const { ctx, page } = await withTeam(browser, [530, 495]);
+  await openSet(page, 530);
+  assert.ok(/Excadrill/.test(await page.textContent('.panel .p-name')));
+  await addMove(page, 'Earthquake');
+  await addMove(page, 'Rock Slide');
+  assert.deepStrictEqual(await page.$$eval('.panel .smv .mn', e => e.map(x => x.textContent)), ['Earthquake', 'Rock Slide']);
+  await page.click('.panel [data-abil]:has-text("Mold Breaker")');
+  assert.strictEqual(await page.getAttribute('.panel [data-abil]:has-text("Mold Breaker")', 'aria-pressed'), 'true');
+  await page.click('.panel [data-up="0"]');    // Attack
+  await page.click('.panel [data-down="3"]');  // Sp. Atk
+  assert.ok(/Adamant/.test(await page.textContent('.panel .nat-name')));
+  await page.selectOption('#set-item', 'Soft Sand');
+  await page.click('.panel [data-done]');
+  assert.strictEqual(await page.locator('.panel').count(), 0);
+  assert.ok(/Earthquake · Rock Slide/.test(await page.textContent('#view-team [data-set="530"]')));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('set:white'))['530']);
+  assert.deepStrictEqual([saved.m.length, saved.n, saved.h], [2, 3, 'Soft Sand']);
+  /* it stays after a reload, and the panel shows it again */
+  await page.reload(); await page.waitForSelector('#view-team .set-row');
+  await openSet(page, 530);
+  assert.deepStrictEqual(await page.$$eval('.panel .smv .mn', e => e.map(x => x.textContent)), ['Earthquake', 'Rock Slide']);
+  assert.strictEqual(await page.inputValue('#set-item'), 'Soft Sand');
+  await page.click('.panel [data-dropmove="0"]');
+  assert.deepStrictEqual(await page.$$eval('.panel .smv .mn', e => e.map(x => x.textContent)), ['Rock Slide']);
+  /* the panel can open the Pokémon page */
+  await page.click('.panel [data-id="530"]');
+  await page.waitForSelector('#view-detail:not([hidden]) #s-types');
+  assert.strictEqual(await page.locator('.panel').count(), 0);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('team details: the move list has only moves it learns in this game, and stops at 4', async browser => {
+  const { ctx, page } = await withTeam(browser, [530]);
+  await openSet(page, 530);
+  await page.click('.panel [data-addmove]');
+  const names = await page.$$eval('#set-ml [data-pickmove] .mn', e => e.map(x => x.textContent));
+  assert.ok(names.includes('Earthquake') && names.includes('Metal Claw'), 'level-up and TM moves');
+  assert.ok(!names.includes('Thunderbolt') && !names.includes('Surf'), 'nothing it cannot learn');
+  await page.click('.panel [data-back]');
+  for (const n of ['Earthquake', 'Rock Slide', 'X-Scissor', 'Swords Dance']) await addMove(page, n);
+  assert.strictEqual(await page.locator('.panel [data-addmove]').count(), 0, 'no fifth move');
+  await ctx.close();
+});
+test('team details: Gen I has moves only; Gen II adds the held item', async browser => {
+  const { ctx, page } = await open(browser);
+  await pick(page, 'red');
+  await page.evaluate(() => localStorage.setItem('party:red', '[6]'));
+  await page.reload(); await page.waitForSelector('#list .row');
+  await openSet(page, 6);
+  assert.strictEqual(await page.locator('.panel [data-addmove]').count(), 1);
+  assert.strictEqual(await page.locator('.panel [data-abil], .panel [data-up], #set-item').count(), 0);
+  await page.click('.panel [data-done]');
+  await pick(page, 'crystal');
+  await page.evaluate(() => localStorage.setItem('party:crystal', '[6]'));
+  await page.reload(); await page.waitForSelector('#list .row');
+  await openSet(page, 6);
+  assert.strictEqual(await page.locator('#set-item').count(), 1);
+  assert.strictEqual(await page.locator('.panel [data-abil], .panel [data-up]').count(), 0);
+  await ctx.close();
+});
+test('team details: chosen moves decide who hits what, and they travel in the backup code', async browser => {
+  let { ctx, page } = await withTeam(browser, [530]);
+  await page.evaluate(() => { location.hash = 'team'; });
+  await page.waitForSelector('#view-team .cover');
+  const whoFor = type => page.$$eval('#view-team .cover .ty', (bs, ty) => { const b = bs.find(x => x.textContent.trim().toLowerCase() === ty.toLowerCase()); return b ? b.nextElementSibling.textContent : ''; }, type);
+  assert.ok(/Excadrill/.test(await whoFor('ELECTRIC')), 'own Ground type hits Electric');
+  await openSet(page, 530); await addMove(page, 'Rock Slide'); await page.click('.panel [data-done]');
+  assert.ok(/Excadrill/.test(await whoFor('FLYING')), 'Rock Slide hits Flying');
+  assert.ok(!/Excadrill/.test(await whoFor('ELECTRIC')), 'counted by its moves now');
+  await page.evaluate(() => { location.hash = 'more'; }); await page.waitForSelector('#code-out');
+  const code = await page.inputValue('#code-out');
+  await ctx.close();
+  ({ ctx, page } = await open(browser));
+  await page.evaluate(() => { location.hash = 'more'; }); await page.waitForSelector('#code-in');
+  await page.fill('#code-in', code); await page.click('#code-load');
+  const got = await page.evaluate(() => JSON.parse(localStorage.getItem('set:white')));
+  assert.strictEqual(got['530'].m.length, 1);
   await ctx.close();
 });
 
