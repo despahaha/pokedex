@@ -443,9 +443,10 @@ try { zoom = +localStorage.getItem('zoom') || 1; } catch (e) {}
 const applyZoom = () => { document.body.style.zoom = zoom === 1 ? '' : zoom; document.documentElement.style.setProperty('--zoom', zoom); };   // the desktop panes divide 100dvh/100vw by it
 const WIDGET_SCRIPT = /*WIDGET*/;
 /* team code: the game it belongs to, the team and the caught list. Codes from before games existed belong to White. */
-const makeCode = () => 'PDX1.' + btoa(JSON.stringify({ g: DATA.key, t: [...party], c: [...caught] }));
+/* the Options backup also carries the shiny hunt and Found list (s); the team code you share does not */
+const makeCode = (withShiny = false) => 'PDX1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ g: DATA.key, t: [...party], c: [...caught], ...(withShiny ? { s: readShiny() } : {}) }))));
 function readCode(text) {
-  const d = JSON.parse(atob(text.trim().replace(/^PDX1\./, '')));
+  const d = JSON.parse(decodeURIComponent(escape(atob(text.trim().replace(/^PDX1\./, '')))));
   d.g = d.g || 'white';
   const ok = a => Array.isArray(a) && a.every(i => Number.isInteger(i) && i > 0 && (d.g !== DATA.key || byId.has(i)));
   if (!GAMES.some(g => g.k === d.g) || !ok(d.t) || !ok(d.c)) throw new Error('bad');
@@ -474,7 +475,7 @@ function renderMore() {
       <div class="sizes">${ZOOMS.map(([n, z]) => `<button class="btn flat" data-zoom="${z}" aria-pressed="${z === zoom}">${t(n)}</button>`).join('')}</div></section>
     <section class="box"><h2><span class="ico">▶</span>${t('opt.backup')}</h2>
       <p class="note">${esc(t('opt.backupNote', { game: DATA.name }))}</p>
-      <textarea class="code" id="code-out" readonly aria-label="${t('opt.code')}">${makeCode()}</textarea>
+      <textarea class="code" id="code-out" readonly aria-label="${t('opt.code')}">${makeCode(true)}</textarea>
       <button class="btn flat wide" id="code-copy">${t('opt.copyCode')}</button>
       <div class="sub" style="margin-top:14px">${t('opt.restoreTitle')}</div>
       <textarea class="code" id="code-in" placeholder="${t('opt.pastePh')}" aria-label="${t('opt.codeIn')}"></textarea>
@@ -907,6 +908,7 @@ $('view-more').addEventListener('click', e => {
     try {
       const d = readCode($('code-in').value);
       store('party:' + d.g, new Set(d.t)); store('caught:' + d.g, new Set(d.c));
+      if (d.s && typeof d.s === 'object') mergeShiny(d.s);
       if (d.g === DATA.key) { party = new Set(d.t); caught = new Set(d.c); saveParty(); }
       optMsg = t('opt.restored', { t: d.t.length, c: d.c.length, game: gameOf(d.g).n });
       renderMore();
@@ -916,19 +918,42 @@ $('view-more').addEventListener('click', e => {
 
 /* ---- Shiny hunt counter: one hunt at a time, kept on the device and across games ---- */
 const shinyOdds = gen => gen <= 1 ? 0 : gen <= 5 ? 8192 : 4096;
-function readShiny() {
+/* what the hunt's game allows: the Masuda method (breeding with a parent from another language's game, Gen IV on, not in
+   Let's Go) and the Shiny Charm (Black 2 / White 2, then Gen VI on). Each adds rolls: Masuda 4 in Gen IV, 5 from Gen V;
+   the Charm 2. */
+const shinyMods = (key, gen) => ({ m: gen >= 4 && !/^lets-go/.test(key), ch: gen >= 6 || key === 'black-2' || key === 'white-2' });
+function huntOdds(h) {
+  const g = shinyGame(h.g), base = shinyOdds(g.gen) || 8192, can = shinyMods(h.g, g.gen);
+  const rolls = 1 + (can.ch && h.ch ? 2 : 0) + (can.m && h.m ? (g.gen === 4 ? 4 : 5) : 0);
+  return Math.round(base / rolls);
+}
+function shinyChance(h) {
+  if (!h.c) return '';
+  const p = 1 - Math.pow(1 - 1 / huntOdds(h), h.c);
+  const pct = (p * 100).toLocaleString(inVi() ? 'vi-VN' : 'en-US', { maximumFractionDigits: p < .01 ? 1 : 0 });
+  return t('shiny.chance', { p: pct + '%' });
+}
+function readShiny(raw) {
   try {
-    const d = JSON.parse(localStorage.getItem('shiny'));
+    const d = raw !== undefined ? raw : JSON.parse(localStorage.getItem('shiny'));
     const mon = x => x && typeof x.g === 'string' && Number.isInteger(x.i) && typeof x.n === 'string';
     const cnt = c => Number.isFinite(+c) && +c > 0 ? Math.floor(+c) : 0;
     return {
-      hunt: d && mon(d.hunt) ? { g: d.hunt.g, i: d.hunt.i, n: d.hunt.n, c: cnt(d.hunt.c) } : null,
+      hunt: d && mon(d.hunt) ? { g: d.hunt.g, i: d.hunt.i, n: d.hunt.n, c: cnt(d.hunt.c), m: d.hunt.m === true, ch: d.hunt.ch === true } : null,
       found: d && Array.isArray(d.found) ? d.found.filter(mon).map(f => ({ g: f.g, i: f.i, n: f.n, c: cnt(f.c), d: typeof f.d === 'string' ? f.d : '' })) : []
     };
   } catch (e) { return { hunt: null, found: [] }; }
 }
 const fmtN = n => n.toLocaleString(inVi() ? 'vi-VN' : 'en-US');
 const saveShiny = s => store('shiny', JSON.stringify(s));
+/* a backup's shiny data joins this device's: Found entries are added once; its hunt is taken when there is none here,
+   or when it is the same Pokémon with a higher count */
+function mergeShiny(raw) {
+  const inc = readShiny(raw), s = readShiny(), same = (a, b) => a.g === b.g && a.i === b.i;
+  inc.found.forEach(f => { if (!s.found.some(x => same(x, f) && x.c === f.c && x.d === f.d)) s.found.push(f); });
+  if (inc.hunt && (!s.hunt || (same(s.hunt, inc.hunt) && inc.hunt.c > s.hunt.c))) s.hunt = inc.hunt;
+  saveShiny(s); syncShinyBadge();
+}
 function syncShinyBadge() {
   const h = readShiny().hunt, n = $('shiny-n');
   n.hidden = !h; n.textContent = h ? fmtN(h.c) : '';
@@ -964,7 +989,7 @@ function renderShiny() {
   }
   let head;
   if (hunt) {
-    const g = shinyGame(hunt.g), odds = shinyOdds(g.gen) || 8192;
+    const g = shinyGame(hunt.g), odds = huntOdds(hunt);
     const m = hunt.g === DATA.key ? byId.get(hunt.i) : null;
     head = `<section class="box hero sh-hero"${m ? ` style="--frame:${COL[m.t[0]]}"` : ''}>
         <button class="more" id="shiny-more" aria-label="${t('shiny.more')}">···</button>
@@ -974,7 +999,8 @@ function renderShiny() {
         ${m ? `<div class="tys">${m.t.map(x => badge(x)).join('')}</div>` : ''}
         <button class="pill" id="shiny-found">${t('shiny.gotIt')}</button>
         <div class="sh-big" id="shiny-count" aria-live="polite">${fmtN(hunt.c)}</div>
-        <div class="sh-odds">${t('shiny.count', { n: odds })}</div>
+        <div class="sh-odds">${t('shiny.count', { n: odds })}${hunt.m && shinyMods(hunt.g, g.gen).m ? ' · Masuda' : ''}${hunt.ch && shinyMods(hunt.g, g.gen).ch ? ' · Shiny Charm' : ''}</div>
+        <div class="sh-chance">${shinyChance(hunt)}</div>
       </section>`;
   } else {
     head = DATA.gen <= 1
@@ -985,7 +1011,7 @@ function renderShiny() {
     : `<p class="note">${t('shiny.none')}</p>`;
   $('view-shiny').innerHTML = `<div class="dnav sh-nav"><button class="btn" id="shiny-back">‹ ${t('shiny.back')}</button><h2 class="sh-ttl">${t('shiny.title')}</h2></div>
     <div class="sh-top">${head}</div>
-    <section class="sh-found"><h3 class="lbl">${t('shiny.found')}</h3>${list}</section>${hunt ? `<div class="pm"><button id="shiny-minus" aria-label="${t('shiny.minus')}">−</button><button id="shiny-plus" aria-label="${t('shiny.plus')}">+</button></div>` : ''}`;
+    <section class="sh-found"><h3 class="lbl">${t('shiny.found')}</h3>${list}</section>${hunt ? `<div class="pm"><button id="shiny-minus" aria-label="${t('shiny.minus')}">−</button><button id="shiny-plus" aria-label="${t('shiny.plus')}">+</button></div><p class="sh-keys">${t('shiny.keys')}</p>` : ''}`;
 }
 function drawShinyPick() {
   const q = ($('shiny-q') ? $('shiny-q').value : '').trim().toLowerCase();
@@ -1009,8 +1035,16 @@ function shinyBump(d) {
   s.hunt.c = Math.max(0, s.hunt.c + d);
   saveShiny(s);
   $('shiny-count').textContent = fmtN(s.hunt.c);
+  const ch = document.querySelector('#view-shiny .sh-chance'); if (ch) ch.textContent = shinyChance(s.hunt);
   syncShinyBadge();
 }
+/* a keyboard next to an emulator: Space or + counts, − takes one off (only on the counter, never while typing or with a sheet open) */
+document.addEventListener('keydown', e => {
+  if (currentView !== 'shiny' || location.hash === '#shiny-pick' || !$('shiny-plus') || $('scrim')) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === ' ' || e.key === '+' || e.key === '=' || e.key === 'ArrowUp') { e.preventDefault(); shinyBump(1); }
+  else if (e.key === '-' || e.key === '_' || e.key === 'ArrowDown') { e.preventDefault(); shinyBump(-1); }
+});
 $('view-shiny').addEventListener('click', e => {
   if (e.target.closest('#shiny-back')) {
     if (location.hash === '#shiny-pick') return pickFromShiny ? history.back() : go('shiny');
@@ -1032,7 +1066,14 @@ $('view-shiny').addEventListener('click', e => {
   }
   const h = readShiny().hunt; if (!h) return;
   if (e.target.closest('#shiny-more')) {
-    const el = openSheet(`<div class="q">${esc(h.n)} · ${t('shiny.after', { n: fmtN(h.c) })}</div><button class="sheet-btn" data-act="change">${t('shiny.change')}</button><button class="sheet-btn red" data-act="reset">${t('shiny.reset')}</button>`);
+    const can = shinyMods(h.g, shinyGame(h.g).gen);
+    const mod = (k, label) => can[k] ? `<button class="sheet-btn" data-mod="${k}" aria-pressed="${!!h[k]}">${h[k] ? '✓ ' : ''}${label}</button>` : '';
+    const el = openSheet(`<div class="q">${esc(h.n)} · ${t('shiny.after', { n: fmtN(h.c) })}</div>${mod('m', t('shiny.masuda'))}${mod('ch', 'Shiny Charm')}<button class="sheet-btn" data-act="change">${t('shiny.change')}</button><button class="sheet-btn red" data-act="reset">${t('shiny.reset')}</button>`);
+    el.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => {
+      closeSheet();
+      const s = readShiny(); if (!s.hunt) return;
+      s.hunt[b.dataset.mod] = !s.hunt[b.dataset.mod]; saveShiny(s); renderShiny();
+    });
     el.querySelector('[data-act="change"]').onclick = () => { closeSheet(); go('shiny-pick'); };
     el.querySelector('[data-act="reset"]').onclick = () => {
       const el2 = openSheet(`<div class="q">${esc(t('shiny.resetAsk', { name: h.n, n: fmtN(h.c) }))}</div><button class="sheet-btn red" data-ok>${t('shiny.reset')}</button>`);

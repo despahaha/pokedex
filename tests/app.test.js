@@ -1427,6 +1427,78 @@ for (const [w, h] of [[390, 844], [375, 667]]) test(`shiny hero: at ${w}×${h} t
   assert.ok(r.plus.bottom <= r.tabs.top + 1, '+ above the tabs');
   await ctx.close();
 });
+const shinyAt = (game, hunt, extra = {}) => ({ storage: { game, shiny: JSON.stringify({ hunt, found: [] }), ...extra } });
+const oddsText = page => page.textContent('#view-shiny .sh-odds');
+const moreToggle = async (page, mod) => { await page.click('#shiny-more'); await page.click(`.sheet [data-mod="${mod}"]`); };
+test('shiny odds: Masuda and Shiny Charm by generation, kept with the hunt', async browser => {
+  let { ctx, page } = await open(browser, shinyAt('white', { g: 'white', i: 592, n: 'Frillish', c: 0 }));
+  await page.click('#open-shiny');
+  await page.click('#shiny-more');
+  assert.strictEqual(await page.locator('.sheet [data-mod="ch"]').count(), 0, 'no Shiny Charm in Black/White');
+  await page.click('.sheet [data-mod="m"]');
+  assert.match(await oddsText(page), /1\/1365\b/);
+  assert.strictEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('shiny'))).hunt.m, true);
+  await ctx.close();
+  ({ ctx, page } = await open(browser, shinyAt('black-2', { g: 'black-2', i: 592, n: 'Frillish', c: 0 })));
+  await page.click('#open-shiny');
+  await moreToggle(page, 'ch'); assert.match(await oddsText(page), /1\/2731\b/);
+  await moreToggle(page, 'm'); assert.match(await oddsText(page), /1\/1024\b/);
+  await ctx.close();
+  ({ ctx, page } = await open(browser, shinyAt('x', { g: 'x', i: 25, n: 'Pikachu', c: 0, m: true, ch: true })));
+  await page.click('#open-shiny'); assert.match(await oddsText(page), /1\/512\b/);
+  await ctx.close();
+  ({ ctx, page } = await open(browser, shinyAt('lets-go-pikachu', { g: 'lets-go-pikachu', i: 25, n: 'Pikachu', c: 0 })));
+  await page.click('#open-shiny'); await page.click('#shiny-more');
+  assert.strictEqual(await page.locator('.sheet [data-mod="m"]').count(), 0, 'no breeding in Let\'s Go');
+  await page.click('.sheet [data-mod="ch"]'); assert.match(await oddsText(page), /1\/1365\b/);
+  await ctx.close();
+  ({ ctx, page } = await open(browser, shinyAt('diamond', { g: 'diamond', i: 25, n: 'Pikachu', c: 0 })));
+  await page.click('#open-shiny'); await moreToggle(page, 'm'); assert.match(await oddsText(page), /1\/1638\b/);
+  await ctx.close();
+});
+test('shiny odds: the chance it would have shown by now follows the count', async browser => {
+  const { ctx, page } = await open(browser, shinyAt('white', { g: 'white', i: 592, n: 'Frillish', c: 1234 }));
+  await page.click('#open-shiny');
+  assert.match(await page.textContent('#view-shiny .sh-chance'), /14%/);
+  await page.click('#shiny-plus');
+  assert.match(await page.textContent('#view-shiny .sh-chance'), /14%/);
+  await ctx.close();
+});
+test('shiny keys: on a wide screen Space and + count, − takes one off, not while typing', async browser => {
+  const { ctx, page } = await open(browser, { viewport: { width: 1280, height: 800 }, ...shinyAt('white', { g: 'white', i: 592, n: 'Frillish', c: 0 }) });
+  await page.click('#open-shiny'); await page.waitForSelector('#shiny-count');
+  await page.keyboard.press('Space'); await page.keyboard.press('Space'); await page.keyboard.press('+'); await page.keyboard.press('-');
+  assert.strictEqual(await page.textContent('#shiny-count'), '2');
+  await page.click('#shiny-more'); await page.keyboard.press('Space');
+  assert.strictEqual(await page.textContent('#shiny-count'), '2', 'not with a sheet open');
+  await ctx.close();
+});
+test('backup code keeps the shiny hunt and the Found list; the team code does not', async browser => {
+  const s = { hunt: { g: 'white', i: 592, n: 'Frillish', c: 321, m: true }, found: [{ g: 'white', i: 133, n: 'Eevee', c: 800, d: '2026-12-01' }] };
+  let { ctx, page } = await open(browser, { storage: { game: 'white', shiny: JSON.stringify(s) } });
+  await page.evaluate(() => { location.hash = 'more'; }); await page.waitForSelector('#code-out');
+  const code = await page.inputValue('#code-out');
+  await ctx.close();
+  ({ ctx, page } = await open(browser, { storage: { game: 'white', shiny: JSON.stringify({ hunt: null, found: [{ g: 'red', i: 1, n: 'Bulbasaur', c: 5, d: '2026-11-01' }] }) } }));
+  await page.evaluate(() => { location.hash = 'more'; }); await page.waitForSelector('#code-in');
+  await page.fill('#code-in', code); await page.click('#code-load');
+  const got = JSON.parse(await page.evaluate(() => localStorage.getItem('shiny')));
+  assert.deepStrictEqual([got.hunt.i, got.hunt.c, got.hunt.m], [592, 321, true]);
+  assert.deepStrictEqual(got.found.map(f => f.n).sort(), ['Bulbasaur', 'Eevee']);
+  await page.fill('#code-in', code); await page.click('#code-load');
+  assert.strictEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('shiny'))).found.length, 2, 'no duplicates');
+  const team = await page.evaluate(() => makeCode());
+  assert.ok(!JSON.parse(atob(team.replace(/^PDX1\./, ''))).s, 'team code carries no shiny data');
+  await ctx.close();
+});
+test('shiny hero: on a wide screen − and + sit under the card, not over it, with the key hint', async browser => {
+  const { ctx, page } = await open(browser, { viewport: { width: 1280, height: 800 }, storage: shinySeed({ g: 'white', i: 592, n: 'Frillish', c: 1234 }, 3) });
+  await page.click('#open-shiny'); await page.waitForSelector('#shiny-count');
+  const [hero, pm] = await page.$$eval('.sh-hero, .pm', es => es.map(e => e.getBoundingClientRect()));
+  assert.ok(pm.top >= hero.bottom, `pm ${pm.top} under hero ${hero.bottom}`);
+  assert.ok(await page.locator('.sh-keys').isVisible(), 'key hint shown');
+  await ctx.close();
+});
 test('shiny hero: a hunt from another game still shows its card without a picture of this game', async browser => {
   const { ctx, page } = await open(browser, { storage: { game: 'red', shiny: JSON.stringify({ hunt: { g: 'white', i: 25, n: 'Pikachu', c: 3 }, found: [] }) } });
   await page.click('#open-shiny');
