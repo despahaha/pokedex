@@ -454,6 +454,11 @@ html[data-look="light"] .sheet-btn { color: var(--ink); }
 .sheet-btn.red { color: var(--bad); }
 .sheet-btn.good { color: var(--good); }
 .sheet-btn.cancel { border-radius: 16px; font-weight: 800; }
+/* backup QR: always black on white with a wide quiet edge, so a camera reads it in any look */
+.sheet .q.solo { border-radius: 16px; }
+.sheet .qr { background: #fff; margin-top: -8px; padding: 24px; }
+.sheet .qr svg { display: block; width: min(100%, 300px, 45dvh); height: auto; margin: 0 auto; fill: #000; }
+.sheet .qr-note { background: var(--surface); color: var(--mute); margin: -8px 0 0; padding: 10px 16px 14px; border-radius: 0 0 16px 16px; font-size: 14px; line-height: 1.4; text-align: center; border: var(--card-border); border-top: 0; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + var(--safe-b)); z-index: 50; display: flex; align-items: center; gap: 14px; background: var(--ink); color: var(--bg); border-radius: 999px; padding: 6px 6px 6px 18px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .toast button { background: var(--lv-bg); color: var(--lv-ink); border: 0; border-radius: 999px; font: inherit; font-weight: 800; min-height: 36px; padding: 0 14px; }
 

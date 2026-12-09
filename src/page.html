@@ -140,6 +140,7 @@ const qEl = $('q'), bottomEl = $('bottom');
 const state = { dex: 'unova', q: '', type: -1, onlyNew: false, pickTypes: [], allLocs: false, allMoves: false, moveTab: 'level', shiny: false, lookTab: 'types', itemQ: '', itemKind: 'all', itemOpen: null, itemAll: false };
 
 /*ICONS*/
+/*QR*/
 document.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = icon(el.dataset.icon); });
 /*SPRITES*/
 /* Pictures come from the PokeAPI sprite collection and are never copied into this app: first the sprites of the
@@ -453,10 +454,15 @@ const applyZoom = () => { document.body.style.zoom = zoom === 1 ? '' : zoom; doc
 const WIDGET_SCRIPT = /*WIDGET*/;
 /* team code: the game it belongs to, the team and the caught list. Codes from before games existed belong to White. */
 /* the Options backup also carries the shiny hunt and Found list (s); the team code you share does not */
-const makeCode = (withShiny = false) => 'PDX1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ g: DATA.key, t: [...party], c: [...caught], ...(withShiny ? { s: readShiny() } : {}) }))));
+/* the QR link carries the caught list as a bit set (cb: bit n-1 for Pokémon n) so a long list still fits a QR a camera reads */
+const bitsOf = ids => { const b = new Uint8Array(Math.ceil(Math.max(0, ...ids) / 8)); ids.forEach(i => { b[(i - 1) >> 3] |= 1 << ((i - 1) & 7); }); return btoa(String.fromCharCode(...b)); };
+const idsOf = s => { const b = atob(s), out = []; for (let k = 0; k < b.length; k++) for (let j = 0; j < 8; j++) if (b.charCodeAt(k) >> j & 1) out.push(k * 8 + j + 1); return out; };
+const makeCode = (withShiny = false, short = false) => 'PDX1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ g: DATA.key, t: [...party], ...(short ? { cb: bitsOf([...caught]) } : { c: [...caught] }), ...(withShiny ? { s: readShiny() } : {}) }))));
+const decodeCode = text => JSON.parse(decodeURIComponent(escape(atob(text.trim().replace(/^PDX1\./, '')))));
 function readCode(text) {
-  const d = JSON.parse(decodeURIComponent(escape(atob(text.trim().replace(/^PDX1\./, '')))));
+  const d = decodeCode(text);
   d.g = d.g || 'white';
+  if (typeof d.cb === 'string') d.c = idsOf(d.cb);
   const ok = a => Array.isArray(a) && a.every(i => Number.isInteger(i) && i > 0 && (d.g !== DATA.key || byId.has(i)));
   if (!GAMES.some(g => g.k === d.g) || !ok(d.t) || !ok(d.c)) throw new Error('bad');
   return d;
@@ -486,8 +492,9 @@ function renderMore() {
       <p class="note">${esc(t('opt.backupNote', { game: DATA.name }))}</p>
       <textarea class="code" id="code-out" readonly aria-label="${t('opt.code')}">${makeCode(true)}</textarea>
       <button class="btn flat wide" id="code-copy">${t('opt.copyCode')}</button>
+      <button class="btn flat wide" id="code-qr">${t('opt.showQr')}</button>
       <div class="sub" style="margin-top:14px">${t('opt.restoreTitle')}</div>
-      <textarea class="code" id="code-in" placeholder="${t('opt.pastePh')}" aria-label="${t('opt.codeIn')}"></textarea>
+      <textarea class="code" id="code-in" placeholder="${t('opt.pastePh')}" aria-label="${t('opt.codeIn')}">${esc(importCode || '')}</textarea>
       <button class="btn flat wide" id="code-load">${t('opt.restore')}</button>
       <p class="status" id="opt-msg" role="status">${esc(optMsg)}</p></section>
     <section class="box"><h2><span class="ico">▶</span>${t('opt.widget')}</h2>
@@ -513,7 +520,33 @@ function renderMore() {
       <p class="note">${esc(t('opt.about2', { white: DATA.key === 'white' ? t('opt.white') : '' }))}</p>
       <p class="note">${t(DATA.sprite ? 'opt.sprites' : 'opt.mascots')}</p></section>`;
   optMsg = '';
+  if (importCode) { importCode = null; $('code-in').scrollIntoView({ block: 'center' }); }
   fillAssistant();
+}
+/* the backup as a QR of a link to this app: another phone's camera opens it with the code ready to restore */
+function backupLink() { return location.href.split('#')[0] + '#import=' + makeCode(true, true); }
+function qrSvg(text) {
+  const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(text))); q.make();
+  const n = q.getModuleCount(); let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="${t('opt.qrLabel')}"><path d="${d}"/></svg>`;
+}
+function showQr() {
+  const link = backupLink();
+  let svg = '';
+  try { svg = qrSvg(link); } catch (e) {}
+  openSheet(svg ? `<div class="q">${esc(t('opt.qrTitle', { game: DATA.name }))}</div><div class="qr" data-link="${esc(link)}">${svg}</div><p class="note qr-note">${t('opt.qrNote')}</p>`
+    : `<div class="q solo">${t('opt.qrTooLong')}</div>`);
+}
+/* opened from a backup QR: the code waits in Options. A phone that never chose a game opens the code's game. */
+var importCode = null;   // var: route can run before this line
+function takeImport() {
+  const m = /^#import=(.+)$/.exec(location.hash);
+  if (!m) return null;
+  importCode = decodeURIComponent(m[1]);
+  optMsg = t('opt.fromLink');
+  history.replaceState(null, '', location.href.split('#')[0] + '#more');
+  try { const g = decodeCode(importCode).g; return gameOf(g) ? g : null; } catch (e) { return null; }
 }
 
 function typeRows(ts) {
@@ -724,7 +757,7 @@ function setGameLabels() {
 }
 async function chooseGame(key) {
   if (DATA && DATA.key === key) return go('');
-  try { setGame(await loadGame(key)); go(''); }
+  try { setGame(await loadGame(key)); go(importCode ? 'more' : ''); }
   catch (e) { gameMsg = t('games.loadFail', { game: gameOf(key).n }); renderGames(); window.scrollTo(0, 0); }
 }
 /* Teams and caught lists saved before the app had several games belong to White. */
@@ -754,6 +787,7 @@ function drawPane(v) {
 const scrolls = {};
 let currentHash = '', currentView = 'list', routed = false, shinyFrom = null, pickFromShiny = false;
 function route() {
+  if (location.hash.startsWith('#import=')) takeImport();
   const h = location.hash.replace('#', '');
   const pm = /^p(\d+)$/.exec(h), lm = /^l(\d+)$/.exec(h);
   const view = !DATA ? 'games' : h === 'shiny-pick' ? 'shiny' : pm && byId.has(+pm[1]) ? 'detail' : lm && LOCS[+lm[1]] ? 'place' : h === 'items' ? 'types' : VIEWS.includes(h) && h !== 'list' && h !== 'detail' && h !== 'place' ? h : 'list';
@@ -907,6 +941,7 @@ $('view-more').addEventListener('click', e => {
   };
   if (e.target.closest('#widget-copy')) copyOut(WIDGET_SCRIPT, t('opt.copiedWidget'));
   if (e.target.closest('#team-copy')) copyOut(makeCode(), t('opt.copiedTeam'));
+  if (e.target.closest('#code-qr')) showQr();
   if (e.target.closest('#code-copy')) {
     const box = $('code-out'), done = t => { $('opt-msg').textContent = t; };
     const fallback = () => { box.focus(); box.select(); done(t('opt.codeSelected')); };
@@ -1164,8 +1199,9 @@ window.addEventListener('langchange', () => { if (DATA) { syncFilters(); setGame
 (async () => {
   migrate();
   applyZoom();
+  const fromQr = takeImport();
   let key = INLINE ? INLINE.key : null;
-  try { key = key || localStorage.getItem('game'); } catch (e) {}
+  try { key = key || localStorage.getItem('game') || fromQr; } catch (e) {}
   if (key && gameOf(key)) {
     try { setGame(await loadGame(key)); }
     catch (e) { gameMsg = t('games.loadFail', { game: gameOf(key).n }); }

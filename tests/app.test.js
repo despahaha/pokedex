@@ -1869,6 +1869,49 @@ test('final fix 5: a Pokémon page opened from an item card highlights Look up',
   await ctx.close();
 });
 
+/* QR backup: the link in the QR opens the app on another phone with the code ready to restore. The caught list
+   travels as a bit set so a long list still fits a QR a camera can read. */
+test('backup QR: a link that opens the app on another phone with the backup ready to restore', async browser => {
+  const caughtIds = Array.from({ length: 300 }, (_, k) => 495 + (k % 155)).filter((v, k, a) => a.indexOf(v) === k);
+  const s = { hunt: { g: 'white', i: 592, n: 'Frillish', c: 42 }, found: [{ g: 'white', i: 495, n: 'Snivy', c: 900, d: '2026-12-01' }] };
+  let { ctx, page } = await open(browser, { storage: { game: 'white', 'party:white': JSON.stringify([495, 498, 501]), 'caught:white': JSON.stringify(caughtIds), shiny: JSON.stringify(s) } });
+  await page.evaluate(() => { location.hash = 'more'; }); await page.waitForSelector('#code-qr');
+  await page.click('#code-qr');
+  await page.waitForSelector('.sheet .qr svg');
+  const link = await page.getAttribute('.sheet .qr', 'data-link');
+  assert.ok(link.startsWith(URL + '#import=PDX1.'), link.slice(0, 60));
+  assert.ok(link.length < 900, 'short enough for a readable QR: ' + link.length);
+  const n = await page.$eval('.sheet .qr svg', svg => svg.viewBox.baseVal.width);
+  assert.ok(n >= 21 && n < 120, 'a real QR grid, got ' + n);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+  /* a phone that never opened the app: the code's game opens and Options shows the code, ready to restore */
+  ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  await ctx.addInitScript(() => { if (!localStorage.getItem('lang')) localStorage.setItem('lang', 'en'); });
+  page = await ctx.newPage(); page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
+  await page.goto(link);
+  await page.waitForSelector('#code-in');
+  assert.strictEqual(await page.evaluate(() => location.hash), '#more', 'the long code leaves the address bar');
+  assert.strictEqual(await page.inputValue('#code-in'), decodeURIComponent(link.split('#import=')[1]));
+  assert.ok(/Restore/.test(await page.textContent('#opt-msg')), 'says what to do');
+  await page.click('#code-load');
+  const got = await page.evaluate(() => ({ t: JSON.parse(localStorage.getItem('party:white')), c: JSON.parse(localStorage.getItem('caught:white')), s: JSON.parse(localStorage.getItem('shiny')) }));
+  assert.deepStrictEqual(got.t, [495, 498, 501]);
+  assert.deepStrictEqual(got.c.sort((a, b) => a - b), caughtIds.slice().sort((a, b) => a - b));
+  assert.deepStrictEqual([got.s.hunt.c, got.s.found[0].n], [42, 'Snivy']);
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+test('backup QR: a broken link says the code cannot be read and keeps the app working', async browser => {
+  const { ctx, page } = await open(browser);
+  await page.goto(URL + '#import=PDX1.notacode');
+  await page.waitForSelector('#code-in');
+  await page.click('#code-load');
+  assert.ok(/cannot|can't|not/i.test(await page.textContent('#opt-msg')));
+  assert.deepStrictEqual(page.errors, []);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));
