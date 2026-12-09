@@ -500,8 +500,16 @@ function openSet(id) {
   el.innerHTML = '<div class="panel" role="dialog" aria-modal="true"></div>';
   el.addEventListener('click', e => { if (e.target === el) closeSet(); });
   document.body.appendChild(el);
+  fitScrim();
   drawSet();
 }
+/* an iPhone keyboard shrinks only the visible area: keep the panel inside it */
+function fitScrim() {
+  const el = document.getElementById('scrim'), v = window.visualViewport;
+  if (!el || !v || !el.querySelector('.panel')) return;
+  el.style.top = v.offsetTop + 'px'; el.style.height = v.height + 'px'; el.style.bottom = 'auto';
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitScrim); visualViewport.addEventListener('scroll', fitScrim); }
 function closeSet() {
   setOpen = null; closeSheet();
   if (currentView === 'team') renderTeam();
@@ -557,7 +565,8 @@ document.addEventListener('click', e => {
   if (el.closest('[data-addmove]')) { setOpen.pick = true; setOpen.q = ''; drawSet(); const q = $('set-mq'); if (q && !matchMedia('(pointer: coarse)').matches) q.focus(); return; }
   if (el.closest('[data-back]')) { setOpen.pick = false; return drawSet(); }
   const pm = el.closest('[data-pickmove]');
-  if (pm) { if (x.m.length < 4) x.m.push(+pm.dataset.pickmove); saveSet(setOpen.id, x); setOpen.pick = false; return drawSet(); }
+  if (pm) { if (document.activeElement) document.activeElement.blur();   // lets the keyboard go down
+    if (x.m.length < 4) x.m.push(+pm.dataset.pickmove); saveSet(setOpen.id, x); setOpen.pick = false; return drawSet(); }
   const dm = el.closest('[data-dropmove]');
   if (dm) { x.m.splice(+dm.dataset.dropmove, 1); saveSet(setOpen.id, x); return drawSet(); }
   const ab = el.closest('[data-abil]');

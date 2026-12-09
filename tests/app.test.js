@@ -2032,6 +2032,40 @@ test('team details: chosen moves decide who hits what, and they travel in the ba
   await ctx.close();
 });
 
+/* reported on an iPhone 2026-12-09: swiping the move list moved the page behind it, and after a search the keyboard
+   stayed up over the panel */
+test('team details: the move list scrolls inside the panel, not the page behind; picking a move lets go of the keyboard', async browser => {
+  const { ctx, page } = await withTeam(browser, [612, 530, 495, 498, 501, 523]);
+  await openSet(page, 612);
+  await page.click('.panel [data-addmove]');
+  const body = await page.$eval('.panel .p-body', b => ({ sh: b.scrollHeight, ch: b.clientHeight, oy: getComputedStyle(b).overflowY }));
+  assert.ok(body.sh > body.ch, `the list is taller than the panel (${body.sh} > ${body.ch})`);
+  const before = await page.evaluate(() => window.scrollY);
+  await page.hover('#set-ml li:nth-child(3)');
+  await page.mouse.wheel(0, 600);
+  await page.waitForFunction(() => document.querySelector('.panel .p-body').scrollTop > 0);
+  assert.strictEqual(await page.evaluate(() => window.scrollY), before, 'the page behind stays put');
+  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'hidden', 'page locked while the panel is open');
+  await page.click('#set-mq'); await page.fill('#set-mq', 'Swords');
+  await page.click('#set-ml [data-pickmove]:has-text("Swords Dance")');
+  assert.ok(!/INPUT|TEXTAREA/.test(await page.evaluate(() => document.activeElement && document.activeElement.tagName)), 'nothing keeps the keyboard up');
+  const r = await page.$eval('.panel', p => { const b = p.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; });
+  assert.ok(r.top >= 0 && r.bottom <= 844, 'the panel stays on screen');
+  await page.click('.panel [data-done]');
+  assert.notStrictEqual(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'hidden', 'unlocked again');
+  await ctx.close();
+});
+test('panel follows the visible area when the on-screen keyboard shrinks it', async browser => {
+  const { ctx, page } = await withTeam(browser, [612]);
+  await openSet(page, 612);
+  await page.click('.panel [data-addmove]');
+  await page.setViewportSize({ width: 390, height: 450 });   // what is left above an iPhone keyboard
+  await page.waitForFunction(() => document.querySelector('.panel').getBoundingClientRect().bottom <= visualViewport.height + 1);
+  const r = await page.$eval('#set-mq', e => e.getBoundingClientRect().top);
+  assert.ok(r >= 0 && r < 450, 'the search box is in view: ' + r);
+  await ctx.close();
+});
+
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', ROOT], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));
