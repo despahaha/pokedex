@@ -207,6 +207,13 @@ def test_game_specific_rules():
     assert entry('platinum', 'Red Shard')['en'] != entry('emerald', 'Red Shard')['en']
 
 
+def test_vietnamese_wording():                  # who gets hurt must be clear
+    from items import LOOKUP
+    vi = LOOKUP['Black Sludge']['vi']
+    assert 'Độc' in vi and 'Pokémon khác' not in vi, vi
+    assert 'đối thủ' in LOOKUP['Rocky Helmet']['vi'], LOOKUP['Rocky Helmet']['vi']
+
+
 def test_every_listed_item_has_text():           # machines are not in the list; every other item has both texts
     for k in games():
         bad = [e['n'] for e in load(k)['list'] if not (e.get('en') and e.get('vi'))]
