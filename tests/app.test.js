@@ -1713,6 +1713,35 @@ test('screens: item search has no inner box; an open row drops its repeated sent
   assert.strictEqual(await page.locator('#item-list [data-item="Rare Candy"] .id').isVisible(), false, 'sentence shown once, in the card');
   await ctx.close();
 });
+test('items polish: TMs before HMs; a kind chip closes the open card; All keeps focus; TM100 on one line', async browser => {
+  const { ctx, page } = await withTeam(browser, [530]);
+  await itemsTab(page);
+  const labels = await page.$$eval('#item-list .irow.mach .in', es => es.map(e => e.textContent));
+  assert.strictEqual(labels[0], 'TM01', 'TMs first, got ' + labels.slice(0, 3));
+  assert.ok(labels.indexOf('HM01') > labels.indexOf('TM95'), 'HMs after the TMs');
+  await openItem(page, 'TM26');
+  await page.focus('#item-all'); await page.keyboard.press('Enter');
+  assert.strictEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), 'item-all', 'focus stays on All');
+  await page.click('#item-kinds [data-kind="evolution"]');
+  await page.click('#item-kinds [data-kind="all"]');
+  assert.strictEqual(await page.locator('#item-list .icard').count(), 0, 'card closed by the kind chip');
+  await pick(page, 'x');
+  await page.evaluate(() => { location.hash = 'items'; }); await page.waitForSelector('#item-list [data-item="TM100"]');
+  const h = await page.$eval('#item-list [data-item="TM100"] .in', e => e.getBoundingClientRect().height);
+  assert.ok(h < 26, 'TM100 on one line, height ' + h);
+  await ctx.close();
+});
+test('items polish: the same-type note is readable on the Light look', async browser => {
+  const { ctx, page } = await open(browser, { storage: { game: 'white', look: 'light', 'party:white': '[530]' } });
+  await itemsTab(page);
+  await openItem(page, 'TM26');
+  const c = await page.$eval('.istab', e => getComputedStyle(e).color);
+  const [r, g, b] = c.match(/\d+/g).map(Number);
+  const L = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+  const lum = .2126 * L(r) + .7152 * L(g) + .0722 * L(b);
+  assert.ok((1.05) / (lum + .05) >= 4.5, 'contrast on white ' + ((1.05) / (lum + .05)).toFixed(2));
+  await ctx.close();
+});
 test('final fix 3: a slow items file still fills the list without Retry', async browser => {
   const { ctx, page } = await open(browser, { serviceWorkers: 'block' });
   await page.route('**/data/items-white-*.json', async r => { await new Promise(x => setTimeout(x, 4500)); r.continue(); });

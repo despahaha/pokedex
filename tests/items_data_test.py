@@ -220,6 +220,16 @@ def test_every_listed_item_has_text():           # machines are not in the list;
         assert not bad, (k, bad)
 
 
+def test_ask_gen2_dragon_boost_is_dragon_scale():   # Gen II bug: Dragon Fang does nothing, Dragon Scale boosts Dragon
+    for k in ('gold', 'silver', 'crystal'):
+        f = [p for p in glob.glob(os.path.join(ROOT, 'data', k + '-*.json')) if re.match(r'.*/' + k + r'-[0-9a-f]{10}\.json$', p)]
+        items = {i[0]: i for i in json.load(open(f[0], encoding='utf-8'))['items']}
+        assert 'Dragon Fang' not in items and items['Dragon Scale'][1] == 'boost', (k, sorted(items))
+    f = [p for p in glob.glob(os.path.join(ROOT, 'data', 'ruby-*.json')) if re.match(r'.*/ruby-[0-9a-f]{10}\.json$', p)]
+    items = {i[0] for i in json.load(open(f[0], encoding='utf-8'))['items']}
+    assert 'Dragon Fang' in items and 'Dragon Scale' not in items
+
+
 if __name__ == '__main__':
     fails = 0
     for name, fn in sorted((n, f) for n, f in globals().items() if n.startswith('test_')):

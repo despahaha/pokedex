@@ -523,6 +523,7 @@ function renderTypes() {
 }
 /* ---- Look up → Items ---- */
 const ITEM_KINDS = ['machine', 'evolution', 'held', 'key', 'bag'];
+const MACH_ORDER = ['TM', 'TR', 'HM'];   // as the games list them: TMs, then TRs, then HMs
 const itemFold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.'’\-]/g, '').replace(/\s+/g, ' ').trim();
 let itemsLoad = { key: null, st: 'loading', file: null };
 function fetchItems() {
@@ -570,6 +571,7 @@ function itemCard(r) {
   let h = '';
   if (mach) {
     const [mvName, ty, cls] = MOVES[r.move], kind = r.label.slice(0, 2);
+    // a stand-in Pokémon with no types, so the move line shows no same-type mark (the team list below says it per Pokémon)
     h += `<div class="imv">${moveLine(esc(r.label), r.move, { t: [] })}</div>`;
     if (kind === 'HM' && ITEM_FIELD.includes(mvName)) h += `<p class="isent">${t('items.field.' + mvName)}</p>`;
     else if (kind === 'TR' || (kind === 'TM' && DATA.gen <= 4)) h += `<p class="isent">${t('items.usedUp')}</p>`;
@@ -617,7 +619,7 @@ function renderItems() {
   ITEM_KINDS.forEach(k => {
     let g = rows.filter(r => itemKindOf(r) === k);
     if (!g.length) return;
-    if (k === 'machine') g = g.slice().sort((a, b) => (a.label.slice(0, 2) === b.label.slice(0, 2) ? 0 : a.label < b.label ? -1 : 1) || parseInt(a.label.slice(2)) - parseInt(b.label.slice(2)));
+    if (k === 'machine') g = g.slice().sort((a, b) => MACH_ORDER.indexOf(a.label.slice(0, 2)) - MACH_ORDER.indexOf(b.label.slice(0, 2)) || parseInt(a.label.slice(2)) - parseInt(b.label.slice(2)));
     else g = g.slice().sort((a, b) => a.n.localeCompare(b.n));
     html += `<h3 class="ihead" data-kind="${k}">${k === 'machine' ? machineWord() : t('items.' + k)}</h3>${g.map(r => itemRowHTML(r) + (state.itemOpen === r.n ? itemCard(r) : '')).join('')}`;
   });
@@ -1080,11 +1082,11 @@ $('item-q').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key ==
 $('item-q').addEventListener('input', e => { state.itemQ = e.target.value; state.itemOpen = null; renderItems(); });
 $('item-kinds').onclick = e => {
   const b = e.target.closest('[data-kind]'); if (!b) return;
-  state.itemKind = b.dataset.kind; renderItems();
+  state.itemKind = b.dataset.kind; state.itemOpen = null; state.itemAll = false; renderItems();
 };
 $('item-list').onclick = e => {
   if (e.target.closest('#item-retry')) { itemsLoad = { key: null, st: 'loading', file: null }; return renderItems(); }
-  if (e.target.closest('#item-all')) { state.itemAll = !state.itemAll; return renderItems(); }
+  if (e.target.closest('#item-all')) { state.itemAll = !state.itemAll; renderItems(); return $('item-all') && $('item-all').focus(); }
   const r = e.target.closest('.irow'); if (!r) return;
   state.itemOpen = state.itemOpen === r.dataset.item ? null : r.dataset.item; state.itemAll = false;
   renderItems();

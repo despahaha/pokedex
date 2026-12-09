@@ -5,7 +5,7 @@
    --accent / --on-accent the selected state (fills only), --link the accent as text (dark red on Light so it reads), --lv-bg / --lv-ink the level badge, --card-border / --card-shadow the
    card edge, --top-bg / --top-ink the top bar. One font (Be Vietnam Pro); the pixel feel lives in the icons only. */
 :root {
-  --good: #2f9e52;
+  --good: #23803f;
   --bad: #cf4a3c;
   --zero: #4a5266;
   --on-mark: #ffffff;
@@ -463,7 +463,7 @@ html[data-look="light"] .sheet-btn { color: var(--ink); }
 .irow:active { transform: scale(.985); }
 .irow .in { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
 .irow .id { color: var(--mute); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.irow.mach { grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
+.irow.mach { grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
 .irow.mach .in { color: var(--link); }
 .irow.mach .id { color: var(--ink); font-size: 16px; font-weight: 600; }
 .irow:not(.mach)[aria-expanded="true"] .id { display: none; }

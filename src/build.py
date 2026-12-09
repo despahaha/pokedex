@@ -14,7 +14,7 @@ ROOT = os.path.dirname(SRC[:-1]) + '/'
 D = SRC + 'data/'
 sys.path.insert(0, SRC)
 from games import GAMES, LEGACY_GAME
-from items import ITEMS, LOOKUP, BAG, LETS_GO_BAG, resolve, bag_list
+from items import ITEMS, ask_items, LOOKUP, BAG, LETS_GO_BAG, resolve, bag_list
 # where to get the important items, per game (src/fetch_items.py reads it from Bulbapedia once; the build stays offline)
 ITEM_PLACES = json.load(open(SRC + 'item_places.json', encoding='utf-8'))['items'] if os.path.exists(SRC + 'item_places.json') else {}
 
@@ -418,8 +418,8 @@ def build_game(g):
 
     # Held items the assistant may suggest: those that exist in this generation, and whose type exists in this game.
     tindex = {TYPE_NAME[t]: i for t, i in TI.items()}
-    items = [] if g.get('no_items') else [[it['name'], it['kind'], tindex.get(it.get('type'), -1), it['text'], it['vi']] for it in ITEMS
-             if it['since'] <= gen and (it['kind'] != 'boost' or it['type'] in tindex)]
+    items = [] if g.get('no_items') else [[it['name'], it['kind'], tindex.get(it.get('type'), -1), it['text'], it['vi']] for it in ask_items(gen)
+             if it['kind'] != 'boost' or it['type'] in tindex]
 
     # Item places: every covered item's name, so a question is understood before the places are loaded, with its kind,
     # its first generation and how many places this game has. TMs and HMs only as this game numbers them, with the move.

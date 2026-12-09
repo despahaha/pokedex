@@ -37,6 +37,14 @@ ITEMS = [
 ]
 
 
+def ask_items(gen):
+    """The held items Ask may suggest in this generation. In Gen II a bug makes Dragon Fang do nothing and
+    Dragon Scale boost Dragon moves instead, so Dragon Scale takes its place there."""
+    out = [it for it in ITEMS if it['since'] <= gen]
+    if gen == 2:
+        out = [boost('Dragon Scale', 'Dragon') if it['name'] == 'Dragon Fang' else it for it in out]
+    return out
+
 # ---------------------------------------------------------------- the Look up → Items table
 # One entry per non-machine item the Items list may show. An item without an entry is not listed (build.py prints it).
 #   kind          'evolution' | 'held' | 'key' | 'bag'
@@ -66,8 +74,8 @@ LOOKUP['Dragon Fang'] = dict(kind='held', since=2,
 for _n, _s, _en, _vi in [
     ('Life Orb', 4, 'Life Orb makes its attacks hit harder, but it loses a little HP with each one.',
      'Life Orb làm đòn tấn công của nó mạnh hơn, nhưng mỗi lần đánh nó mất một ít HP.'),
-    ('Focus Sash', 4, "Focus Sash lets it survive a knockout hit at full HP with 1 HP left; it's used up.",
-     'Focus Sash giúp nó còn 1 HP khi đang đầy máu mà trúng đòn hạ gục; dùng một lần là mất.'),
+    ('Focus Sash', 4, 'At full HP, Focus Sash saves it from one knockout hit, then is used up.',
+     'Đang đầy máu thì Focus Sash giữ nó lại 1 HP qua một đòn hạ gục, rồi mất.'),
     ('Focus Band', 2, 'Focus Band sometimes lets it hang on with 1 HP instead of fainting.',
      'Focus Band đôi khi giúp nó trụ lại với 1 HP thay vì bị hạ.'),
     ('Expert Belt', 4, 'Expert Belt makes its super-effective moves hit harder.',
@@ -138,7 +146,7 @@ for _n, _s, _en, _vi, _kw in [
     ('Squirt Bottle', 2, 'Squirt Bottle sprays water on the odd tree that blocks the road.', 'Squirt Bottle tưới nước lên cái cây lạ đang chắn đường.', {}),
     ('Coin Case', 1, 'Coin Case holds the coins you play with at the Game Corner.', 'Coin Case đựng xu để chơi ở Game Corner.', {}),
     ('S.S. Ticket', 1, 'S.S. Ticket lets you board the ship the story sends you on.', 'S.S. Ticket cho bạn lên con tàu trong cốt truyện.', {}),
-    ('Basement Key', 2, 'Basement Key opens a locked door to an underground area in the story.', 'Basement Key mở cánh cửa khoá dẫn xuống khu dưới lòng đất trong cốt truyện.', {}),
+    ('Basement Key', 2, 'Basement Key opens a locked door to an underground area.', 'Basement Key mở cánh cửa khoá dẫn xuống một khu dưới lòng đất.', {}),
     ('Clear Bell', 2, 'Clear Bell opens the way to a legendary Pokémon in the story.', 'Clear Bell mở đường tới một Pokémon huyền thoại trong cốt truyện.', {}),
     ('Tidal Bell', 4, 'Tidal Bell opens the way to a legendary Pokémon in the story.', 'Tidal Bell mở đường tới một Pokémon huyền thoại trong cốt truyện.', {}),
     ('Rainbow Wing', 2, 'Rainbow Wing is a rainbow feather you need with you to meet Ho-Oh.', 'Rainbow Wing là chiếc lông cầu vồng, cần mang theo để gặp Ho-Oh.', {}),
@@ -284,10 +292,10 @@ _add('Ability Capsule', 'bag', 6, "Ability Capsule switches a Pokémon to its ot
      'Ability Capsule đổi đặc tính của Pokémon sang đặc tính thường còn lại (không phải đặc tính ẩn).')
 _add('Ability Patch', 'bag', 8, "Ability Patch changes a Pokémon's Ability to its Hidden Ability.",
      'Ability Patch đổi đặc tính của Pokémon sang đặc tính ẩn.')
-_add('Bottle Cap', 'bag', 7, 'Hyper Training with a Bottle Cap makes one stat of a level 100 Pokémon as good as it gets.',
-     'Đem Bottle Cap đi Hyper Training: một chỉ số của Pokémon level 100 được nâng lên mức tốt nhất.')
-_add('Gold Bottle Cap', 'bag', 7, 'Hyper Training with a Gold Bottle Cap makes every stat of a level 100 Pokémon as good as it gets.',
-     'Đem Gold Bottle Cap đi Hyper Training: mọi chỉ số của Pokémon level 100 được nâng lên mức tốt nhất.')
+_add('Bottle Cap', 'bag', 7, 'Bottle Cap: Hyper Training maxes one stat of a level 100 Pokémon.',
+     'Bottle Cap: Hyper Training nâng một chỉ số của Pokémon level 100 lên tối đa.')
+_add('Gold Bottle Cap', 'bag', 7, 'Gold Bottle Cap: Hyper Training maxes every stat of a level 100 Pokémon.',
+     'Gold Bottle Cap: Hyper Training nâng mọi chỉ số của Pokémon level 100 lên tối đa.')
 for _n in ('Helix Fossil', 'Dome Fossil', 'Root Fossil', 'Claw Fossil', 'Skull Fossil', 'Armor Fossil',
            'Cover Fossil', 'Plume Fossil', 'Jaw Fossil', 'Sail Fossil'):
     _add(_n, 'bag', 1, f'{_n} is a fossil: have it revived into a Pokémon in this game.',
